@@ -568,10 +568,13 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 		if (behavioralSeeds.length > 0) {
 			const top = behavioralSeedRows
 				.slice(0, 3)
-				.map((s) => `${s.url} (${s.sessions})`)
+				.map((s) => `${s.url} (${s.sessions}, ${s.kind})`)
 				.join(", ");
+			const inSessionCount = behavioralSeedRows.filter(
+				(s) => s.kind === "in_session",
+			).length;
 			console.log(
-				`[audit-runner ${cycleId}] seeding ${behavioralSeeds.length} pixel-discovered URLs into the crawl — top: ${top}`,
+				`[audit-runner ${cycleId}] seeding ${behavioralSeeds.length} pixel-discovered URLs into the crawl (${inSessionCount} in-session) — top: ${top}`,
 			);
 		}
 

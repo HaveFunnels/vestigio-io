@@ -19,6 +19,7 @@ import NpsPulse from "./NpsPulse";
 import { adminNav, bottomNav, orgDropdownNav, productNav, type NavItem } from "./sidebar-nav-data";
 import { useFeatureFlags } from "@/components/BrandingProvider";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { cn } from "@/libs/utils";
 
 // ──────────────────────────────────────────────
@@ -115,10 +116,7 @@ function ThemeToggle() {
 	const isDark = theme === "dark";
 
 	return (
-		<button
-			type="button"
-			onClick={() => setTheme(isDark ? "light" : "dark")}
-			className="btn !h-10 !w-10 !min-h-0 !p-0"
+		<GlassButton size="md" className="!w-10 !px-0" onClick={() => setTheme(isDark ? "light" : "dark")}
 			aria-label={t("theme_toggle")}
 			title={t("theme_toggle")}
 		>
@@ -127,7 +125,7 @@ function ThemeToggle() {
 			) : (
 				<Glyph size={18} d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
 			)}
-		</button>
+		</GlassButton>
 	);
 }
 
@@ -281,16 +279,13 @@ function UserMenu() {
 
 	return (
 		<div className="relative" ref={ref}>
-			<button
-				type="button"
-				onClick={() => setOpen(!open)}
-				className="avatar !h-10 !w-10 !text-xs"
+			<GlassButton size="md" className="!w-10 !px-0 text-xs font-bold" onClick={() => setOpen(!open)}
 				title={email}
 				aria-label={t("account_settings")}
 				suppressHydrationWarning
 			>
 				{status === "loading" ? "" : initials}
-			</button>
+			</GlassButton>
 			{open && (
 				<div className="panel absolute right-0 top-full z-50 mt-1.5 w-60 p-1.5">
 					<div className="px-3 py-2">
@@ -424,10 +419,7 @@ function EnvironmentSwitcher({
 
 	return (
 		<div ref={ref} className="relative min-w-0">
-			<button
-				type="button"
-				onClick={() => setOpen(!open)}
-				className="btn !min-h-9 max-w-full gap-2 !px-3 !py-1.5 !text-[13px]"
+			<GlassButton size="md" className="max-w-full !gap-2 !px-3.5 !text-[13px]" onClick={() => setOpen(!open)}
 				aria-haspopup="listbox"
 				aria-expanded={open}
 			>
@@ -436,7 +428,7 @@ function EnvironmentSwitcher({
 				<svg className={`h-3 w-3 shrink-0 text-content-faint transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
 					<path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
 				</svg>
-			</button>
+			</GlassButton>
 
 			{open && (
 				<div className="panel absolute left-0 top-full z-50 mt-1 w-[min(300px,calc(100vw-2rem))] p-1.5">
@@ -713,24 +705,20 @@ export default function AppSidebarLayout({
 						</div>
 						<div className="flex items-center gap-2">
 							{isAdmin && (
-								<button
-									type="button"
-									onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}
-									className="btn !min-h-9 gap-2 !px-3 !text-xs"
-								>
+								<GlassButton size="sm" onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}>
 									<Glyph size={16} d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
 									<span className="hidden sm:inline">Search...</span>
 									<kbd className="hidden font-geist-mono text-[10px] sm:inline">&#8984;K</kbd>
-								</button>
+								</GlassButton>
 							)}
 							{!isAdmin && (
 								<div className="lg:hidden">
 									<EnvironmentSwitcher orgCtx={orgCtx} onSwitchStart={(id) => setSwitchingTo(id)} />
 								</div>
 							)}
-							<Link href="/app/billing" className="pill tone-gray uppercase tracking-wider max-sm:hidden">
-								{plan}
-							</Link>
+							<GlassButton size="sm" asChild className="uppercase tracking-wider max-sm:!hidden">
+								<Link href="/app/billing">{plan}</Link>
+							</GlassButton>
 							<div className="flex items-center gap-1.5 lg:hidden">
 								{!isAdmin && <NotificationBell />}
 								<ThemeToggle />

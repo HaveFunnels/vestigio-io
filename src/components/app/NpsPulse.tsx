@@ -17,7 +17,7 @@ export default function NpsPulse() {
 	if (!shouldShow) return null;
 
 	return (
-		<div className="fixed bottom-4 left-4 z-44 w-80">
+		<div className="fixed bottom-4 left-4 z-44 w-80 lg:left-[272px]">
 			<FeedbackMoment
 				trigger="nps_14d"
 				variant="nps"

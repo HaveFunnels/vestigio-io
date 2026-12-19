@@ -157,42 +157,65 @@ export async function resolveBehavioralSeeds(
 		Date.now() - BEHAVIORAL_SEED_WINDOW_DAYS * 24 * 60 * 60 * 1000,
 	);
 	try {
+		// Both queries GROUP BY the URL with its query string stripped
+		// (split_part(url, '?', 1)). This is load-bearing, not cosmetic:
+		// ad traffic lands with per-session query noise — a Nuvemshop/NX4
+		// checkout carries a unique `?cart=<base64>&nx4_sid=…` on every
+		// visit — so grouping by the raw URL shatters one page into
+		// hundreds of 2–4-session "distinct" URLs. On casamontelle the
+		// checkout's ~760 sessions fragmented so badly it ranked below
+		// the cap*4 fetch window and the single most important money page
+		// could miss seeding entirely. Stripping the query before the
+		// GROUP BY / LIMIT reassembles the page's true volume (checkout
+		// jumps to the top-10). The JS cleanSeedUrl still runs after, for
+		// the same-domain gate and trailing-slash normalization.
+
 		// 1. Landing URLs — entry pages, ranked by how many sessions
 		//    began there. Over-fetch (cap*4) so the dedup/same-domain
 		//    gate still leaves enough after noise drops out.
 		const landingRows = await prisma.$queryRaw<RawRow[]>`
-			SELECT
-				(aggregate::jsonb #>> '{attribution,first_touch,landing_url}') AS landing_url,
-				COUNT(*) AS sessions
-			FROM "BehavioralSessionAggregate"
-			WHERE "envId" = ${environmentId}
-				AND "startedAt" >= ${since}
-			GROUP BY 1
-			HAVING (aggregate::jsonb #>> '{attribution,first_touch,landing_url}') IS NOT NULL
+			SELECT landing_url, COUNT(*) AS sessions
+			FROM (
+				SELECT split_part(
+					(aggregate::jsonb #>> '{attribution,first_touch,landing_url}'),
+					'?', 1
+				) AS landing_url
+				FROM "BehavioralSessionAggregate"
+				WHERE "envId" = ${environmentId}
+					AND "startedAt" >= ${since}
+			) s
+			WHERE landing_url IS NOT NULL AND landing_url <> ''
+			GROUP BY landing_url
 			ORDER BY sessions DESC
 			LIMIT ${cap * 4}
 		`;
 
 		// 2. In-session URLs — every page the pixel saw, ranked by how
-		//    many sessions touched it. Unnest the per-session `urls`
-		//    array (timeline entries index into it) and count distinct
-		//    sessions per page. This is where checkout/cart surface.
+		//    many distinct sessions touched it. Unnest the per-session
+		//    `urls` array (timeline entries index into it); COUNT(DISTINCT
+		//    id) so a page revisited within one session counts that
+		//    session once, not once per visit. This is where a same-domain
+		//    checkout/cart reached by navigation surfaces.
 		const sessionRows = await prisma.$queryRaw<RawRow[]>`
-			SELECT url AS landing_url, COUNT(*) AS sessions
-			FROM "BehavioralSessionAggregate",
-				LATERAL jsonb_array_elements_text("urls"::jsonb) AS url
-			WHERE "envId" = ${environmentId}
-				AND "startedAt" >= ${since}
-			GROUP BY url
+			SELECT split_part(url, '?', 1) AS landing_url, COUNT(DISTINCT bsa."id") AS sessions
+			FROM "BehavioralSessionAggregate" bsa,
+				LATERAL jsonb_array_elements_text(bsa."urls"::jsonb) AS url
+			WHERE bsa."envId" = ${environmentId}
+				AND bsa."startedAt" >= ${since}
+			GROUP BY split_part(url, '?', 1)
 			ORDER BY sessions DESC
 			LIMIT ${cap * 4}
 		`;
 
 		// Dedup across both streams with one shared `seen` set, landing
 		// first so an entry page keeps its `landing` kind rather than
-		// being reclassified in_session.
+		// being reclassified in_session. The homepage is dropped from
+		// both — it is always crawled from the `homepage` source, so a
+		// behavioral slot spent on it is wasted.
 		const seen = new Set<string>();
-		const landing = cleanRows(landingRows, rootDomain, "landing", seen);
+		const landing = cleanRows(landingRows, rootDomain, "landing", seen).filter(
+			(s) => !isRootPath(s.url),
+		);
 		const inSession = cleanRows(sessionRows, rootDomain, "in_session", seen).filter(
 			(s) => !isRootPath(s.url),
 		);

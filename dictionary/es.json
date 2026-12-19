@@ -3889,7 +3889,13 @@
 			"cross_signals": "Cross-Signals",
 			"product_analytics": "Product Analytics",
 			"add_new_domain": "Agregar nuevo dominio",
-			"upgrade_to_add_domains": "Mejora tu plan para agregar más dominios"
+			"upgrade_to_add_domains": "Mejora tu plan para agregar más dominios",
+			"assistant": "Asistente",
+			"menu": "Menú",
+			"open_assistant": "Abrir asistente",
+			"fold_assistant": "Plegar asistente",
+			"ask_assistant": "Pregunta a Vestigio AI",
+			"theme_toggle": "Cambiar entre modo claro y oscuro"
 		},
 		"settings": {
 			"title": "Configuración",

@@ -90,9 +90,34 @@ export function moveSentence(m: TrafficMove): string {
 
 export async function sendTrafficMoveAlerts(
 	now: Date = new Date(),
-): Promise<{ sent: number; skipped: number }> {
+): Promise<{
+	sent: number;
+	skipped: number;
+	/**
+	 * Weeks where the pass ran, had data, and found nothing worse.
+	 *
+	 * Counted apart from `skipped` because they are the opposite of a
+	 * skip: the account WAS examined and the answer was "nothing moved".
+	 * Until now all six early exits in this loop incremented one
+	 * counter, so "I looked and your week was fine" was indistinguishable
+	 * from "already alerted", "no sessions" and "template missing", both
+	 * in the log and to anyone reasoning about why a customer heard
+	 * nothing.
+	 *
+	 * That mattered more than a counter normally would. Three
+	 * independent reviewers argued the silent week IS the product here,
+	 * the vigil rather than the finding, and a vigil that leaves no
+	 * record of having watched cannot be charged for and cannot be
+	 * falsified. This is the smallest honest version of that record.
+	 * Whether a silent week should also SEND something is a decision
+	 * about what the customer receives, so it is deliberately not taken
+	 * here.
+	 */
+	silent: number;
+}> {
 	let sent = 0;
 	let skipped = 0;
+	let silent = 0;
 
 	const environments = await prisma.environment.findMany({
 		where: {
@@ -182,7 +207,8 @@ export async function sendTrafficMoveAlerts(
 				(m) => m.direction === "worse",
 			);
 			if (moves.length === 0) {
-				skipped++;
+				// Examined, and nothing got worse. Not a skip.
+				silent++;
 				continue;
 			}
 
@@ -234,7 +260,7 @@ export async function sendTrafficMoveAlerts(
 		}
 	}
 
-	return { sent, skipped };
+	return { sent, skipped, silent };
 }
 
 /** Same resolution order every other notification sender uses. The

@@ -4231,7 +4231,13 @@
 			"cross_signals": "Cross-Signals",
 			"product_analytics": "Product Analytics",
 			"add_new_domain": "Add new domain",
-			"upgrade_to_add_domains": "Upgrade your plan to add more domains"
+			"upgrade_to_add_domains": "Upgrade your plan to add more domains",
+			"assistant": "Assistant",
+			"menu": "Menu",
+			"open_assistant": "Open assistant",
+			"fold_assistant": "Collapse assistant",
+			"ask_assistant": "Ask Vestigio AI",
+			"theme_toggle": "Switch between light and dark mode"
 		},
 		"settings": {
 			"title": "Settings",

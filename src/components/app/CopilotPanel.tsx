@@ -348,7 +348,11 @@ function BudgetRadial({ remaining, limit, usedPct }: { remaining: number; limit:
 
 // ── Main panel ──
 
-export default function CopilotPanel() {
+// `docked`: no computador o painel vive na terceira coluna da casca
+// (sistema visual de 2026-12-19) e fica sempre visível; `onFold` recolhe a
+// coluna para o trilho de 56px. Sem `docked` (celular) continua a folha
+// flutuante que abre pela barra de comando da base.
+export default function CopilotPanel({ docked = false, onFold }: { docked?: boolean; onFold?: () => void } = {}) {
 	const router = useRouter();
 	const pathname = usePathname();
 	const t = useTranslations("console.copilot");
@@ -405,17 +409,19 @@ export default function CopilotPanel() {
 	useEffect(() => {
 		const handler = (e: Event) => {
 			const detail = (e as CustomEvent).detail;
-			if (detail?.open && isOpen) {
+			if (detail?.open && isOpen && !docked) {
 				minimize();
 			}
 		};
 		window.addEventListener("vestigio:sidedrawer", handler);
 		return () =>
 			window.removeEventListener("vestigio:sidedrawer", handler);
-	}, [isOpen, minimize]);
+	}, [isOpen, minimize, docked]);
 
-	// Don't render when closed, minimized, or on the full-screen chat page
-	if (!isOpen || isMinimized || pathname === "/app/chat") return null;
+	// Don't render on the full-screen chat page; floating mode also hides
+	// when closed or minimized (docked mode is always visible).
+	if (pathname === "/app/chat") return null;
+	if (!docked && (!isOpen || isMinimized)) return null;
 
 	const hasMessages = messages.length > 0 || streamingMessage;
 	const budgetUsedPct = usage && usage.limit > 0
@@ -424,11 +430,15 @@ export default function CopilotPanel() {
 
 	return (
 		<div
-			className={`fixed z-45 flex flex-col overflow-hidden rounded-2xl border border-edge bg-card shadow-2xl shadow-black/30 animate-panel-in transition-all duration-300 ease-out ${
-			isExpanded
-				? "inset-3 top-14 w-auto"
-				: "top-14 right-3 bottom-3 w-[420px]"
-		}`}
+			className={
+				docked
+					? "flex h-full min-h-0 flex-col overflow-hidden"
+					: `fixed z-45 flex flex-col overflow-hidden border border-edge bg-surface-card shadow-2xl shadow-black/20 animate-panel-in transition-all duration-300 ease-out max-lg:inset-x-0 max-lg:bottom-0 max-lg:top-12 max-lg:rounded-t-[28px] lg:rounded-[28px] ${
+						isExpanded
+							? "lg:inset-3 lg:top-14 lg:w-auto"
+							: "lg:top-14 lg:right-3 lg:bottom-3 lg:w-[420px]"
+					}`
+			}
 			role="dialog"
 			aria-label={t("fab_label")}
 		>
@@ -485,8 +495,22 @@ export default function CopilotPanel() {
 				>
 					<GridDotsIcon className="h-4 w-4" />
 				</button>
-				{/* Expand / Collapse toggle */}
-				<button
+				{/* Docked: fold the column to the 56px rail */}
+				{docked && onFold && (
+					<button
+						type="button"
+						onClick={onFold}
+						className="chat-fold ml-1"
+						title={t("minimize")}
+						aria-label={t("minimize")}
+					>
+						<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+							<path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+						</svg>
+					</button>
+				)}
+				{/* Expand / Collapse toggle (floating mode) */}
+				{!docked && <button
 					onClick={() => (isExpanded ? collapse() : expand())}
 					className="flex h-8 w-8 items-center justify-center rounded-md text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-secondary"
 					title={isExpanded ? t("minimize") : t("open_full_chat")}
@@ -502,9 +526,9 @@ export default function CopilotPanel() {
 							<path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
 						</svg>
 					)}
-				</button>
-				{/* Minimize */}
-				<button
+				</button>}
+				{/* Minimize (floating mode) */}
+				{!docked && <button
 					onClick={minimize}
 					className="flex h-8 w-8 items-center justify-center rounded-md text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-secondary"
 					title={t("minimize")}
@@ -512,7 +536,7 @@ export default function CopilotPanel() {
 					<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
 						<path strokeLinecap="round" strokeLinejoin="round" d="M19.5 12h-15" />
 					</svg>
-				</button>
+				</button>}
 			</div>
 
 			{/* ── Playbooks overlay (inside the panel) ── */}

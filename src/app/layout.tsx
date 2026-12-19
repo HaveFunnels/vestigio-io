@@ -1,7 +1,7 @@
 import { BrandingProvider } from "@/components/BrandingProvider";
 import JsonLd from "@/components/SEO/JsonLd";
 import { Metadata, Viewport } from "next";
-import { Geist, JetBrains_Mono, Fraunces } from "next/font/google";
+import { Geist, Geist_Mono, JetBrains_Mono, Fraunces } from "next/font/google";
 import localFont from "next/font/local";
 import { getLocale, getMessages, getNow, getTimeZone } from "next-intl/server";
 import IntlProviderClient from "@/components/IntlProviderClient";
@@ -78,6 +78,25 @@ const geist = Geist({
 // Reaches Tailwind via the `font-serif` family (see tailwind.config.ts).
 // Loaded lazy via display:swap so it doesn't block LCP on non-plan
 // routes; preload disabled because <1% of pageviews use it.
+// Console (sistema visual de 2026-12-19, REPLICAR-UI.md): Geist Mono para
+// número e código, Cal Sans para título. Só o console os usa; preload
+// desligado para a homepage não pagar por eles.
+const geistMono = Geist_Mono({
+	subsets: ["latin"],
+	variable: "--font-geist-mono",
+	display: "swap",
+	preload: false,
+});
+
+const calSans = localFont({
+	src: "../../node_modules/@fontsource/cal-sans/files/cal-sans-latin-400-normal.woff2",
+	weight: "400",
+	style: "normal",
+	variable: "--font-cal",
+	display: "swap",
+	preload: false,
+});
+
 const fraunces = Fraunces({
 	subsets: ["latin"],
 	variable: "--font-fraunces",
@@ -159,7 +178,7 @@ export default async function RootLayout({
 	]);
 
 	return (
-		<html lang={locale} className={`dark ${satoshi.variable} ${jetbrainsMono.variable} ${geist.variable} ${fraunces.variable}`} suppressHydrationWarning={true}>
+		<html lang={locale} className={`dark ${satoshi.variable} ${jetbrainsMono.variable} ${geist.variable} ${geistMono.variable} ${calSans.variable} ${fraunces.variable}`} suppressHydrationWarning={true}>
 			<head>
 				{/* Preconnect to CDN — eliminates DNS+TLS on first video/image load */}
 				{process.env.NEXT_PUBLIC_CDN_URL && (

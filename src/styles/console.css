@@ -1,0 +1,1186 @@
+/* =============================================================================
+   Console — sistema visual (2026-12-19).
+
+   Fonte: design/REPLICAR-UI.md do Elseware, aplicado ao console da Vestigio
+   com a cor de marca esmeralda. Em seis frases: claro por padrão; vidro é
+   para agir, papel é para ler; cor contida (fundo quase branco com três
+   manchas suaves, uma cor de ação, uma cor por categoria só em detalhe);
+   nada de enfeite; a interface responde ao toque; movimento mostra estado
+   real.
+
+   Tudo aqui vale só dentro de `html[data-app="console"]`, que o
+   ConsoleChrome liga ao montar o shell de /app. A homepage e as páginas
+   públicas não enxergam nada disto: seguem com os tokens de globals.css.
+
+   Como está organizado:
+     1. @theme: fontes e raios que o Tailwind precisa conhecer.
+     2. Tokens do console, claro e escuro, sobrescrevendo os nomes que o
+        resto do console já usa (--bg-page, --accent, --text-*...), para
+        as telas existentes continuarem de pé enquanto migram uma a uma.
+     3. Base: ambiente, corpo, foco, número tabular.
+     4. Peças do sistema (nomes do protótipo): cartão, painel, botão,
+        campo, pill, barra de comando, dock, folha, casca, bento, lista.
+
+   Regras duras: nenhuma borda colorida de enfeite em cartão; vidro só em
+   controle, aba, menu e barra de comando; todo componente novo com a sua
+   linha escura; cor nunca é o único sinal.
+============================================================================= */
+
+@theme {
+  /* Cal Sans (peso 400, só existe esse) para títulos; Geist para o texto;
+     Geist Mono para número, contagem e código. As variáveis vêm do
+     next/font em src/app/layout.tsx. */
+  --font-cal: var(--font-cal), var(--font-display), ui-sans-serif, sans-serif;
+  --font-geist: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+
+  /* Raios do sistema: 28 cartão grande e folha, 26 tile, 24 painel,
+     18 cartão pequeno, 14 campo e item de menu, pílula para controle. */
+  --radius-field: 14px;
+  --radius-ticket: 18px;
+  --radius-panel: 24px;
+  --radius-tile: 26px;
+  --radius-sheet: 28px;
+}
+
+/* ---------------------------------------------------------------------------
+   2. Tokens. Claro é o padrão; o escuro é uma noite puxada para o verde,
+   nunca preto puro nem cinza azulado.
+   --------------------------------------------------------------------------- */
+html[data-app='console'] {
+  --bg: #f5f7f6;
+  --text: #0b0f0d;
+  --soft: #6b7772;
+  --glass-surface: #f5f7f6;
+  --series: #047857;
+  --track: #e3e9e6;
+  color-scheme: light;
+
+  /* Nomes que o console já usa, com os valores do sistema novo. */
+  --bg-page: 245 247 246;
+  --bg-shell: 245 247 246;
+  --bg-card: 255 255 255;
+  --bg-card-hover: 250 251 250;
+  --bg-inset: 240 243 241;
+  --bg-input: 255 255 255;
+  --bg-tooltip: 11 15 13;
+
+  --border-default: 226 231 228;
+  --border-subtle: 236 240 238;
+  --border-focus: 4 120 87;
+
+  --text-primary: 11 15 13;
+  --text-secondary: 66 76 72;
+  --text-tertiary: 66 76 72;
+  --text-muted: 107 119 114;
+  --text-faint: 151 162 157;
+
+  /* Esmeralda preenche; para texto branco em cima, o tom que passa de
+     4,5:1 é o #047857 (5,5:1), não o #059669 (3,8:1). Como palavra sobre
+     fundo claro, continua o --accent-text. */
+  --accent: 4 120 87;
+  --accent-text: 4 96 74;
+  --accent-subtle-bg: 230 245 239;
+  --accent-cta: 4 120 87;
+  --accent-cta-hover: 4 96 74;
+
+  /* Item ativo da barra lateral: pílula branca com sombra, sem cor. */
+  --sidebar-bg: 255 255 255;
+  --sidebar-active-bg: 255 255 255;
+  --sidebar-active-text: 11 15 13;
+
+  --radius-card: 24px;
+  --radius-mid: 14px;
+
+  --color-surface-raised: #ffffff;
+  --color-surface-opaque: #ffffff;
+  --glass-border: #ffffff;
+  --glass-fill: rgba(255, 255, 255, 0.62);
+  --glass-card: rgba(255, 255, 255, 0.78);
+  --neutral-fill: rgba(60, 80, 70, 0.1);
+  --neutral-fill-hover: rgba(60, 80, 70, 0.17);
+  --neutral-field: rgba(60, 80, 70, 0.09);
+  --neutral-line: rgba(60, 80, 70, 0.12);
+  --shadow-card: 0 14px 34px rgba(20, 42, 32, 0.08);
+  --shadow-panel: 0 10px 28px rgba(20, 42, 32, 0.07);
+  --shadow-tile: 0 1px 2px rgba(20, 35, 28, 0.05), 0 12px 30px -20px rgba(20, 35, 28, 0.3);
+  --shadow-overlay: 0 12px 30px rgba(20, 70, 50, 0.16), 0 1px 0 #fff inset;
+  --shadow-lift: 0 4px 14px -8px rgba(20, 35, 28, 0.35);
+
+  /* Estado: sempre com ícone e palavra junto, nunca só a cor. */
+  --state-ok: #12805a;
+  --state-waiting: #f59a23;
+  --state-new: #ff8a00;
+  --state-review: #1679e8;
+  --state-danger: #d92d3a;
+
+  --scrollbar-thumb: rgba(11, 15, 13, 0.16);
+  --scrollbar-thumb-hover: rgba(11, 15, 13, 0.32);
+}
+
+html[data-app='console'].dark {
+  --bg: #0d1210;
+  --text: #f2f5f3;
+  --soft: #a3ada7;
+  --glass-surface: #0d1210;
+  --series: #34d399;
+  --track: #243029;
+  color-scheme: dark;
+
+  --bg-page: 13 18 16;
+  --bg-shell: 10 14 12;
+  --bg-card: 22 29 26;
+  --bg-card-hover: 28 37 33;
+  --bg-inset: 18 24 22;
+  --bg-input: 22 29 26;
+  --bg-tooltip: 28 37 33;
+
+  --border-default: 36 48 41;
+  --border-subtle: 44 58 50;
+  --border-focus: 52 211 153;
+
+  --text-primary: 242 245 243;
+  --text-secondary: 215 222 217;
+  --text-tertiary: 195 204 198;
+  --text-muted: 163 173 167;
+  --text-faint: 116 128 122;
+
+  /* O botão continua esmeralda escuro com texto branco; a palavra em
+     esmeralda sobre a noite usa o tom claro (9,8:1). */
+  --accent: 4 120 87;
+  --accent-text: 52 211 153;
+  --accent-subtle-bg: 16 185 129;
+  --accent-cta: 4 120 87;
+  --accent-cta-hover: 5 150 105;
+
+  --sidebar-bg: 22 29 26;
+  --sidebar-active-bg: 28 37 33;
+  --sidebar-active-text: 242 245 243;
+
+  --color-surface-raised: #1c2521;
+  --color-surface-opaque: #161d1a;
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-fill: rgba(22, 29, 26, 0.72);
+  --glass-card: rgba(22, 29, 26, 0.72);
+  --neutral-fill: rgba(255, 255, 255, 0.09);
+  --neutral-fill-hover: rgba(255, 255, 255, 0.14);
+  --neutral-field: rgba(255, 255, 255, 0.09);
+  --neutral-line: rgba(255, 255, 255, 0.12);
+  --shadow-card: 0 14px 34px rgba(0, 0, 0, 0.4);
+  --shadow-panel: 0 10px 28px rgba(0, 0, 0, 0.35);
+  --shadow-tile: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -20px rgba(0, 0, 0, 0.6);
+  --shadow-overlay: 0 12px 30px rgba(0, 0, 0, 0.45);
+  --shadow-lift: 0 4px 14px -8px rgba(0, 0, 0, 0.6);
+
+  --state-ok: #5fd49a;
+  --state-waiting: #f0b64a;
+  --state-new: #ffa040;
+  --state-review: #5ea4f5;
+  --state-danger: #ff8a91;
+
+  --scrollbar-thumb: rgba(242, 245, 243, 0.14);
+  --scrollbar-thumb-hover: rgba(242, 245, 243, 0.28);
+}
+
+/* ---------------------------------------------------------------------------
+   3. Base do console
+   --------------------------------------------------------------------------- */
+html[data-app='console'] body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-geist);
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+html[data-app='console'] :focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 2px;
+}
+html[data-app='console'] ::selection {
+  background-color: rgb(var(--accent));
+  color: #fff;
+}
+/* Número é sempre tabular e com zero cortado: id, hash e valor alinham. */
+html[data-app='console'] table,
+html[data-app='console'] .tnum,
+html[data-app='console'] [class*='font-mono'],
+html[data-app='console'] [class*='font-geist-mono'] {
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: 'tnum', 'zero';
+}
+html[data-app='console'] ::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+html[data-app='console'] ::-webkit-scrollbar-track {
+  background: transparent;
+}
+html[data-app='console'] ::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 6px;
+}
+html[data-app='console'] ::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
+
+/* O ambiente: a cor de base com três manchas suaves, fixas atrás de tudo.
+   É o que o vidro distorce. A primeira mancha é a cor da marca. */
+.ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(60% 45% at 8% 6%, rgba(4, 120, 87, 0.07), transparent 70%),
+    radial-gradient(55% 40% at 96% 24%, rgba(255, 122, 92, 0.06), transparent 70%),
+    radial-gradient(70% 45% at 30% 100%, rgba(63, 207, 180, 0.05), transparent 70%);
+}
+.dark .ambient {
+  background-image:
+    radial-gradient(60% 45% at 8% 6%, rgba(52, 211, 153, 0.07), transparent 70%),
+    radial-gradient(55% 40% at 96% 24%, rgba(255, 122, 92, 0.05), transparent 70%),
+    radial-gradient(70% 45% at 30% 100%, rgba(63, 207, 180, 0.05), transparent 70%);
+}
+
+/* ---------------------------------------------------------------------------
+   4. Peças do sistema (nomes do protótipo)
+   --------------------------------------------------------------------------- */
+.card {
+  background: var(--glass-card);
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  box-shadow: var(--shadow-card);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+.panel {
+  background: var(--color-surface-opaque);
+  border-radius: 24px;
+  box-shadow: var(--shadow-panel);
+}
+
+/* `backwards`, não `both`: com a animação preenchida para sempre, o Chrome
+   trata o invólucro como bloco de contenção e todo `position: fixed` dentro
+   dele (folhas, modais) passa a se posicionar em relação a ele. */
+.enter {
+  animation: enter 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enter {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .card,
+  .sidebar,
+  .side-chat,
+  .chat-rail,
+  .composer,
+  .column {
+    background: var(--color-surface-opaque);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgb(var(--border-default));
+  }
+}
+
+.label {
+  display: block;
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+.field {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: var(--neutral-field);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+.field:focus-visible {
+  border-color: rgb(var(--accent));
+  outline: none;
+}
+textarea.field {
+  resize: vertical;
+}
+
+/* Botão de papel: pílula, incha ao apertar. Vidro de verdade (GlassButton)
+   fica para as ações que vivem sobre o ambiente. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--neutral-fill);
+  color: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 140ms;
+}
+.btn.btn-lg {
+  min-height: 44px;
+  padding: 10px 22px;
+  font-size: 0.9375rem;
+}
+@media (max-width: 767px) {
+  .btn:not(.btn-small) {
+    min-height: 44px;
+  }
+}
+.btn:active {
+  transform: scale(0.97);
+}
+.btn:hover {
+  background: var(--neutral-fill-hover);
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+  transform: none;
+}
+.btn-primary,
+.btn-primary:hover {
+  background: rgb(var(--accent));
+  color: #fff;
+}
+.btn-danger,
+.btn-danger:hover {
+  background: #d92d3a;
+  color: #fff;
+}
+.btn-quiet {
+  background: transparent;
+  color: #c0262f;
+}
+.btn-small {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+}
+.chip {
+  border: 0;
+  border-radius: 99px;
+  padding: 8px 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: inherit;
+  background: var(--neutral-fill);
+  cursor: pointer;
+}
+.chip[aria-pressed='true'] {
+  background: rgb(var(--accent));
+  color: #fff;
+}
+.bubble {
+  margin-top: 6px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border-top-left-radius: 6px;
+  background: var(--neutral-field);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+.callout {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: color-mix(in oklab, #f59a23 12%, transparent);
+}
+
+/* Tons suaves: fundo claro e texto escuro da mesma cor. Estado = cor +
+   ícone + palavra; a cor sozinha nunca diz nada. */
+.tone-amber {
+  --tone: #c2710c;
+}
+.tone-brand {
+  --tone: #047857;
+}
+.tone-violet {
+  --tone: #8a45c9;
+}
+.tone-gray {
+  --tone: #6b7772;
+}
+.tone-green {
+  --tone: #12805a;
+}
+.tone-red {
+  --tone: #d92d3a;
+}
+.tone-new {
+  --tone: #ff8a00;
+}
+.tone-review {
+  --tone: #1679e8;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--tone) 12%, transparent);
+  color: color-mix(in oklab, var(--tone) 82%, var(--text));
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dark .pill {
+  color: color-mix(in oklab, var(--tone) 40%, #fff);
+  background: color-mix(in oklab, var(--tone) 30%, transparent);
+}
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--tone);
+}
+.count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: #e5484d;
+  color: #fff;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+}
+.bar {
+  display: block;
+  height: 5px;
+  margin-top: 10px;
+  border-radius: 9px;
+  background: var(--track);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--series);
+  transition: width 1s linear;
+}
+
+/* Barra de comando: pílula de vidro com campo e botão redondo. */
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 36rem;
+  padding: 6px 6px 6px 16px;
+  border-radius: 99px;
+  border: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: var(--shadow-overlay);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  backdrop-filter: blur(20px) saturate(1.8);
+}
+.dark .composer {
+  background: rgba(22, 29, 26, 0.72);
+}
+.composer input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  outline: none;
+}
+.composer:focus-within {
+  box-shadow: 0 0 0 2px rgb(var(--accent)), var(--shadow-overlay);
+}
+.composer button,
+.composer .send {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 99px;
+  background: rgb(var(--accent));
+  color: #fff;
+  font-size: 18px;
+  cursor: pointer;
+  flex: none;
+}
+.composer button:disabled {
+  opacity: 0.35;
+}
+button.composer-mini {
+  display: flex;
+  flex: none;
+  height: 48px;
+  width: 100%;
+  color: var(--soft);
+  cursor: pointer;
+  text-align: left;
+}
+.composer-mini span {
+  flex: 1;
+  font-size: 0.875rem;
+}
+.orb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: -8px;
+  border-radius: 99px;
+  color: #fff;
+  background: rgb(var(--accent));
+}
+.orb svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Base fixa do celular: barra de comando em cima, abas de vidro embaixo. */
+.dock {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 12px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 18px);
+}
+.tabbar {
+  display: flex !important;
+  width: 100%;
+  max-width: 28rem;
+}
+.tabbar > button {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 52px !important;
+  padding-inline: 2px !important;
+}
+.tab-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.tab-icon {
+  position: relative;
+  display: block;
+}
+.tab-icon svg {
+  display: block;
+  width: 22px !important;
+  height: 22px !important;
+}
+.tab-icon b {
+  position: absolute;
+  top: -4px;
+  left: 15px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: #e5484d !important;
+  color: #fff !important;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+.tab-icon .mark {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+}
+.mark.new {
+  background: var(--state-new);
+}
+.mark.review {
+  background: var(--state-review);
+}
+
+/* Folha de detalhes: de baixo no celular, pela direita no computador.
+   Nunca uma página nova. */
+.sheet {
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--color-surface-opaque);
+  color: var(--text);
+  box-shadow: 0 -20px 60px rgba(20, 20, 35, 0.25);
+  overflow: hidden;
+}
+.sheet[open] {
+  display: flex;
+  animation: sheet-up 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.sheet:focus,
+.sheet:focus-visible {
+  outline: none;
+}
+.sheet::backdrop {
+  background: rgba(14, 24, 19, 0.28);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.sheet-body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+.sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 12px;
+  background: var(--color-surface-opaque);
+}
+.sheet-head h2 {
+  margin: 0;
+  font-family: var(--font-cal);
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.sheet-x {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--neutral-fill);
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .sheet-x {
+    width: 44px;
+    height: 44px;
+  }
+}
+.sheet-x:hover {
+  background: var(--neutral-fill-hover);
+}
+.sheet-content {
+  padding: 0 20px 24px;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-side {
+  from {
+    transform: translateX(100%);
+  }
+}
+@media (min-width: 1024px) {
+  .sheet {
+    inset: 12px 12px 12px auto;
+    width: 460px;
+    max-height: none;
+    height: calc(100dvh - 24px);
+    border-radius: 28px;
+  }
+  .sheet.sheet-wide {
+    width: min(720px, calc(100vw - 24px));
+  }
+  .sheet[open] {
+    animation-name: sheet-side;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open] {
+    animation: none;
+  }
+}
+
+/* Computador: barra lateral de vidro, conteúdo em largura total e o
+   assistente ao lado, recolhível. Celular: uma coluna com a base fixa. */
+.shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100dvh;
+  padding: 0 12px;
+}
+/* O conteúdo rola dentro da coluna (as telas já contavam com isso); a
+   barra lateral e o assistente ficam parados ao lado. */
+.shell-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100dvh;
+  padding: 6px 0 0;
+}
+.shell-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+@media (min-width: 1024px) {
+  .shell {
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: 20px;
+    padding: 0 20px;
+  }
+  .shell.with-chat {
+    grid-template-columns: 232px minmax(0, 1fr) 360px;
+  }
+  .shell.with-rail {
+    grid-template-columns: 232px minmax(0, 1fr) 56px;
+  }
+  .shell-main {
+    padding: 12px 4px 12px;
+  }
+}
+/* Entre 1024 e 1359 o assistente aberto vira uma faixa e abre por cima. */
+@media (min-width: 1024px) and (max-width: 1359px) {
+  .shell.with-chat {
+    grid-template-columns: 232px minmax(0, 1fr) 56px;
+  }
+  .side-chat.is-peek {
+    position: fixed;
+    z-index: 30;
+    right: 12px;
+    top: 12px;
+    width: 360px;
+    margin: 0;
+    background: var(--color-surface-opaque);
+    box-shadow: 0 20px 60px rgba(20, 20, 35, 0.28);
+  }
+}
+.sidebar,
+.side-chat {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  height: calc(100dvh - 24px);
+  margin-top: 12px;
+  border-radius: 28px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-fill);
+  box-shadow: 0 0 0 1px rgba(60, 80, 70, 0.08), 0 18px 40px -28px rgba(20, 20, 35, 0.35);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sidebar::-webkit-scrollbar {
+  display: none;
+}
+.sidebar > * {
+  flex-shrink: 0;
+}
+.side-chat {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--soft);
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: none;
+}
+.side-link:hover {
+  background: var(--neutral-field);
+  color: var(--text);
+}
+.side-link[aria-current='page'] {
+  background: rgb(var(--sidebar-active-bg));
+  color: rgb(var(--sidebar-active-text));
+  box-shadow: var(--shadow-lift);
+}
+.side-link .tab-icon svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+.side-sub {
+  min-height: 36px;
+  padding: 7px 12px 7px 44px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.side-group {
+  display: block;
+  margin: 14px 0 4px;
+  padding: 0 12px;
+  font-size: 0.625rem;
+}
+.chat-rail {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  height: calc(100dvh - 24px);
+  margin-top: 12px;
+  padding: 16px 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  background: var(--glass-fill);
+  box-shadow: 0 0 0 1px rgba(60, 80, 70, 0.08);
+  color: var(--soft);
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  backdrop-filter: blur(22px) saturate(1.6);
+}
+.chat-rail:hover {
+  background: var(--color-surface-opaque);
+  color: var(--text);
+}
+.chat-rail .orb {
+  margin: 0;
+}
+.chat-rail-text {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.06em;
+  font-size: 0.8125rem;
+}
+.chat-fold {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--neutral-fill);
+  color: inherit;
+  cursor: pointer;
+}
+.chat-fold:hover {
+  background: var(--neutral-fill-hover);
+}
+
+/* Bento de resultados: tiles opacos, 2 colunas (4 a partir de 1000px). */
+.bento {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.tile {
+  grid-column: span 2;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 26px;
+  background: var(--color-surface-opaque);
+  box-shadow: var(--shadow-tile);
+}
+.tile-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+@media (min-width: 1000px) {
+  .bento {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tile {
+    grid-column: span 1;
+  }
+  .tile.half {
+    grid-column: span 2;
+  }
+  .tile.full {
+    grid-column: span 4;
+  }
+}
+.measures > .tile:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+@media (min-width: 700px) {
+  .stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.stats dt {
+  color: var(--soft);
+  font-size: 0.75rem;
+}
+.stats dd {
+  margin: 2px 0 0;
+  font-family: var(--font-geist-mono);
+  font-size: 1.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.stats dd small {
+  display: block;
+  font-family: var(--font-geist);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--soft);
+}
+
+/* Quadro: colunas de vidro fosco, cartões opacos sem borda de enfeite. */
+.board {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 16px -16px 0;
+  padding: 2px 16px 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+}
+.column {
+  flex: 1 0 min(80vw, 232px);
+  scroll-snap-align: start;
+  padding: 8px;
+  border-radius: 24px;
+  background: color-mix(in oklab, var(--color-surface-opaque) 55%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 1px 2px rgba(20, 20, 35, 0.04), 0 0 0 1px rgba(60, 80, 70, 0.08);
+}
+.ticket {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  padding: 14px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--color-surface-raised);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(20, 20, 35, 0.07), 0 6px 18px -10px rgba(20, 20, 35, 0.22);
+  transition:
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 160ms;
+}
+.ticket:hover {
+  transform: translateY(-2px);
+}
+.ticket-title {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.steps {
+  display: flex;
+  gap: 3px;
+  height: 4px;
+  width: 100%;
+}
+.steps > span {
+  flex: 1;
+  border-radius: 9px;
+  background: var(--track);
+}
+.steps > span.done {
+  background: var(--series);
+}
+
+/* Lista: uma grade com as mesmas colunas em todas as linhas. */
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+.rows > li + li {
+  border-top: 1px solid var(--neutral-line);
+}
+.row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 6.5rem;
+  align-items: center;
+  column-gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+}
+button.row {
+  cursor: pointer;
+}
+button.row:hover {
+  background: var(--neutral-field);
+}
+.row-thumb {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--neutral-field);
+}
+.row-name {
+  min-width: 0;
+}
+.row-name b,
+.row-name small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.row-name b {
+  font-weight: 600;
+}
+.row-name small {
+  margin-top: 2px;
+  color: var(--soft);
+  font-size: 0.75rem;
+}
+.row-status {
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.row-wide {
+  display: none;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.row-head {
+  display: none;
+  padding-block: 0 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--soft);
+}
+@media (min-width: 700px) {
+  .row-wide {
+    display: block;
+  }
+  .row-narrow {
+    display: none !important;
+  }
+  .row-head {
+    display: grid;
+  }
+}
+.empty {
+  padding: 18px 8px;
+  color: var(--soft);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+/* Cabeçalho de seção: h2 1.25rem peso 600 + uma linha de apoio. */
+.block-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.block-note {
+  margin: 2px 0 0;
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+/* Nome nunca aparece sozinho: sempre com inicial em círculo ou emblema. */
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--neutral-fill);
+  color: var(--text);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}

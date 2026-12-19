@@ -125,6 +125,32 @@ interface Statement {
 	};
 	belowFloor: { campaigns: number; sessions: number };
 	contactsByChannel: { channel: string; sessions: number }[];
+	/**
+	 * Where inside Meta the click came from, ranked worst first.
+	 *
+	 * This was computed, ranked, and written to TrafficVerdict as a
+	 * scoreable prediction for weeks, and never rendered anywhere: a
+	 * search for "placements" across src/**\/*.tsx returned nothing. So
+	 * the single strongest finding this product has ever produced on the
+	 * live account, Audience Network at 73% mute against Instagram
+	 * Stories at 20%, a 53 point gap whose fix the operator can reach in
+	 * under a minute, existed only in SQL.
+	 *
+	 * It is also the dimension the engine itself expects to settle
+	 * first, which made its absence from the screen the reason the
+	 * scoreboard had nothing to show.
+	 */
+	placements: {
+		name: string;
+		sessions: number;
+		arrivedBlind: number;
+		arrivedBlindPct: number;
+		marginPoints: number;
+		blindPctLow: number;
+		purchases: number;
+		verdict: "desligar" | "observar" | "entregando";
+		pointsAboveBest: number;
+	}[];
 	searchTerms: {
 		term: string;
 		sessions: number;
@@ -857,6 +883,48 @@ export default function TrafficStatementPage() {
 			    is measuring us rather than their store. That is the
 			    month-two problem solving itself. */}
 			{scoreboard && <Scoreboard data={scoreboard} />}
+
+			{/* Where inside Meta the click came from.
+			    Placed here, above everything about campaigns and pages,
+			    because it is the only recommendation on this screen the
+			    operator can act on in under a minute, and because the
+			    engine expects it to be the first verdict this product
+			    ever settles. It was computed and scored for weeks without
+			    ever being rendered, which is why the scoreboard had
+			    nothing to show. */}
+			{(() => {
+				const bad = data.placements
+					.filter((p) => p.verdict === "desligar")
+					.sort((a, b) => b.pointsAboveBest - a.pointsAboveBest);
+				const worst = bad[0];
+				if (!worst) return null;
+				const best = [...data.placements].sort(
+					(a, b) => a.arrivedBlindPct - b.arrivedBlindPct,
+				)[0];
+				return (
+					<div className="mb-6 rounded-card border border-attention/20 bg-attention/5 px-5 py-4">
+						<p className="text-[15px] leading-relaxed text-content">
+							Em <strong>{worst.name}</strong>,{" "}
+							<strong className="text-attention">
+								{pct(worst.arrivedBlindPct)}%
+							</strong>{" "}
+							dos acessos pagos não deixam rastro nenhum
+							{best && best.name !== worst.name && (
+								<>
+									, contra {pct(best.arrivedBlindPct)}% em{" "}
+									<strong>{best.name}</strong>
+								</>
+							)}
+							. Desligue esse posicionamento.
+						</p>
+						<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
+							{n(worst.sessions)} acessos medidos, {worst.purchases === 0 ? "nenhuma compra" : `${n(worst.purchases)} ${worst.purchases === 1 ? "compra" : "compras"}`}
+							. O gerenciador não mostra isso porque, quando ninguém deixa rastro, não
+							dispara evento nenhum para ele contar.
+						</p>
+					</div>
+				);
+			})()}
 
 			<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 				<p className="text-[15px] leading-relaxed text-content">

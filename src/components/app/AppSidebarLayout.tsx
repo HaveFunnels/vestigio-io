@@ -1,32 +1,45 @@
 "use client";
 
 import { signIn, signOut, useSession } from "next-auth/react";
-import { Fragment, useState } from "react";
+import { Fragment, useState, useEffect, useRef, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import AppSidebar from "./AppSidebar";
+import AppSidebar, { Glyph, Logo, isNavItemActive, resolveNavHref } from "./AppSidebar";
 import { AuditStatusBadge } from "./AuditStatusBadge";
 import CommandPalette from "./CommandPalette";
+import ConsoleChrome from "./ConsoleChrome";
 import CycleProgressBanner from "./CycleProgressBanner";
 import CopilotPanel from "./CopilotPanel";
-import CopilotFab from "./CopilotFab";
+import { useCopilot } from "./CopilotProvider";
 import NotificationBell from "./NotificationBell";
 import { PlanProvider } from "@/hooks/usePlan";
 import NpsPulse from "./NpsPulse";
-import { orgDropdownNav } from "./sidebar-nav-data";
+import { adminNav, bottomNav, orgDropdownNav, productNav, type NavItem } from "./sidebar-nav-data";
+import { useFeatureFlags } from "@/components/BrandingProvider";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
+import { cn } from "@/libs/utils";
 
-// Routes where the in-flight audit banner should appear. Keep this list
-// tight — the banner takes vertical space above the page content, so
-// showing it on e.g. Settings would be distracting.
+// ──────────────────────────────────────────────
+// AppSidebarLayout — a casca do console no sistema visual de 2026-12-19
+// (REPLICAR-UI.md).
+//
+// Computador (a partir de 1024px): barra lateral de vidro de 232px,
+// conteúdo fluido e, à direita, o assistente (Vestigio AI) numa coluna de
+// 360px que recolhe para um trilho de 56px e lembra a escolha. Entre 1024
+// e 1359px o assistente aberto abre por cima do conteúdo. Celular:
+// cabeçalho com a marca e os ícones, conteúdo, e uma base fixa com a
+// barra de comando (abre o assistente) e as abas de vidro das salas.
+// ──────────────────────────────────────────────
+
+// Routes where the in-flight audit banner should appear.
 function shouldShowCycleBanner(pathname: string | null): boolean {
 	if (!pathname) return false;
-	// Show on all console pages — the user should always know when an
-	// audit is running, regardless of which page they're viewing.
 	return pathname.startsWith("/app/");
 }
+
+const ASSISTANT_FOLDED_KEY = "vestigio.console.assistant.folded";
 
 interface OrgEnv {
 	id: string;
@@ -63,7 +76,6 @@ function TopProgressBar() {
 	useEffect(() => {
 		setVisible(true);
 		setProgress(30);
-
 		const t1 = setTimeout(() => setProgress(60), 100);
 		const t2 = setTimeout(() => setProgress(85), 300);
 		const t3 = setTimeout(() => setProgress(100), 500);
@@ -71,7 +83,6 @@ function TopProgressBar() {
 			setVisible(false);
 			setProgress(0);
 		}, 700);
-
 		return () => {
 			clearTimeout(t1);
 			clearTimeout(t2);
@@ -85,11 +96,8 @@ function TopProgressBar() {
 	return (
 		<div className="fixed left-0 top-0 z-50 h-[2px] w-full">
 			<div
-				className="h-full bg-linear-to-r from-emerald-400 via-white to-emerald-400 shadow-[0_0_8px_rgba(255,255,255,0.4)] transition-all duration-300 ease-out"
-				style={{
-					width: `${progress}%`,
-					opacity: visible ? 1 : 0,
-				}}
+				className="h-full bg-accent transition-all duration-300 ease-out"
+				style={{ width: `${progress}%`, opacity: visible ? 1 : 0 }}
 			/>
 		</div>
 	);
@@ -99,26 +107,25 @@ function TopProgressBar() {
 function ThemeToggle() {
 	const { theme, setTheme } = useTheme();
 	const [mounted, setMounted] = useState(false);
+	const t = useTranslations("console.navigation");
 	useEffect(() => setMounted(true), []);
 
-	if (!mounted) return <div className="h-7 w-7" />;
+	if (!mounted) return <div className="h-10 w-10" />;
 
 	const isDark = theme === "dark";
 
 	return (
 		<button
+			type="button"
 			onClick={() => setTheme(isDark ? "light" : "dark")}
-			className="flex h-7 w-7 items-center justify-center rounded-lg text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-muted"
-			aria-label={isDark ? "Light mode" : "Dark mode"}
+			className="btn !h-10 !w-10 !min-h-0 !p-0"
+			aria-label={t("theme_toggle")}
+			title={t("theme_toggle")}
 		>
 			{isDark ? (
-				<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-					<path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-				</svg>
+				<Glyph size={18} d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
 			) : (
-				<svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-					<path strokeLinecap="round" strokeLinejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
-				</svg>
+				<Glyph size={18} d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" />
 			)}
 		</button>
 	);
@@ -126,48 +133,32 @@ function ThemeToggle() {
 
 // ── Env switch skeleton ──
 // Layout-true placeholder that replaces the current page content while
-// the router is re-fetching data for a different environment. Renders
-// a generic shape (page header + card row) that matches the majority
-// of /app/* console surfaces (actions, findings, workspaces, library
-// entry, inventory), so the swap-to-real feels like the content is
-// materializing in place instead of the prior env's cards flashing
-// through. Named lifecycle: EnvironmentSwitcher.handleSwitch flips
-// switchingTo on, the RSC re-render completes with the target envId,
-// the layout's useEffect clears switchingTo, and the real children
-// re-mount.
+// the router is re-fetching data for a different environment.
 function EnvSwitchSkeleton({ targetDomain }: { targetDomain: string }) {
 	return (
 		<div className="p-4 sm:p-6" aria-busy="true" aria-live="polite">
-			{/* Status banner — narrates what's happening so the empty
-			    skeleton doesn't read as "site broken". */}
-			<div className="mb-6 flex items-center gap-2.5 rounded-lg border border-edge bg-surface-card/40 px-3 py-2 text-[12px]">
+			<div className="mb-6 flex items-center gap-2.5 rounded-[14px] border border-edge bg-surface-card/40 px-3 py-2 text-[12px]">
 				<span className="relative inline-flex h-1.5 w-1.5">
-					<span className="absolute inset-0 animate-ping rounded-full bg-emerald-400/60" />
-					<span className="relative block h-1.5 w-1.5 rounded-full bg-emerald-400" />
+					<span className="absolute inset-0 animate-ping rounded-full bg-accent/60" />
+					<span className="relative block h-1.5 w-1.5 rounded-full bg-accent" />
 				</span>
 				<span className="font-medium text-content-secondary">
 					Carregando <span className="font-semibold text-content">{targetDomain}</span>
 				</span>
 			</div>
-			{/* Page-header block */}
 			<div className="mb-6 space-y-2">
-				<div className="h-6 w-56 animate-pulse rounded-md bg-surface-card" />
-				<div className="h-3 w-96 max-w-full animate-pulse rounded-md bg-surface-card" />
+				<div className="skeleton-shimmer h-6 w-56 rounded-md" />
+				<div className="skeleton-shimmer h-3 w-96 max-w-full rounded-md" />
 			</div>
-			{/* Filter strip */}
 			<div className="mb-4 flex flex-wrap gap-2">
-				<div className="h-8 w-32 animate-pulse rounded-md bg-surface-card" />
-				<div className="h-8 w-28 animate-pulse rounded-md bg-surface-card" />
-				<div className="h-8 w-24 animate-pulse rounded-md bg-surface-card" />
-				<div className="ml-auto h-8 w-20 animate-pulse rounded-md bg-surface-card" />
+				<div className="skeleton-shimmer h-8 w-32 rounded-full" />
+				<div className="skeleton-shimmer h-8 w-28 rounded-full" />
+				<div className="skeleton-shimmer h-8 w-24 rounded-full" />
+				<div className="skeleton-shimmer ml-auto h-8 w-20 rounded-full" />
 			</div>
-			{/* Card stack */}
 			<div className="space-y-3">
 				{Array.from({ length: 6 }).map((_, i) => (
-					<div
-						key={i}
-						className="h-24 w-full animate-pulse rounded-2xl bg-surface-card"
-					/>
+					<div key={i} className="skeleton-shimmer h-24 w-full rounded-[18px]" />
 				))}
 			</div>
 		</div>
@@ -175,6 +166,8 @@ function EnvSwitchSkeleton({ targetDomain }: { targetDomain: string }) {
 }
 
 // ── Page fade wrapper ──
+// É também o contêiner de rolagem do conteúdo. No celular deixa espaço
+// embaixo para a base fixa (barra de comando + abas).
 function PageFade({ children }: { children: React.ReactNode }) {
 	const pathname = usePathname();
 	const [fade, setFade] = useState(false);
@@ -195,7 +188,7 @@ function PageFade({ children }: { children: React.ReactNode }) {
 
 	return (
 		<div
-			className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden transition-opacity duration-200 ease-out"
+			className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-hidden pb-[150px] transition-opacity duration-200 ease-out lg:pb-0"
 			style={{ opacity: fade ? 0.6 : 1 }}
 		>
 			{content}
@@ -211,10 +204,6 @@ const LOCALE_OPTIONS = [
 	{ code: "de", label: "Deutsch" },
 ] as const;
 
-// Single-select language picker inside the user menu. Renders a compact
-// trigger row showing the current locale; clicking it expands a list of
-// options. Click-outside collapses. Kept inline (no portal) so it stays
-// scoped to the parent menu's stacking context.
 function LanguageDropdown({
 	currentCode,
 	onSelect,
@@ -223,37 +212,25 @@ function LanguageDropdown({
 	onSelect: (code: string) => Promise<void> | void;
 }) {
 	const [expanded, setExpanded] = useState(false);
-	const current =
-		LOCALE_OPTIONS.find((o) => o.code === currentCode) ?? LOCALE_OPTIONS[0];
+	const current = LOCALE_OPTIONS.find((o) => o.code === currentCode) ?? LOCALE_OPTIONS[0];
 
 	return (
 		<div>
-			<p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-content-faint">
-				Language
-			</p>
+			<p className="label mb-1.5">Language</p>
 			<button
 				type="button"
 				onClick={() => setExpanded((v) => !v)}
-				className="flex w-full items-center justify-between rounded-md border border-edge bg-surface-inset px-2.5 py-1.5 text-xs font-medium text-content-secondary transition-colors hover:border-content-faint hover:text-content"
+				className="flex w-full items-center justify-between rounded-[10px] border border-edge bg-surface-inset px-2.5 py-1.5 text-xs font-medium text-content-secondary transition-colors hover:border-content-faint hover:text-content"
 				aria-haspopup="listbox"
 				aria-expanded={expanded}
 			>
 				<span>{current.label}</span>
-				<svg
-					className={`h-3 w-3 transition-transform ${expanded ? "rotate-180" : ""}`}
-					fill="none"
-					viewBox="0 0 24 24"
-					strokeWidth={2}
-					stroke="currentColor"
-				>
+				<svg className={`h-3 w-3 transition-transform ${expanded ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
 					<path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
 				</svg>
 			</button>
 			{expanded && (
-				<div
-					role="listbox"
-					className="mt-1 overflow-hidden rounded-md border border-edge bg-surface-card"
-				>
+				<div role="listbox" className="mt-1 overflow-hidden rounded-[10px] border border-edge bg-surface-card">
 					{LOCALE_OPTIONS.map((opt) => {
 						const active = opt.code === current.code;
 						return (
@@ -266,20 +243,12 @@ function LanguageDropdown({
 									await onSelect(opt.code);
 								}}
 								className={`flex w-full items-center justify-between px-2.5 py-1.5 text-left text-xs transition-colors ${
-									active
-										? "bg-accent/10 text-accent-text"
-										: "text-content-muted hover:bg-surface-card-hover hover:text-content"
+									active ? "bg-accent/10 text-accent-text" : "text-content-muted hover:bg-surface-card-hover hover:text-content"
 								}`}
 							>
 								<span>{opt.label}</span>
 								{active && (
-									<svg
-										className="h-3 w-3"
-										fill="none"
-										viewBox="0 0 24 24"
-										strokeWidth={2.5}
-										stroke="currentColor"
-									>
+									<svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
 										<path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
 									</svg>
 								)}
@@ -313,40 +282,36 @@ function UserMenu() {
 	return (
 		<div className="relative" ref={ref}>
 			<button
+				type="button"
 				onClick={() => setOpen(!open)}
-				className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/20 text-[11px] font-bold text-accent-text transition-colors hover:bg-accent/30"
+				className="avatar !h-10 !w-10 !text-xs"
 				title={email}
+				aria-label={t("account_settings")}
 				suppressHydrationWarning
 			>
 				{status === "loading" ? "" : initials}
 			</button>
 			{open && (
-				<div className="absolute right-0 top-full z-50 mt-1.5 w-56 rounded-lg border border-edge bg-surface-card p-1 shadow-xl">
-					<div className="border-b border-edge px-3 py-2">
-						<p className="truncate text-xs font-medium text-content">{session?.user?.name || t("account_settings")}</p>
-						<p className="truncate text-[10px] text-content-faint">{email}</p>
+				<div className="panel absolute right-0 top-full z-50 mt-1.5 w-60 p-1.5">
+					<div className="px-3 py-2">
+						<p className="truncate text-xs font-semibold text-content">{session?.user?.name || t("account_settings")}</p>
+						<p className="truncate text-[11px] text-content-faint">{email}</p>
 					</div>
-					<div className="py-1">
+					<div className="py-1" style={{ borderTop: "1px solid var(--neutral-line)" }}>
 						{orgDropdownNav.map((item) => (
 							<Link
 								key={item.id}
 								href={item.href!}
 								onClick={() => setOpen(false)}
-								className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-xs text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
+								className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-xs font-medium text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
 							>
-								<svg className="h-3.5 w-3.5 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-									<path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
-								</svg>
+								<Glyph size={16} d={item.icon} />
 								{t(item.labelKey)}
 							</Link>
 						))}
 					</div>
-					{/* Admin-only language selector — proper single-select.
-					    Lives inside the user menu but renders its own
-					    expandable dropdown so it doesn't visually mix with
-					    the rest of the org-level nav items. */}
 					{(session?.user as any)?.role === "ADMIN" && (
-						<div className="border-t border-edge px-3 py-2">
+						<div className="px-3 py-2" style={{ borderTop: "1px solid var(--neutral-line)" }}>
 							<LanguageDropdown
 								currentCode={(session?.user as any)?.locale ?? "en"}
 								onSelect={async (code) => {
@@ -364,53 +329,37 @@ function UserMenu() {
 							/>
 						</div>
 					)}
-					<div className="border-t border-edge pt-1">
+					<div className="pt-1" style={{ borderTop: "1px solid var(--neutral-line)" }}>
 						{(session?.user as any)?.isImpersonating && (
 							<button
+								type="button"
 								onClick={async () => {
-									// Restore the admin session in place — don't
-									// signOut, which would log the admin out too.
-									// Mint a short-lived signed restore token via
-									// the server (it reads the impersonation JWT
-									// directly, so the admin email can't be forged
-									// from the client), then signIn against the
-									// "restore-admin" credentials provider.
+									// Restore the admin session in place — don't signOut,
+									// which would log the admin out too.
 									try {
-										const res = await fetch("/api/admin/exit-impersonation", {
-											method: "POST",
-										});
+										const res = await fetch("/api/admin/exit-impersonation", { method: "POST" });
 										if (!res.ok) {
-											// Fall back to signOut only when the
-											// restore flow is unavailable (e.g.,
-											// the impersonation JWT was wiped).
 											signOut({ callbackUrl: "/app/admin/organizations" });
 											return;
 										}
 										const { adminEmail, token } = await res.json();
-										await signIn("restore-admin", {
-											adminEmail,
-											token,
-											callbackUrl: "/app/admin/organizations",
-										});
+										await signIn("restore-admin", { adminEmail, token, callbackUrl: "/app/admin/organizations" });
 									} catch {
 										signOut({ callbackUrl: "/app/admin/organizations" });
 									}
 								}}
-								className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-xs text-amber-400 transition-colors hover:bg-amber-500/10"
+								className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-500/10 dark:text-amber-400"
 							>
-								<svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-									<path strokeLinecap="round" strokeLinejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-								</svg>
+								<Glyph size={16} d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
 								Exit impersonation
 							</button>
 						)}
 						<button
+							type="button"
 							onClick={() => signOut({ callbackUrl: "/" })}
-							className="flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-xs text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
+							className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-xs font-medium text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
 						>
-							<svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-								<path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
-							</svg>
+							<Glyph size={16} d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
 							Sign out
 						</button>
 					</div>
@@ -423,11 +372,9 @@ function UserMenu() {
 // ── Environment Switcher ──
 function EnvironmentSwitcher({
 	orgCtx,
-	plan,
 	onSwitchStart,
 }: {
 	orgCtx: OrgCtx;
-	plan: string;
 	onSwitchStart?: (targetEnvId: string) => void;
 }) {
 	const router = useRouter();
@@ -435,7 +382,7 @@ function EnvironmentSwitcher({
 	const ref = useRef<HTMLDivElement>(null);
 	const t = useTranslations("console.navigation");
 
-	const currentEnv = orgCtx.environments.find(e => e.id === orgCtx.envId);
+	const currentEnv = orgCtx.environments.find((e) => e.id === orgCtx.envId);
 	const atLimit = orgCtx.environments.length >= orgCtx.maxEnvironments;
 
 	useEffect(() => {
@@ -449,27 +396,12 @@ function EnvironmentSwitcher({
 	function handleSwitch(envId: string) {
 		setOpen(false);
 		if (envId === orgCtx.envId) return;
-		// Signal to the shell that a switch is in flight — the main
-		// content area swaps the current env's cards for a layout-true
-		// skeleton until the RSC re-render lands on the target env.
 		onSwitchStart?.(envId);
 		// Soft switch — cookie + router.refresh() re-bootstraps the org
-		// context (MCP, dashboard, sidebar) through Next's server-component
-		// re-fetch without a full page reload. The previous
-		// `window.location.reload()` blanked the screen and reset every
-		// in-page state (open menus, draft inputs, scroll position).
+		// context without a full page reload.
 		document.cookie = `active_env=${envId};path=/;max-age=${60 * 60 * 24 * 365}`;
-
-		// Bug fix 2026-07-13 — some client pages (notably the Plano
-		// viewer at /app/library/strategy/[month]) read env from the URL
-		// query first, then fall back to the cookie. The sidebar links
-		// this page with `?env=<id>` so the API call doesn't 403 on
-		// stale cookies. But after a switch, that captured query kept
-		// serving the previous env's plan even though the cookie had
-		// moved on — customer switched from havefunnels to casamontelle
-		// and still saw the havefunnels plan. Rewrite the query in place
-		// so the fetch effect (deps: [month, envId]) re-fires against
-		// the new env.
+		// Pages that read env from the URL query (the Plano viewer) get the
+		// query rewritten in place so their fetch effect re-fires.
 		if (typeof window !== "undefined") {
 			const url = new URL(window.location.href);
 			if (url.searchParams.get("env")) {
@@ -486,75 +418,158 @@ function EnvironmentSwitcher({
 		if (atLimit) {
 			router.push("/app/billing");
 		} else {
-			// Wave 22 — explicit `action=add-env` query param so the
-			// Organization page opens the Add Environment panel directly.
-			// Previously the user landed on /app/organization with no
-			// indication of what to do and had to hunt for the "+ Adicionar"
-			// button — a critical friction point in the new-env flow.
 			router.push("/app/organization?action=add-env");
 		}
 	}
 
 	return (
-		<div ref={ref} className="relative">
+		<div ref={ref} className="relative min-w-0">
 			<button
+				type="button"
 				onClick={() => setOpen(!open)}
-				className="flex items-center gap-2 rounded-md px-2.5 py-2 text-sm transition-colors hover:bg-surface-card-hover"
+				className="btn !min-h-9 max-w-full gap-2 !px-3 !py-1.5 !text-[13px]"
+				aria-haspopup="listbox"
+				aria-expanded={open}
 			>
-				<span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
-				<span className="max-w-[150px] truncate font-medium text-content-secondary sm:max-w-none">{currentEnv?.domain || orgCtx.domain}</span>
-				<svg className={`h-3 w-3 text-content-faint transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+				<span className="dot tone-green shrink-0" />
+				<span className="min-w-0 truncate font-semibold text-content">{currentEnv?.domain || orgCtx.domain}</span>
+				<svg className={`h-3 w-3 shrink-0 text-content-faint transition-transform ${open ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
 					<path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
 				</svg>
 			</button>
 
 			{open && (
-				<div className="absolute left-0 top-full z-50 mt-1 w-[min(288px,calc(100vw-2rem))] rounded-lg border border-edge bg-surface-card py-1 shadow-xl">
-					{/* Org name header */}
-					<div className="px-3 py-2 border-b border-edge">
-						<span className="text-[10px] font-semibold uppercase tracking-wider text-content-faint">{orgCtx.orgName}</span>
+				<div className="panel absolute left-0 top-full z-50 mt-1 w-[min(300px,calc(100vw-2rem))] p-1.5">
+					<div className="px-3 py-2">
+						<span className="label">{orgCtx.orgName}</span>
 					</div>
-
-					{/* Environment list */}
-					<div className="py-1">
-						{orgCtx.environments.map((env) => (
-							<button
-								key={env.id}
-								onClick={() => handleSwitch(env.id)}
-								className={`flex w-full items-center gap-2.5 px-3 py-3 text-sm transition-colors hover:bg-surface-card-hover ${
-									env.id === orgCtx.envId ? "text-accent-text" : "text-content-muted"
-								}`}
-							>
-								<span className={`h-1.5 w-1.5 shrink-0 rounded-full ${env.id === orgCtx.envId ? "bg-emerald-500" : "bg-content-faint"}`} />
-								<span className="flex-1 text-left truncate">{env.domain}</span>
-								{env.id === orgCtx.envId && (
-									<svg className="h-3.5 w-3.5 shrink-0 text-accent" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
-										<path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
-									</svg>
-								)}
-							</button>
-						))}
+					<div className="py-1" style={{ borderTop: "1px solid var(--neutral-line)" }}>
+						{orgCtx.environments.map((env) => {
+							const active = env.id === orgCtx.envId;
+							return (
+								<button
+									key={env.id}
+									type="button"
+									onClick={() => handleSwitch(env.id)}
+									className={`flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-sm transition-colors hover:bg-surface-card-hover ${
+										active ? "font-semibold text-content" : "text-content-muted"
+									}`}
+									aria-current={active ? "true" : undefined}
+								>
+									<span className={`dot ${active ? "tone-green" : "tone-gray"} shrink-0`} />
+									<span className="flex-1 truncate text-left">{env.domain}</span>
+									{active && (
+										<svg className="h-3.5 w-3.5 shrink-0 text-accent-text" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor">
+											<path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+										</svg>
+									)}
+								</button>
+							);
+						})}
 					</div>
-
-					{/* Add new domain */}
-					<div className="border-t border-edge pt-1 pb-1">
+					<div className="pt-1" style={{ borderTop: "1px solid var(--neutral-line)" }}>
 						<button
+							type="button"
 							onClick={handleAddNew}
-							className="group flex w-full items-center gap-2.5 px-3 py-3 text-sm text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
+							className="group flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2.5 text-sm text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content"
 							title={atLimit ? t("upgrade_to_add_domains") : undefined}
 						>
-							<svg className="h-4 w-4 shrink-0 text-content-faint group-hover:text-accent" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-								<path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-							</svg>
+							<Glyph size={16} d="M12 4.5v15m7.5-7.5h-15" />
 							<span>{t("add_new_domain")}</span>
-							{atLimit && (
-								<span className="ml-auto rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">upgrade</span>
-							)}
+							{atLimit && <span className="pill tone-amber ml-auto">upgrade</span>}
 						</button>
 					</div>
 				</div>
 			)}
 		</div>
+	);
+}
+
+// ── Base fixa do celular: barra de comando + abas de vidro ──
+function MobileDock({
+	isAdmin,
+	envId,
+	onMore,
+}: {
+	isAdmin: boolean;
+	envId?: string;
+	onMore: () => void;
+}) {
+	const pathname = usePathname();
+	const router = useRouter();
+	const t = useTranslations("console.navigation");
+	const flags = useFeatureFlags();
+	const { open: openAssistant } = useCopilot();
+
+	const rooms: NavItem[] = isAdmin
+		? [adminNav[0]]
+		: [...productNav.filter((i) => i.href && !(i.id === "chat" && !flags.ai_chat_enabled)), ...bottomNav].slice(0, 4);
+	const current = rooms.find((r) => isNavItemActive(r, pathname))?.id ?? "";
+
+	const MORE = "M5 12h.01M12 12h.01M19 12h.01";
+	const options = [
+		...rooms.map((r) => ({
+			value: r.id,
+			label: (
+				<span className="tab-label">
+					<span className="tab-icon"><Glyph size={22} d={r.icon} /></span>
+					{t(r.labelKey)}
+				</span>
+			),
+		})),
+		{
+			value: "__more",
+			label: (
+				<span className="tab-label">
+					<span className="tab-icon"><Glyph size={22} d={MORE} /></span>
+					{t("more")}
+				</span>
+			),
+		},
+	];
+
+	return (
+		<div data-glass-skip="" className="dock lg:!hidden">
+			{!isAdmin && (
+				<button type="button" className="composer composer-mini max-w-[28rem]" onClick={() => openAssistant()} aria-label={t("open_assistant")}>
+					<span className="orb">
+						<Glyph size={18} d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9-1.9 5.6-1.9-5.6L3.5 11l5.6-1.9zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
+					</span>
+					<span>{t("ask_assistant")}</span>
+				</button>
+			)}
+			<nav className="flex w-full justify-center" aria-label={t("menu")}>
+				<GlassTabs<string>
+					aria-label={t("menu")}
+					size="lg"
+					value={current}
+					onValueChange={(id) => {
+						if (id === "__more") {
+							onMore();
+							return;
+						}
+						const room = rooms.find((r) => r.id === id);
+						const href = resolveNavHref(room?.href, envId);
+						if (href) router.push(href);
+					}}
+					className="tabbar !bg-[#e9ecea]/95 shadow-lg dark:!bg-[#161d1a]"
+					options={options}
+				/>
+			</nav>
+		</div>
+	);
+}
+
+// ── Trilho do assistente recolhido (computador) ──
+function AssistantRail({ onOpen }: { onOpen: () => void }) {
+	const t = useTranslations("console.navigation");
+	return (
+		<button type="button" className="chat-rail max-lg:!hidden" onClick={onOpen} aria-label={t("open_assistant")}>
+			<span className="orb">
+				<Glyph size={18} d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9-1.9 5.6-1.9-5.6L3.5 11l5.6-1.9zM18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" />
+			</span>
+			<span className="chat-rail-text">{t("assistant")}</span>
+		</button>
 	);
 }
 
@@ -567,21 +582,18 @@ export default function AppSidebarLayout({
 	children,
 }: AppSidebarLayoutProps) {
 	const [mobileOpen, setMobileOpen] = useState(false);
-	const pathnameForBanner = usePathname();
-	const isOnboarding = pathnameForBanner?.startsWith("/app/onboarding");
-	const showCycleBanner =
-		!isAdmin && !isOnboarding && shouldShowCycleBanner(pathnameForBanner);
+	const pathname = usePathname();
+	const isOnboarding = pathname?.startsWith("/app/onboarding");
+	const showCycleBanner = !isAdmin && !isOnboarding && shouldShowCycleBanner(pathname);
+	const t = useTranslations("console.navigation");
 
 	// Impersonation banner dismiss — sessionStorage so closing it once
-	// hides it across navigations for the same tab/session but the next
-	// fresh tab/login re-surfaces it (still a safety net against
-	// forgetting you are inside another org).
+	// hides it across navigations for the same tab/session.
 	const [impersonationDismissed, setImpersonationDismissed] = useState(false);
 	useEffect(() => {
 		if (!isImpersonating) return;
 		try {
-			const flag = sessionStorage.getItem("impersonation_banner_dismissed");
-			if (flag === "1") setImpersonationDismissed(true);
+			if (sessionStorage.getItem("impersonation_banner_dismissed") === "1") setImpersonationDismissed(true);
 		} catch { /* ignore */ }
 	}, [isImpersonating]);
 	const dismissImpersonationBanner = () => {
@@ -590,52 +602,55 @@ export default function AppSidebarLayout({
 	};
 
 	// Keep the active_env cookie in lockstep with the server-resolved
-	// envId on every layout mount. Previously this only WROTE the
-	// cookie when missing, which left stale values surviving across
-	// session switches: if the user visited the demo (cookie=demo_env)
-	// before logging in as a real customer, every page that fell back
-	// to cookie-based env resolution kept sending demo_env and the
-	// strategy API returned 403 (logged as [strategy-deny] reason=
-	// membership-failed). Always overwriting is safe — orgCtx.envId
-	// comes from resolveOrgContext on the server, which is the
-	// authoritative source.
+	// envId on every layout mount (stale cookies caused 403s).
 	useEffect(() => {
 		if (!orgCtx.envId || orgCtx.envId === "default") return;
-		const current = document.cookie
-			.match(/(?:^|;\s*)active_env=([^;]*)/)?.[1];
+		const current = document.cookie.match(/(?:^|;\s*)active_env=([^;]*)/)?.[1];
 		if (current !== orgCtx.envId) {
 			document.cookie = `active_env=${orgCtx.envId};path=/;max-age=${60 * 60 * 24 * 365}`;
 		}
 	}, [orgCtx.envId]);
 	const pausedBannerT = useTranslations("console.paused_banner");
 
-	// Env-switch skeleton. When the user picks a different env from the
-	// EnvironmentSwitcher, we need to hide the current env's data until
-	// the new env's server-side context (MCP + inventory + plan) has
-	// streamed down through the RSC re-render. Without this, /app/actions
-	// / /app/findings / /app/library etc keep rendering the prior env's
-	// cards for ~1-2s while router.refresh() finishes — visually reads
-	// as cross-env data leaking into the new tenant view even though it's
-	// just the intermediate paint. switchingTo holds the target envId
-	// while in-flight; the useEffect below clears it once orgCtx.envId
-	// prop actually flips to the target (server rendered the new env).
+	// Env-switch skeleton: hides the current env's data until the new
+	// env's server-side context has streamed down.
 	const [switchingTo, setSwitchingTo] = useState<string | null>(null);
 	useEffect(() => {
-		if (switchingTo && switchingTo === orgCtx.envId) {
-			setSwitchingTo(null);
-		}
+		if (switchingTo && switchingTo === orgCtx.envId) setSwitchingTo(null);
 	}, [switchingTo, orgCtx.envId]);
+
+	// O assistente à direita: aberto por padrão; a escolha fica guardada.
+	const [assistantFolded, setAssistantFolded] = useState(false);
+	useEffect(() => {
+		try {
+			setAssistantFolded(localStorage.getItem(ASSISTANT_FOLDED_KEY) === "1");
+		} catch { /* sem armazenamento, vale só nesta visita */ }
+	}, []);
+	const foldAssistant = (folded: boolean) => {
+		setAssistantFolded(folded);
+		try { localStorage.setItem(ASSISTANT_FOLDED_KEY, folded ? "1" : "0"); } catch { /* ignore */ }
+	};
+	const showAssistant = !isAdmin && pathname !== "/app/chat";
+
+	const sidebarFooter: ReactNode = (
+		<div className="flex items-center justify-between gap-2 px-1">
+			<UserMenu />
+			<div className="flex items-center gap-1.5">
+				{!isAdmin && <NotificationBell />}
+				<ThemeToggle />
+			</div>
+		</div>
+	);
 
 	// ── Onboarding: full-screen focused experience, no shell chrome ──
 	if (isOnboarding) {
 		return (
 			<PlanProvider plan={plan}>
-				<div className="flex h-screen bg-surface-shell text-content">
+				<ConsoleChrome />
+				<div className="flex h-dvh flex-col text-content">
 					<TopProgressBar />
-					<div className="flex flex-1 flex-col overflow-hidden">
-						<div className="relative mx-2 mb-2 mt-2 flex min-h-0 flex-1 flex-col rounded-xl bg-surface shadow-lg ring-1 ring-edge/50">
-							{children}
-						</div>
+					<div className="panel relative m-2 flex min-h-0 flex-1 flex-col overflow-hidden !rounded-[28px]">
+						{children}
 					</div>
 				</div>
 			</PlanProvider>
@@ -644,175 +659,136 @@ export default function AppSidebarLayout({
 
 	return (
 		<PlanProvider plan={plan}>
-		<div className="flex h-screen bg-surface-shell text-content">
-			<TopProgressBar />
-			<CommandPalette enabled={isAdmin} />
-
-			{/* ── Shell layer: sidebar + topbar sit behind the content ── */}
-			<AppSidebar
-				isAdmin={isAdmin}
-				mobileOpen={mobileOpen}
-				setMobileOpen={setMobileOpen}
-				envId={orgCtx.envId}
-			/>
-
-			<div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-				{/* ── Impersonation indicator ── */}
-				{isImpersonating && !impersonationDismissed && (
-					<div className="relative flex h-7 shrink-0 items-center justify-center gap-2 bg-amber-500/10 border-b border-amber-500/20 text-[11px] font-medium text-amber-400">
-						<span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-pulse" />
-						<span>Impersonating <strong>{impersonatingEmail}</strong></span>
-						<button
-							type="button"
-							onClick={dismissImpersonationBanner}
-							aria-label="Dismiss impersonation banner"
-							className="absolute right-2 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-sm text-amber-400/70 transition-colors hover:bg-amber-500/15 hover:text-amber-300"
-						>
-							<svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
-								<path d="M18 6L6 18M6 6l12 12" />
-							</svg>
-						</button>
-					</div>
+			<ConsoleChrome />
+			<div
+				className={cn(
+					"shell text-content",
+					showAssistant && (assistantFolded ? "with-rail" : "with-chat"),
 				)}
-				{/* ── Top bar (part of the shell) ── */}
-				{/* iOS safe-area: extend background into the notch / Dynamic
-				    Island area on mobile so the top bar looks intentional,
-				    not chopped. Uses min-h instead of h so the bar grows
-				    with the safe-area inset instead of clipping content. */}
-				<header
-					className="flex min-h-12 shrink-0 items-center justify-between px-4"
-					style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
-				>
-					<div className="flex items-center gap-3">
-						{/* Mobile hamburger */}
-						<button
-							onClick={() => setMobileOpen(true)}
-							className="rounded-lg p-2.5 text-content-faint hover:bg-surface-card-hover hover:text-content-muted md:hidden"
-							aria-label="Open menu"
-						>
-							<svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-								<path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-							</svg>
-						</button>
-						{/* Org name + environment switcher */}
-						{!isAdmin && (
-							<>
-								<EnvironmentSwitcher
-									orgCtx={orgCtx}
-									plan={plan}
-									onSwitchStart={(targetEnvId) => setSwitchingTo(targetEnvId)}
-								/>
-								<AuditStatusBadge />
-							</>
-						)}
-						{isAdmin && (
-							<span className="text-sm font-medium text-content-secondary">
-								Platform Admin
-							</span>
-						)}
-					</div>
-					<div className="flex items-center gap-2.5">
-						{/* Cmd+K search — admin only (CommandPalette routes are admin pages) */}
-						{isAdmin && (
-							<button
-								onClick={() => {
-									window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }));
-								}}
-								className="flex items-center justify-center rounded-lg p-2 text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-muted sm:gap-2 sm:border sm:border-edge-subtle sm:bg-surface-card/50 sm:px-3 sm:py-1 sm:text-xs"
-							>
-								<svg className="h-4 w-4 sm:h-3.5 sm:w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
-									<path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-								</svg>
-								<span className="hidden sm:inline">Search...</span>
-								<kbd className="hidden rounded-sm border border-edge px-1 py-0.5 text-[10px] font-medium sm:inline">
-									&#8984;K
-								</kbd>
-							</button>
-						)}
-						<ThemeToggle />
-						{!isAdmin && <NotificationBell />}
-						<Link
-							href="/app/billing"
-							className="rounded-sm border border-edge px-2 py-0.5 text-[10px] font-medium uppercase text-content-faint transition-colors hover:border-emerald-600/50 hover:text-emerald-400"
-						>
-							{plan}
-						</Link>
-						<UserMenu />
-					</div>
-				</header>
+			>
+				<TopProgressBar />
+				<CommandPalette enabled={isAdmin} />
 
-				{/* ── Content area: floats on top of the shell ── */}
-				<div className="relative mx-2 mb-2 flex min-h-0 min-w-0 flex-1 flex-col rounded-xl bg-surface shadow-lg ring-1 ring-edge/50">
-					{/* Wave 5 Fase 2 — paused banner. The resume-on-access hook
-					    in the layout server component already dispatched a
-					    catch-up cycle for the CURRENT env, so we just
-					    communicate what happened rather than offer a
-					    "Resume audits" button.
-					    Fix #13: scope to the active env only — without this,
-					    a user with multiple envs where only one is paused
-					    sees the banner on every env, and the copy
-					    "Resuming now" was misleading because resumeIfPaused
-					    only fires for orgCtx.envId. */}
-					{!isAdmin && orgCtx.environments.some(
-						(e) => e.id === orgCtx.envId && e.continuousPaused,
-					) && (
-						<div className="mx-6 mt-4 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-amber-600 dark:text-amber-400">
-							<p className="font-medium">{pausedBannerT("title")}</p>
-							<p className="mt-0.5 text-xs text-amber-700/80 dark:text-amber-400/80">
-								{pausedBannerT("body")}
-							</p>
+				<AppSidebar
+					isAdmin={isAdmin}
+					mobileOpen={mobileOpen}
+					setMobileOpen={setMobileOpen}
+					envId={orgCtx.envId}
+					footer={sidebarFooter}
+				/>
+
+				<div className="shell-main">
+					{/* ── Impersonation indicator ── */}
+					{isImpersonating && !impersonationDismissed && (
+						<div className="callout relative mb-2 !flex-row items-center justify-center gap-2 !py-2 text-[12px] font-medium text-amber-800 dark:text-amber-300">
+							<span className="dot tone-amber" />
+							<span>Impersonating <strong>{impersonatingEmail}</strong></span>
+							<button
+								type="button"
+								onClick={dismissImpersonationBanner}
+								aria-label="Dismiss impersonation banner"
+								className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full transition-colors hover:bg-amber-500/15"
+							>
+								<Glyph size={14} d="M18 6L6 18M6 6l12 12" />
+							</button>
 						</div>
 					)}
-					{showCycleBanner && (
-						<div className="px-6 pt-4">
-							<CycleProgressBanner />
+
+					{/* ── Cabeçalho ── */}
+					<header
+						className="mb-3 flex min-h-12 shrink-0 items-center justify-between gap-3 px-1"
+						style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
+					>
+						<div className="flex min-w-0 items-center gap-3">
+							<Link href="/app" aria-label="Vestigio" className="lg:hidden"><Logo /></Link>
+							{!isAdmin && (
+								<>
+									<div className="min-w-0 max-lg:hidden sm:block">
+										<EnvironmentSwitcher orgCtx={orgCtx} onSwitchStart={(id) => setSwitchingTo(id)} />
+									</div>
+									<div className="hidden sm:block"><AuditStatusBadge /></div>
+								</>
+							)}
+							{isAdmin && <span className="text-sm font-semibold text-content-secondary">Platform Admin</span>}
 						</div>
-					)}
-					<PageFade>
-						{switchingTo ? (
-							<EnvSwitchSkeleton
-								targetDomain={
-									orgCtx.environments.find((e) => e.id === switchingTo)?.domain ??
-									"…"
-								}
-							/>
-						) : (
-							// Keyed on the environment so React REMOUNTS the page
-							// instead of reconciling it.
-							//
-							// The server side already worked: the cookie flips,
-							// router.refresh() re-renders the layout, and the
-							// skeleton above hides the old data until orgCtx.envId
-							// lands on the target. But when the skeleton cleared,
-							// React saw the same component in the same position and
-							// kept its state, so any client page fetching in a
-							// useEffect with an env-independent dependency list
-							// never re-fetched. Measured across the app: 50 such
-							// effects in 42 files, which is why switching from
-							// havefunnels to casamontelle appeared to do nothing
-							// until a manual reload.
-							//
-							// A Fragment rather than a div: forces the remount
-							// without inserting a DOM node that would break the
-							// flex and height chain around it. Resetting page state
-							// on an environment switch is also the correct
-							// behaviour, not a side effect: carrying the previous
-							// store's filters into another tenant is the bug this
-							// replaces, in a quieter form.
-							<Fragment key={orgCtx.envId ?? "no-env"}>{children}</Fragment>
+						<div className="flex items-center gap-2">
+							{isAdmin && (
+								<button
+									type="button"
+									onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}
+									className="btn !min-h-9 gap-2 !px-3 !text-xs"
+								>
+									<Glyph size={16} d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+									<span className="hidden sm:inline">Search...</span>
+									<kbd className="hidden font-geist-mono text-[10px] sm:inline">&#8984;K</kbd>
+								</button>
+							)}
+							{!isAdmin && (
+								<div className="lg:hidden">
+									<EnvironmentSwitcher orgCtx={orgCtx} onSwitchStart={(id) => setSwitchingTo(id)} />
+								</div>
+							)}
+							<Link href="/app/billing" className="pill tone-gray uppercase tracking-wider max-sm:hidden">
+								{plan}
+							</Link>
+							<div className="flex items-center gap-1.5 lg:hidden">
+								{!isAdmin && <NotificationBell />}
+								<ThemeToggle />
+								<UserMenu />
+							</div>
+						</div>
+					</header>
+
+					{/* ── Conteúdo ── */}
+					<div className="shell-page">
+						{!isAdmin &&
+							orgCtx.environments.some((e) => e.id === orgCtx.envId && e.continuousPaused) && (
+							<div className="callout mx-1 mb-3 text-sm text-amber-900 dark:text-amber-200">
+								<p className="font-semibold">{pausedBannerT("title")}</p>
+								<p className="text-xs opacity-80">{pausedBannerT("body")}</p>
+							</div>
 						)}
-					</PageFade>
+						{showCycleBanner && (
+							<div className="px-1 pb-3">
+								<CycleProgressBanner />
+							</div>
+						)}
+						<PageFade>
+							{switchingTo ? (
+								<EnvSwitchSkeleton
+									targetDomain={orgCtx.environments.find((e) => e.id === switchingTo)?.domain ?? "…"}
+								/>
+							) : (
+								// Keyed on the environment so React REMOUNTS the page
+								// instead of reconciling it (50 env-dependent effects
+								// across 42 files never re-fetched otherwise).
+								<Fragment key={orgCtx.envId ?? "no-env"}>{children}</Fragment>
+							)}
+						</PageFade>
+					</div>
 				</div>
+
+				{/* ── Assistente: coluna no computador, trilho quando recolhido ── */}
+				{showAssistant &&
+					(assistantFolded ? (
+						<AssistantRail onOpen={() => foldAssistant(false)} />
+					) : (
+						<aside className="side-chat is-peek max-lg:!hidden" aria-label={t("assistant")}>
+							<CopilotPanel docked onFold={() => foldAssistant(true)} />
+						</aside>
+					))}
+
+				{/* ── Celular: base fixa e assistente flutuante ── */}
+				<MobileDock isAdmin={isAdmin} envId={orgCtx.envId} onMore={() => setMobileOpen(true)} />
 			</div>
-			{/* 3.14: Vestigio AI Copilot — floating panel + FAB */}
 			{!isAdmin && (
 				<>
-					<CopilotPanel />
-					<CopilotFab />
+					<div className="lg:hidden">
+						<CopilotPanel />
+					</div>
 					<NpsPulse />
 				</>
 			)}
-		</div>
 		</PlanProvider>
 	);
 }

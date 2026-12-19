@@ -2852,7 +2852,13 @@
 			"cross_signals": "Cross-Signals",
 			"product_analytics": "Product Analytics",
 			"add_new_domain": "Neue Domain hinzufügen",
-			"upgrade_to_add_domains": "Upgrade Ihres Plans, um weitere Domains hinzuzufügen"
+			"upgrade_to_add_domains": "Upgrade Ihres Plans, um weitere Domains hinzuzufügen",
+			"assistant": "Assistent",
+			"menu": "Menü",
+			"open_assistant": "Assistent öffnen",
+			"fold_assistant": "Assistent einklappen",
+			"ask_assistant": "Vestigio AI fragen",
+			"theme_toggle": "Zwischen hellem und dunklem Modus wechseln"
 		},
 		"organization_selector": {
 			"no_organization": "Keine Organisation"

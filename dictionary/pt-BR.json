@@ -4315,7 +4315,13 @@
 			"cross_signals": "Insights Cruzados",
 			"product_analytics": "Product Analytics",
 			"add_new_domain": "Adicionar novo domínio",
-			"upgrade_to_add_domains": "Faça upgrade do plano para adicionar mais domínios"
+			"upgrade_to_add_domains": "Faça upgrade do plano para adicionar mais domínios",
+			"assistant": "Assistente",
+			"menu": "Menu",
+			"open_assistant": "Abrir assistente",
+			"fold_assistant": "Recolher assistente",
+			"ask_assistant": "Pergunte ao Vestigio AI",
+			"theme_toggle": "Alternar entre modo claro e escuro"
 		},
 		"settings": {
 			"title": "Configurações",

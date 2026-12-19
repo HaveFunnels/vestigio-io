@@ -7,7 +7,7 @@ import { CopilotProvider } from "@/components/app/CopilotProvider";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
 	return (
-		<ThemeProvider attribute="class" enableSystem={false} defaultTheme="dark">
+		<ThemeProvider attribute="class" enableSystem={false} defaultTheme="light">
 			<SessionProvider>
 				<ProductTrackProvider>
 					<CopilotProvider>{children}</CopilotProvider>

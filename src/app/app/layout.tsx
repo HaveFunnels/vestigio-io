@@ -296,6 +296,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
 	return (
 		<AppProviders>
+			{/* Sistema visual do console (REPLICAR-UI.md): o seletor de tudo em
+			    src/styles/console.css é html[data-app="console"]. Ligado aqui,
+			    antes da hidratação, para a primeira pintura já sair no sistema
+			    novo; o ConsoleChrome (cliente) mantém e remove ao sair. */}
+			<script dangerouslySetInnerHTML={{ __html: "document.documentElement.dataset.app='console'" }} />
 			<McpDataProvider data={mcpData}>
 				<AppSidebarLayout
 					isAdmin={orgCtx.isAdmin}

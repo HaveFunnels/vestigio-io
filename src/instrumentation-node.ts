@@ -1408,8 +1408,10 @@ export async function registerNodeInstrumentation(): Promise<void> {
 		if (new Date().getDay() !== 1) return;
 		await withLeadership("traffic-move-alert", { ttlSec: 600 }, async () => {
 			try {
-				const { sent, skipped } = await sendTrafficMoveAlerts();
-				console.log(`[traffic-move] sent=${sent} skipped=${skipped}`);
+				const { sent, skipped, silent } = await sendTrafficMoveAlerts();
+				console.log(
+					`[traffic-move] sent=${sent} silent=${silent} skipped=${skipped}`,
+				);
 			} catch (err) {
 				console.error("[traffic-move] pass failed:", err);
 			}
@@ -1418,4 +1420,40 @@ export async function registerNodeInstrumentation(): Promise<void> {
 	const TRAFFIC_MOVE_INTERVAL_MS = 60 * 60 * 1000;
 	setInterval(runTrafficMoves, TRAFFIC_MOVE_INTERVAL_MS);
 	console.log("✓ Weekly traffic-move cron registered (hourly tick, fires Mondays)");
+
+	// ── Settling our own verdicts ──
+	//
+	// Measured on the live account: twelve verdicts issued, zero
+	// settled. The cause was not the operator. `scoreVerdicts` was
+	// reachable from exactly one place, the GET of
+	// /api/traffic-statement, so a prediction could only be graded by
+	// the customer opening the screen, and 3 of 40 owners open a panel
+	// in a given week. The clock on the only thing that makes this
+	// product defensible was wired to the rarest event in the system,
+	// and the empty board was being misread as "nobody acted".
+	//
+	// No weekday gate: a verdict becomes gradeable DAYS_BEFORE_SCORING
+	// days after it was issued, which lands on whatever day it lands on,
+	// and waiting for Monday would add up to six days to the one number
+	// the product is judged by. Hourly is fine because the pass only
+	// touches rows whose outcome is still null and skips accounts with
+	// nothing to settle.
+	const { settlePendingVerdicts } = await import("./libs/verdict-settlement");
+	const runVerdictSettlement = async () => {
+		await withLeadership("verdict-settlement", { ttlSec: 600 }, async () => {
+			try {
+				const { environments, settled, failed } = await settlePendingVerdicts();
+				if (environments > 0) {
+					console.log(
+						`[verdict-settlement] envs=${environments} settled=${settled} failed=${failed}`,
+					);
+				}
+			} catch (err) {
+				console.error("[verdict-settlement] pass failed:", err);
+			}
+		});
+	};
+	const VERDICT_SETTLEMENT_INTERVAL_MS = 60 * 60 * 1000;
+	setInterval(runVerdictSettlement, VERDICT_SETTLEMENT_INTERVAL_MS);
+	console.log("✓ Verdict settlement cron registered (hourly tick)");
 }

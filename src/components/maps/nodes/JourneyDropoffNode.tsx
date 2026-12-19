@@ -33,7 +33,7 @@ export default function JourneyDropoffNode({ data }: { data: any }) {
 				className='pointer-events-none absolute inset-0 text-red-500/20'
 				style={HATCH_STYLE}
 			/>
-			<Handle type='target' position={Position.Left} className='!bg-red-400' />
+			<Handle type='target' position={Position.Left} className='bg-red-400!' />
 			<div className='relative text-[10px] font-semibold uppercase tracking-wider text-red-600 dark:text-red-400'>
 				{t("journey.dropoff")}
 			</div>

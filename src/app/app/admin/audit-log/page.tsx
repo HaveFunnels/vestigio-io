@@ -50,7 +50,7 @@ function actionBadge(action: string) {
   const cat = ACTION_CATEGORIES[action];
   if (cat) {
     return (
-      <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${cat.color}`}>
+      <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium ${cat.color}`}>
         {cat.label}
       </span>
     );
@@ -67,7 +67,7 @@ function actionBadge(action: string) {
   };
   const color = colorMap[prefix] || "bg-surface-inset text-content-muted";
   return (
-    <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${color}`}>
+    <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium ${color}`}>
       {action}
     </span>
   );
@@ -90,11 +90,11 @@ const ALL_ACTIONS = [
 function SkeletonRow() {
   return (
     <tr>
-      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-20 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-24 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-20 animate-pulse rounded bg-white/[0.06]" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-32 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-20 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-24 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-20 animate-pulse rounded-sm bg-white/6" /></td>
     </tr>
   );
 }
@@ -104,11 +104,11 @@ function SkeletonCard() {
     <div className="relative overflow-hidden rounded-lg border border-edge bg-surface-card p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1 space-y-3">
-          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-7 w-24 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-3 w-32 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-3 w-20 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-7 w-24 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-3 w-32 animate-pulse rounded-sm bg-white/6" />
         </div>
-        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/[0.06]" />
+        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
       </div>
     </div>
   );
@@ -297,7 +297,7 @@ export default function AuditLogPage() {
           placeholder={t("search_actor_placeholder")}
           value={actorSearch}
           onChange={(e) => setActorSearch(e.target.value)}
-          className="rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+          className="rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
         />
 
         {(actionFilter || actorSearch) && (

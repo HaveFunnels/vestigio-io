@@ -53,9 +53,9 @@ const DemoSignin = () => {
 
 			<div className='mb-3 space-y-2'>
 				<input type='email' placeholder='Demo email' value={email} onChange={(e) => setEmail(e.target.value)}
-					className='w-full rounded-md border border-stroke bg-transparent px-4 py-2 text-sm text-dark outline-none dark:border-stroke-dark dark:text-white' />
+					className='w-full rounded-md border border-stroke bg-transparent px-4 py-2 text-sm text-dark outline-hidden dark:border-stroke-dark dark:text-white' />
 				<input type='password' placeholder='Demo password' value={password} onChange={(e) => setPassword(e.target.value)}
-					className='w-full rounded-md border border-stroke bg-transparent px-4 py-2 text-sm text-dark outline-none dark:border-stroke-dark dark:text-white' />
+					className='w-full rounded-md border border-stroke bg-transparent px-4 py-2 text-sm text-dark outline-hidden dark:border-stroke-dark dark:text-white' />
 			</div>
 
 			<div className='flex items-center justify-center gap-3 text-center'>

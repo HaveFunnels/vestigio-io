@@ -46,7 +46,7 @@ export function ActionCard({ block, onNavigate }: ActionCardProps) {
         <p className="text-sm text-emerald-300">{action.title}</p>
         <div className="mt-1 flex items-center gap-2">
           {action.cross_pack && (
-            <span className="rounded border border-emerald-700/30 bg-emerald-500/10 px-1.5 py-0 text-[10px] font-medium text-emerald-500">
+            <span className="rounded-sm border border-emerald-700/30 bg-emerald-500/10 px-1.5 py-0 text-[10px] font-medium text-emerald-500">
               {ta("cards.cross_pack")}
             </span>
           )}

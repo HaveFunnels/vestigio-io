@@ -23,7 +23,7 @@ export default function JourneySupportNode({ data }: { data: any }) {
 			<Handle
 				type='target'
 				position={Position.Left}
-				className='!bg-content-faint'
+				className='bg-content-faint!'
 			/>
 			<div className='text-[10px] font-semibold uppercase tracking-wider text-content-faint'>
 				{t(`page_types.${data.pageType || "page"}` as never)}
@@ -37,7 +37,7 @@ export default function JourneySupportNode({ data }: { data: any }) {
 			<Handle
 				type='source'
 				position={Position.Right}
-				className='!bg-content-faint'
+				className='bg-content-faint!'
 			/>
 		</motion.div>
 	);

@@ -11,12 +11,12 @@
  *   - Drops the 4× card's infinite loops (vcounter-pulse-ring + vcounter-float
  *     diamonds) — replaced with static dashed concentric rings mirroring
  *     the Tese card across the grid
- *   - Drops the 4X card's font-display gradient text + drop-shadow filter
+ *   - Drops the 4X card's font-display gradient text + drop-shadow-sm filter
  *     (heavy SaaS treatment) — replaced with Fraunces serif solid emerald
  *     numeral, multiplication symbol "×" instead of "X" (typographically
  *     correct + editorial)
- *   - Migrates all card surfaces from bespoke `border-white/[0.06]
- *     bg-white/[0.02]` to product design tokens `border-edge bg-surface-card`
+ *   - Migrates all card surfaces from bespoke `border-white/6
+ *     bg-white/2` to product design tokens `border-edge bg-surface-card`
  *     so the section visually matches the authenticated Plano
  *   - Migrates text colors to `text-content-*` tokens
  *   - Drops the IntersectionObserver + vcounter-paused mechanism (was used
@@ -76,13 +76,13 @@ const Counter = () => {
 						    numeral in Fraunces serif (matches the rest of the homepage
 						    typography signature). Static dashed concentric rings mirror
 						    the Tese card across the grid — ambient depth, no infinite
-						    loops. Solid emerald (no gradient text, no drop-shadow
+						    loops. Solid emerald (no gradient text, no drop-shadow-sm
 						    filter); the typography weight carries the brand, not effects. */}
 						<div className='relative flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-edge bg-surface-card p-8 sm:p-10 lg:flex-1'>
 							<div className='pointer-events-none absolute inset-0 flex items-center justify-center' aria-hidden>
-								<div className='absolute h-[260px] w-[260px] rounded-full border border-dashed border-emerald-500/[0.06]' />
-								<div className='absolute h-[180px] w-[180px] rounded-full border border-dashed border-emerald-500/[0.09]' />
-								<div className='absolute h-[100px] w-[100px] rounded-full border border-dashed border-emerald-500/[0.12]' />
+								<div className='absolute h-[260px] w-[260px] rounded-full border border-dashed border-emerald-500/6' />
+								<div className='absolute h-[180px] w-[180px] rounded-full border border-dashed border-emerald-500/9' />
+								<div className='absolute h-[100px] w-[100px] rounded-full border border-dashed border-emerald-500/12' />
 							</div>
 
 							<div className='relative text-center'>
@@ -112,9 +112,9 @@ const Counter = () => {
 							aria-label={t("pulse_title")}
 						>
 							<div className='pointer-events-none absolute inset-0 flex items-center justify-center' aria-hidden>
-								<div className='absolute h-[260px] w-[260px] rounded-full border border-dashed border-white/[0.04]' />
-								<div className='absolute h-[180px] w-[180px] rounded-full border border-dashed border-white/[0.06]' />
-								<div className='absolute h-[100px] w-[100px] rounded-full border border-dashed border-white/[0.08]' />
+								<div className='absolute h-[260px] w-[260px] rounded-full border border-dashed border-white/4' />
+								<div className='absolute h-[180px] w-[180px] rounded-full border border-dashed border-white/6' />
+								<div className='absolute h-[100px] w-[100px] rounded-full border border-dashed border-white/8' />
 								<div className='absolute left-1/2 top-[35%] -translate-x-1/2 -translate-y-1/2 text-[7rem] font-bold leading-none text-white/15 select-none'>“</div>
 							</div>
 

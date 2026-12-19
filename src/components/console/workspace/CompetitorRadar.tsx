@@ -140,7 +140,7 @@ export function CompetitorRadar() {
 		<section className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
 			<header className="mb-4 flex items-end justify-between gap-3">
 				<div>
-					<h2 className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+					<h2 className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 						Concorrentes vigiados
 					</h2>
 					<p className="mt-1 text-[12px] text-zinc-500 dark:text-zinc-400">
@@ -170,21 +170,21 @@ export function CompetitorRadar() {
 					placeholder="exemplo.com.br"
 					autoComplete="off"
 					spellCheck={false}
-					className="rounded-md border border-edge bg-surface-input px-3 py-2 text-[13px] text-zinc-700 placeholder-zinc-400 focus:border-accent-border focus:outline-none dark:text-zinc-300"
+					className="rounded-md border border-edge bg-surface-input px-3 py-2 text-[13px] text-zinc-700 placeholder-zinc-400 focus:border-accent-border focus:outline-hidden dark:text-zinc-300"
 				/>
 				<input
 					type="text"
 					value={form.label}
 					onChange={(e) => setForm({ ...form, label: e.target.value })}
 					placeholder="Rótulo (opcional)"
-					className="rounded-md border border-edge bg-surface-input px-3 py-2 text-[13px] text-zinc-700 placeholder-zinc-400 focus:border-accent-border focus:outline-none dark:text-zinc-300"
+					className="rounded-md border border-edge bg-surface-input px-3 py-2 text-[13px] text-zinc-700 placeholder-zinc-400 focus:border-accent-border focus:outline-hidden dark:text-zinc-300"
 				/>
 				<input
 					type="text"
 					value={form.notes}
 					onChange={(e) => setForm({ ...form, notes: e.target.value })}
 					placeholder="Notas (opcional)"
-					className="rounded-md border border-edge bg-surface-input px-3 py-2 text-[13px] text-zinc-700 placeholder-zinc-400 focus:border-accent-border focus:outline-none dark:text-zinc-300"
+					className="rounded-md border border-edge bg-surface-input px-3 py-2 text-[13px] text-zinc-700 placeholder-zinc-400 focus:border-accent-border focus:outline-hidden dark:text-zinc-300"
 				/>
 				<button
 					type="submit"
@@ -208,7 +208,7 @@ export function CompetitorRadar() {
 				);
 				if (pendingAuto.length === 0) return null;
 				return (
-					<div className="mb-3 rounded-md border border-sky-500/40 bg-sky-500/[0.06] px-3 py-2 text-[12px] text-zinc-700 dark:text-zinc-200">
+					<div className="mb-3 rounded-md border border-sky-500/40 bg-sky-500/6 px-3 py-2 text-[12px] text-zinc-700 dark:text-zinc-200">
 						<span className="font-medium text-sky-400">
 							{pendingAuto.length} candidato(s) auto-descobertos
 						</span>{" "}
@@ -247,12 +247,12 @@ export function CompetitorRadar() {
 										{c.domain}
 									</span>
 									{c.discoveryMethod === "auto" && (
-										<span className="rounded-sm bg-sky-500/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-sky-400">
+										<span className="rounded-xs bg-sky-500/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-sky-400">
 											Auto
 										</span>
 									)}
 									{!c.active && (
-										<span className="rounded-sm bg-zinc-500/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-zinc-400">
+										<span className="rounded-xs bg-zinc-500/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-zinc-400">
 											Inativo
 										</span>
 									)}

@@ -45,11 +45,11 @@ function StreakKpiComponent({ data }: WidgetProps) {
 		<div className='relative flex h-full flex-col p-4'>
 			{/* Liquid glass backdrop */}
 			<div
-				className='pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-amber-300/[0.06] via-transparent to-transparent backdrop-blur-md'
+				className='pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br from-amber-300/6 via-transparent to-transparent backdrop-blur-md'
 				aria-hidden
 			/>
 			<div
-				className='pointer-events-none absolute inset-0 rounded-2xl border border-white/[0.06]'
+				className='pointer-events-none absolute inset-0 rounded-2xl border border-white/6'
 				aria-hidden
 			/>
 

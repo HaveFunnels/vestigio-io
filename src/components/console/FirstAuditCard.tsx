@@ -304,7 +304,7 @@ export default function FirstAuditCard({ onComplete }: FirstAuditCardProps) {
 			    working" signal. */}
 			<div className="mb-6 flex items-start justify-between gap-3">
 				<div className="min-w-0">
-					<h2 className="font-[family-name:var(--font-fraunces)] text-[22px] font-medium leading-tight text-content sm:text-[26px]">
+					<h2 className="font-(family-name:--font-fraunces) text-[22px] font-medium leading-tight text-content sm:text-[26px]">
 						{cycle.domain
 							? t("analyzing", { domain: cycle.domain })
 							: t("analyzing_generic")}

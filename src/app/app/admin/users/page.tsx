@@ -103,11 +103,11 @@ function SkeletonCard() {
     <div className="relative overflow-hidden rounded-lg border border-edge bg-surface-card p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1 space-y-3">
-          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-7 w-24 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-3 w-32 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-3 w-20 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-7 w-24 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-3 w-32 animate-pulse rounded-sm bg-white/6" />
         </div>
-        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/[0.06]" />
+        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
       </div>
     </div>
   );
@@ -116,11 +116,11 @@ function SkeletonCard() {
 function SkeletonRow() {
   return (
     <tr>
-      <td className="px-5 py-3"><div className="h-4 w-28 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-36 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-5 w-20 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-20 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-28 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-36 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-5 w-20 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-20 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" /></td>
     </tr>
   );
 }
@@ -171,7 +171,7 @@ function RoleBadge({ role }: { role: string }) {
   const colorClass = ROLE_COLORS[normalized] || "bg-surface-inset text-content-muted border-edge";
   const label = normalized === "super_admin" ? t("role_super_admin") : t("role_admin");
   return (
-    <span className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${colorClass}`}>
+    <span className={`inline-block rounded-sm border px-2 py-0.5 text-[11px] font-medium ${colorClass}`}>
       {label}
     </span>
   );
@@ -372,7 +372,7 @@ export default function AdminUsersPage() {
                   value={inviteName}
                   onChange={(e) => setInviteName(e.target.value)}
                   placeholder={t("placeholder_name")}
-                  className="w-full rounded-lg border border-edge bg-surface-inset px-4 py-2.5 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
+                  className="w-full rounded-lg border border-edge bg-surface-inset px-4 py-2.5 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
                 />
               </div>
               <div>
@@ -384,7 +384,7 @@ export default function AdminUsersPage() {
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder={t("placeholder_email")}
-                  className="w-full rounded-lg border border-edge bg-surface-inset px-4 py-2.5 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
+                  className="w-full rounded-lg border border-edge bg-surface-inset px-4 py-2.5 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
                 />
               </div>
               <div>
@@ -396,7 +396,7 @@ export default function AdminUsersPage() {
                   value={invitePassword}
                   onChange={(e) => setInvitePassword(e.target.value)}
                   placeholder={t("placeholder_password")}
-                  className="w-full rounded-lg border border-edge bg-surface-inset px-4 py-2.5 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
+                  className="w-full rounded-lg border border-edge bg-surface-inset px-4 py-2.5 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
                 />
               </div>
               <div>
@@ -515,13 +515,13 @@ export default function AdminUsersPage() {
                           <span className="text-xs text-red-400">{t("remove_confirm")}</span>
                           <button
                             onClick={() => handleRemove(user.id)}
-                            className="rounded px-2 py-1 text-xs font-medium text-red-400 transition-colors hover:bg-red-500/10"
+                            className="rounded-sm px-2 py-1 text-xs font-medium text-red-400 transition-colors hover:bg-red-500/10"
                           >
                             {t("remove_yes")}
                           </button>
                           <button
                             onClick={() => setConfirmRemoveId(null)}
-                            className="rounded px-2 py-1 text-xs text-content-muted transition-colors hover:bg-surface-inset"
+                            className="rounded-sm px-2 py-1 text-xs text-content-muted transition-colors hover:bg-surface-inset"
                           >
                             {t("remove_no")}
                           </button>
@@ -529,7 +529,7 @@ export default function AdminUsersPage() {
                       ) : (
                         <button
                           onClick={() => setConfirmRemoveId(user.id)}
-                          className="flex items-center gap-1 rounded px-2 py-1 text-xs text-red-400 transition-colors hover:bg-red-500/10"
+                          className="flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-red-400 transition-colors hover:bg-red-500/10"
                           title={t("remove_title")}
                         >
                           {icons.trash}

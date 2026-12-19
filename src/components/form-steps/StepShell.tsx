@@ -49,7 +49,7 @@ export default function StepShell({
 
 	return (
 		<div
-			className={`flex h-[100dvh] flex-col overflow-y-auto bg-surface-shell ${className}`}
+			className={`flex h-dvh flex-col overflow-y-auto bg-surface-shell ${className}`}
 		>
 			{/* Sticky header — stays visible when mobile keyboard opens */}
 			<div className="sticky top-0 z-10 shrink-0 bg-surface-shell px-5 pt-6 sm:px-6 sm:pt-10">

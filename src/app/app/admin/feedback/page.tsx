@@ -153,10 +153,10 @@ function _SkeletonCard() {
     <div className="relative overflow-hidden rounded-lg border border-edge bg-surface-card p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1 space-y-3">
-          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-7 w-24 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-3 w-20 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-7 w-24 animate-pulse rounded-sm bg-white/6" />
         </div>
-        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/[0.06]" />
+        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
       </div>
     </div>
   );
@@ -165,13 +165,13 @@ function _SkeletonCard() {
 function SkeletonGroupRow() {
   return (
     <div className="flex items-center gap-3 px-5 py-3.5 border-b border-edge">
-      <div className="h-4 w-4 animate-pulse rounded bg-white/[0.06]" />
-      <div className="h-5 w-12 animate-pulse rounded bg-white/[0.06]" />
+      <div className="h-4 w-4 animate-pulse rounded-sm bg-white/6" />
+      <div className="h-5 w-12 animate-pulse rounded-sm bg-white/6" />
       <div className="flex-1 space-y-1.5">
-        <div className="h-4 w-40 animate-pulse rounded bg-white/[0.06]" />
-        <div className="h-3 w-56 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-40 animate-pulse rounded-sm bg-white/6" />
+        <div className="h-3 w-56 animate-pulse rounded-sm bg-white/6" />
       </div>
-      <div className="h-5 w-20 animate-pulse rounded bg-white/[0.06]" />
+      <div className="h-5 w-20 animate-pulse rounded-sm bg-white/6" />
     </div>
   );
 }
@@ -179,14 +179,14 @@ function SkeletonGroupRow() {
 function SkeletonTableRow() {
   return (
     <tr>
-      <td className="px-5 py-3"><div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-5 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-8 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-48 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-20 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-5 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-32 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-5 w-16 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-8 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-48 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-20 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-5 w-16 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" /></td>
     </tr>
   );
 }
@@ -341,7 +341,7 @@ export default function AdminFeedbackPage() {
             </div>
             <div className="mt-2 flex items-baseline gap-2">
               {loading ? (
-                <div className="h-6 w-10 animate-pulse rounded bg-white/[0.06]" />
+                <div className="h-6 w-10 animate-pulse rounded-sm bg-white/6" />
               ) : (
                 <span className="text-xl font-bold text-content">{typeCounts[type] || 0}</span>
               )}
@@ -446,13 +446,13 @@ export default function AdminFeedbackPage() {
                     </span>
 
                     <span className="w-14 shrink-0">
-                      <span className={`rounded px-2 py-0.5 text-xs font-bold tabular-nums ${TYPE_COLORS[group.type]?.split(" ").slice(0, 2).join(" ") || "bg-surface-inset text-content-muted"}`}>
+                      <span className={`rounded-sm px-2 py-0.5 text-xs font-bold tabular-nums ${TYPE_COLORS[group.type]?.split(" ").slice(0, 2).join(" ") || "bg-surface-inset text-content-muted"}`}>
                         {group.count}
                       </span>
                     </span>
 
                     <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <div className={`flex h-6 w-6 items-center justify-center rounded ${TYPE_BG_COLORS[group.type]}`}>
+                      <div className={`flex h-6 w-6 items-center justify-center rounded-sm ${TYPE_BG_COLORS[group.type]}`}>
                         {TYPE_ICONS[group.type]}
                       </div>
                       <span className="text-sm font-medium capitalize text-content">
@@ -495,12 +495,12 @@ export default function AdminFeedbackPage() {
                               </span>
 
                               {fb.page && (
-                                <span className="shrink-0 rounded bg-surface-inset px-1.5 py-0.5 font-mono text-[10px] text-content-faint">
+                                <span className="shrink-0 rounded-sm bg-surface-inset px-1.5 py-0.5 font-mono text-[10px] text-content-faint">
                                   {fb.page}
                                 </span>
                               )}
 
-                              <span className={`shrink-0 inline-block rounded px-2 py-0.5 text-[10px] font-medium ${STATUS_COLORS[fb.status] || STATUS_COLORS.new}`}>
+                              <span className={`shrink-0 inline-block rounded-sm px-2 py-0.5 text-[10px] font-medium ${STATUS_COLORS[fb.status] || STATUS_COLORS.new}`}>
                                 {formatStatus(fb.status)}
                               </span>
 
@@ -598,7 +598,7 @@ export default function AdminFeedbackPage() {
                         {fb.userEmail}
                       </td>
                       <td className="px-5 py-3">
-                        <span className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium capitalize ${TYPE_COLORS[fb.type] || TYPE_COLORS.general}`}>
+                        <span className={`inline-block rounded-sm border px-2 py-0.5 text-[11px] font-medium capitalize ${TYPE_COLORS[fb.type] || TYPE_COLORS.general}`}>
                           {fb.type}
                         </span>
                       </td>
@@ -610,7 +610,7 @@ export default function AdminFeedbackPage() {
                       </td>
                       <td className="px-5 py-3">
                         {fb.page ? (
-                          <span className="rounded bg-surface-inset px-1.5 py-0.5 font-mono text-[10px] text-content-faint">
+                          <span className="rounded-sm bg-surface-inset px-1.5 py-0.5 font-mono text-[10px] text-content-faint">
                             {fb.page}
                           </span>
                         ) : (
@@ -618,7 +618,7 @@ export default function AdminFeedbackPage() {
                         )}
                       </td>
                       <td className="px-5 py-3">
-                        <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-medium ${STATUS_COLORS[fb.status] || STATUS_COLORS.new}`}>
+                        <span className={`inline-block rounded-sm px-2 py-0.5 text-[11px] font-medium ${STATUS_COLORS[fb.status] || STATUS_COLORS.new}`}>
                           {formatStatus(fb.status)}
                         </span>
                       </td>

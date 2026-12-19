@@ -250,7 +250,7 @@ function NotificationSettings() {
 							setPhoneError(null);
 						}}
 						placeholder='+5511999999999'
-						className={`flex-1 rounded-md border bg-surface-input px-4 py-2 text-sm text-content outline-none placeholder:text-content-faint focus:ring-1 ${
+						className={`flex-1 rounded-md border bg-surface-input px-4 py-2 text-sm text-content outline-hidden placeholder:text-content-faint focus:ring-1 ${
 							phoneError
 								? "border-red-500 focus:border-red-500 focus:ring-red-500"
 								: "border-edge focus:border-accent focus:ring-accent"
@@ -716,7 +716,7 @@ function CrawlExclusionsSettings() {
 				onChange={(e) => setText(e.target.value)}
 				placeholder={"/admin/*\n/staging/*\n*.pdf"}
 				rows={6}
-				className='block w-full resize-y rounded-md border border-edge bg-surface-input px-3 py-2 font-mono text-xs text-content outline-none placeholder:text-content-faint focus:border-accent focus:ring-1 focus:ring-accent'
+				className='block w-full resize-y rounded-md border border-edge bg-surface-input px-3 py-2 font-mono text-xs text-content outline-hidden placeholder:text-content-faint focus:border-accent focus:ring-1 focus:ring-accent'
 			/>
 			<div className='mt-3 flex items-center justify-between'>
 				<p className='text-xs text-content-muted'>{t("syntax_hint")}</p>
@@ -811,7 +811,7 @@ function ChangePasswordForm() {
 					onChange={(e) => setCurrentPassword(e.target.value)}
 					autoComplete="current-password"
 					required
-					className="rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
+					className="rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
 				/>
 				<input
 					type="password"
@@ -820,7 +820,7 @@ function ChangePasswordForm() {
 					onChange={(e) => setPassword(e.target.value)}
 					autoComplete="new-password"
 					required
-					className="rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
+					className="rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
 				/>
 				<input
 					type="password"
@@ -829,7 +829,7 @@ function ChangePasswordForm() {
 					onChange={(e) => setConfirmPassword(e.target.value)}
 					autoComplete="new-password"
 					required
-					className="rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
+					className="rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
 				/>
 			</div>
 			{error && (
@@ -902,14 +902,14 @@ function DeleteAccountSection({ email }: { email: string }) {
 			{confirm && (
 				<div className="space-y-2">
 					<p className="text-xs text-content-muted">
-						Type <code className="rounded bg-surface-inset px-1 py-0.5 font-mono text-[10px] text-content">{email}</code> to confirm.
+						Type <code className="rounded-sm bg-surface-inset px-1 py-0.5 font-mono text-[10px] text-content">{email}</code> to confirm.
 					</p>
 					<input
 						type="email"
 						value={typedEmail}
 						onChange={(e) => setTypedEmail(e.target.value)}
 						placeholder={email}
-						className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-red-500/40 focus:ring-1 focus:ring-red-500/20"
+						className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-red-500/40 focus:ring-1 focus:ring-red-500/20"
 					/>
 					{error && <p className="text-xs text-red-400">{error}</p>}
 					<div className="flex items-center gap-2">

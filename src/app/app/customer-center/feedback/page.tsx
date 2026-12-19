@@ -186,7 +186,7 @@ export default function FeedbackPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t("form.title_placeholder")}
-              className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+              className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
               maxLength={200}
             />
           </div>
@@ -199,7 +199,7 @@ export default function FeedbackPage() {
               onChange={(e) => setContent(e.target.value)}
               placeholder={t("form.content_placeholder")}
               rows={6}
-              className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30 resize-none"
+              className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30 resize-none"
               required
               maxLength={5000}
             />

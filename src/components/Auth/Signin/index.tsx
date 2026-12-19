@@ -141,7 +141,7 @@ export default function Signin() {
 	};
 
 	return (
-		<div className="relative flex h-[100dvh] w-full bg-[#090911]">
+		<div className="relative flex h-dvh w-full bg-[#090911]">
 			{/* Canvas dot-grid background */}
 			<div
 				className="pointer-events-none absolute inset-0 -z-1"
@@ -172,7 +172,7 @@ export default function Signin() {
 					{/* Google */}
 					<button
 						onClick={handleGoogle}
-						className="auth-fade-in auth-delay-300 mb-3 flex w-full items-center justify-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/[0.06]"
+						className="auth-fade-in auth-delay-300 mb-3 flex w-full items-center justify-center gap-3 rounded-xl border border-white/8 bg-white/3 py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/6"
 					>
 						<GoogleIcon />
 						{t("socialSignIn")} Google
@@ -181,7 +181,7 @@ export default function Signin() {
 					{/* GitHub */}
 					<button
 						onClick={handleGithub}
-						className="auth-fade-in auth-delay-300 mb-6 flex w-full items-center justify-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/[0.06]"
+						className="auth-fade-in auth-delay-300 mb-6 flex w-full items-center justify-center gap-3 rounded-xl border border-white/8 bg-white/3 py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/6"
 					>
 						<GithubIcon />
 						{t("socialSignIn")} GitHub
@@ -189,13 +189,13 @@ export default function Signin() {
 
 					{/* Divider */}
 					<div className="auth-fade-in auth-delay-400 mb-6 flex items-center gap-3">
-						<span className="block h-px flex-1 bg-white/[0.06]" />
+						<span className="block h-px flex-1 bg-white/6" />
 						<span className="text-xs text-zinc-600">{t("or")}</span>
-						<span className="block h-px flex-1 bg-white/[0.06]" />
+						<span className="block h-px flex-1 bg-white/6" />
 					</div>
 
 					{/* Tab toggle: password / magic link (password first — see comment in component) */}
-					<div className="auth-fade-in auth-delay-400 mb-5 flex w-full items-center gap-1 rounded-xl border border-white/[0.06] bg-white/[0.02] p-1">
+					<div className="auth-fade-in auth-delay-400 mb-5 flex w-full items-center gap-1 rounded-xl border border-white/6 bg-white/2 p-1">
 						<button
 							onClick={() => setTab("password")}
 							className={`h-9 w-full rounded-lg text-sm font-medium transition-all ${
@@ -222,7 +222,7 @@ export default function Signin() {
 					{tab === "magic-link" && (
 						<div className="auth-fade-in">
 							{magicSent ? (
-								<div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] p-5 text-center">
+								<div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-5 text-center">
 									<p className="mb-1 text-sm font-medium text-emerald-400">{t("form.magicLinkSent")}</p>
 									<p className="text-xs text-zinc-500">{t("form.checkInbox")}</p>
 								</div>
@@ -239,7 +239,7 @@ export default function Signin() {
 											placeholder={t("form.emailPlaceholder")}
 											value={magicEmail}
 											onChange={(e) => setMagicEmail(e.target.value)}
-											className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors focus:border-emerald-500/50 focus:bg-white/[0.05]"
+											className="w-full rounded-xl border border-white/8 bg-white/3 px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-hidden transition-colors focus:border-emerald-500/50 focus:bg-white/5"
 										/>
 									</div>
 									<button
@@ -268,7 +268,7 @@ export default function Signin() {
 									placeholder={t("form.emailPlaceholder")}
 									value={email}
 									onChange={(e) => setEmail(e.target.value)}
-									className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors focus:border-emerald-500/50 focus:bg-white/[0.05]"
+									className="w-full rounded-xl border border-white/8 bg-white/3 px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-hidden transition-colors focus:border-emerald-500/50 focus:bg-white/5"
 								/>
 							</div>
 							<div>
@@ -283,7 +283,7 @@ export default function Signin() {
 										placeholder={t("form.passwordPlaceholder")}
 										value={password}
 										onChange={(e) => setPassword(e.target.value)}
-										className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 pr-11 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors focus:border-emerald-500/50 focus:bg-white/[0.05]"
+										className="w-full rounded-xl border border-white/8 bg-white/3 px-4 py-3 pr-11 text-sm text-white placeholder:text-zinc-600 outline-hidden transition-colors focus:border-emerald-500/50 focus:bg-white/5"
 									/>
 									<button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute inset-y-0 right-3 flex items-center">
 										{showPassword ? <EyeOff className="h-4 w-4 text-zinc-600 hover:text-zinc-400 transition-colors" /> : <Eye className="h-4 w-4 text-zinc-600 hover:text-zinc-400 transition-colors" />}
@@ -292,7 +292,7 @@ export default function Signin() {
 							</div>
 							<div className="flex items-center justify-between text-sm">
 								<label className="flex cursor-pointer items-center gap-2">
-									<input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-3.5 w-3.5 rounded border-zinc-600 bg-transparent text-emerald-500 focus:ring-emerald-500" />
+									<input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-3.5 w-3.5 rounded-sm border-zinc-600 bg-transparent text-emerald-500 focus:ring-emerald-500" />
 									<span className="text-xs text-zinc-500">{t("form.rememberMe")}</span>
 								</label>
 								<Link href="/auth/forgot-password" className="text-xs text-emerald-400 hover:text-emerald-300 transition-colors">
@@ -321,7 +321,7 @@ export default function Signin() {
 					</p>
 
 					{/* Demo section */}
-					<div className="mt-6 border-t border-white/[0.06] pt-5">
+					<div className="mt-6 border-t border-white/6 pt-5">
 						<DemoSignin />
 					</div>
 				</div>
@@ -329,10 +329,10 @@ export default function Signin() {
 
 			{/* Right column (desktop only) — same as signup */}
 			<section className="hidden flex-1 p-4 md:block">
-				<div className="auth-slide-right auth-delay-300 relative h-full overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950/40 via-[#0c1015] to-[#090911] border border-white/[0.04]">
+				<div className="auth-slide-right auth-delay-300 relative h-full overflow-hidden rounded-3xl bg-linear-to-br from-emerald-950/40 via-[#0c1015] to-[#090911] border border-white/4">
 					<div className="pointer-events-none absolute inset-0">
-						<div className="absolute -right-20 -top-20 h-[300px] w-[300px] rounded-full bg-emerald-500/[0.08] blur-[100px]" />
-						<div className="absolute -bottom-20 -left-20 h-[250px] w-[250px] rounded-full bg-emerald-500/[0.05] blur-[80px]" />
+						<div className="absolute -right-20 -top-20 h-[300px] w-[300px] rounded-full bg-emerald-500/8 blur-[100px]" />
+						<div className="absolute -bottom-20 -left-20 h-[250px] w-[250px] rounded-full bg-emerald-500/5 blur-[80px]" />
 					</div>
 
 					<div className="relative flex h-full flex-col items-center justify-center px-8">

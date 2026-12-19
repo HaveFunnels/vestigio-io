@@ -55,10 +55,10 @@ const accentDot: Record<DrawerAccent, string> = {
 
 const accentGradient: Record<DrawerAccent, string> = {
 	default: "from-transparent",
-	success: "from-emerald-500/[0.05]",
-	warning: "from-amber-500/[0.05]",
-	danger: "from-red-500/[0.05]",
-	info: "from-blue-500/[0.05]",
+	success: "from-emerald-500/5",
+	warning: "from-amber-500/5",
+	danger: "from-red-500/5",
+	info: "from-blue-500/5",
 };
 
 const accentShadow: Record<DrawerAccent, string> = {
@@ -126,7 +126,7 @@ export function DrawerStatBox({
 			className={`relative overflow-hidden rounded-xl border border-edge bg-surface-card ${accentShadow[accent]} ${className}`}
 		>
 			<div
-				className={`pointer-events-none absolute inset-0 rounded-xl bg-gradient-to-br ${accentGradient[accent]} via-transparent to-transparent`}
+				className={`pointer-events-none absolute inset-0 rounded-xl bg-linear-to-br ${accentGradient[accent]} via-transparent to-transparent`}
 				aria-hidden
 			/>
 			<div className='relative'>{children}</div>

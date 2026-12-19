@@ -164,7 +164,7 @@ export default function PublicScanPage() {
 	return (
 		<div className="relative min-h-screen overflow-hidden bg-[#070710]">
 			{/* Ambient gradient */}
-			<div className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-[600px] bg-gradient-to-b from-emerald-900/15 via-emerald-900/5 to-transparent" />
+			<div className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-[600px] bg-linear-to-b from-emerald-900/15 via-emerald-900/5 to-transparent" />
 			<div className="pointer-events-none absolute left-1/2 top-0 -z-1 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-emerald-700/10 blur-[120px]" />
 
 			<header className="border-b border-zinc-900 px-4 py-4">
@@ -178,7 +178,7 @@ export default function PublicScanPage() {
 			<main className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
 				{/* Preview card */}
 				<div
-					className={`relative overflow-hidden rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-900/80 to-zinc-950 p-6 transition-all duration-700 ${
+					className={`relative overflow-hidden rounded-2xl border border-zinc-800 bg-linear-to-br from-zinc-950 via-zinc-900/80 to-zinc-950 p-6 transition-all duration-700 ${
 						revealed ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
 					}`}
 				>
@@ -295,7 +295,7 @@ export default function PublicScanPage() {
 
 				{/* Soft CTA — outreach, not closing */}
 				<section className={`mt-12 transition-opacity duration-1000 delay-700 ${revealed ? "opacity-100" : "opacity-0"}`}>
-					<div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-950/30 via-zinc-950 to-zinc-950 px-6 py-8 sm:px-10 sm:py-10">
+					<div className="relative overflow-hidden rounded-2xl border border-emerald-500/20 bg-linear-to-br from-emerald-950/30 via-zinc-950 to-zinc-950 px-6 py-8 sm:px-10 sm:py-10">
 						<div className="pointer-events-none absolute -right-20 -top-20 h-60 w-60 rounded-full bg-emerald-500/10 blur-[80px]" />
 						<div className="relative">
 							<p className="text-xs uppercase tracking-[0.2em] text-emerald-400/80">

@@ -196,7 +196,7 @@ export default function NotificationBell() {
 												</div>
 											</div>
 											{notification.unread && (
-												<div className="absolute end-0 top-1">
+												<div className="absolute inset-e-0 top-1">
 													<span className="flex h-2 w-2 rounded-full bg-emerald-500" />
 												</div>
 											)}

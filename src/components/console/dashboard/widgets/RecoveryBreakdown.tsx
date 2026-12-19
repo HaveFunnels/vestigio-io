@@ -101,11 +101,11 @@ function RecoveryBreakdownComponent({ data: _data }: WidgetProps) {
 	if (loading) {
 		return (
 			<div className="h-full space-y-3">
-				<div className="h-3 w-28 animate-pulse rounded bg-surface-card" />
+				<div className="h-3 w-28 animate-pulse rounded-sm bg-surface-card" />
 				<div className="space-y-2">
-					<div className="h-4 w-full animate-pulse rounded bg-surface-card" />
-					<div className="h-4 w-[85%] animate-pulse rounded bg-surface-card" />
-					<div className="h-4 w-[60%] animate-pulse rounded bg-surface-card" />
+					<div className="h-4 w-full animate-pulse rounded-sm bg-surface-card" />
+					<div className="h-4 w-[85%] animate-pulse rounded-sm bg-surface-card" />
+					<div className="h-4 w-[60%] animate-pulse rounded-sm bg-surface-card" />
 				</div>
 			</div>
 		);
@@ -134,12 +134,12 @@ function RecoveryBreakdownComponent({ data: _data }: WidgetProps) {
 				</span>
 				<div className="flex gap-2">
 					{by_confidence.strong.count > 0 && (
-						<span className="flex items-center gap-1 rounded border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400">
+						<span className="flex items-center gap-1 rounded-sm border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-400">
 							{by_confidence.strong.count} {t("strong")}
 						</span>
 					)}
 					{by_confidence.correlated.count > 0 && (
-						<span className="flex items-center gap-1 rounded border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400">
+						<span className="flex items-center gap-1 rounded-sm border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400">
 							{by_confidence.correlated.count} {t("correlated")}
 						</span>
 					)}
@@ -175,7 +175,7 @@ function RecoveryBreakdownComponent({ data: _data }: WidgetProps) {
 									</span>
 								</div>
 							</div>
-							<span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${conf.bgStyle} ${conf.style}`}>
+							<span className={`rounded-sm px-1.5 py-0.5 text-[10px] font-medium ${conf.bgStyle} ${conf.style}`}>
 								{t(conf.labelKey)}
 							</span>
 						</div>

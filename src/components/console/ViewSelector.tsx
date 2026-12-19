@@ -372,7 +372,7 @@ export default function ViewSelector({
 									</span>
 								)}
 								{view.isShared && owned && (
-									<span className="rounded bg-blue-500/10 px-1 py-0.5 text-[9px] uppercase text-blue-500">
+									<span className="rounded-sm bg-blue-500/10 px-1 py-0.5 text-[9px] uppercase text-blue-500">
 										{t("shared_badge")}
 									</span>
 								)}
@@ -394,7 +394,7 @@ export default function ViewSelector({
 												optionsViewId === view.id ? null : view.id,
 											);
 										}}
-										className="flex h-6 w-6 items-center justify-center rounded text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content-secondary"
+										className="flex h-6 w-6 items-center justify-center rounded-sm text-content-muted transition-colors hover:bg-surface-card-hover hover:text-content-secondary"
 									>
 										<DotsThreeIcon size={14} weight="bold" />
 									</button>

@@ -145,7 +145,7 @@ function StepThesisAndMetrics({ onShowFindings }: { onShowFindings: () => void }
 			</div>
 
 			{/* Thesis pull-quote — mirrors MonthlyThesis section */}
-			<div className="relative mb-5 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4 sm:mb-6 sm:p-6">
+			<div className="relative mb-5 overflow-hidden rounded-2xl border border-white/8 bg-white/2 p-4 sm:mb-6 sm:p-6">
 				<div aria-hidden className="pointer-events-none absolute -left-1 -top-3 select-none text-[70px] font-bold leading-none text-white/15 sm:-left-2 sm:-top-4 sm:text-[90px]">“</div>
 				<div className="relative">
 					<div className="mb-2 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500 sm:text-[10px]">
@@ -162,7 +162,7 @@ function StepThesisAndMetrics({ onShowFindings }: { onShowFindings: () => void }
 						<button
 							type="button"
 							onClick={onShowFindings}
-							className="rounded-full border border-emerald-400/25 bg-emerald-400/[0.08] px-3 py-1.5 text-[11px] font-semibold text-emerald-300 transition-colors hover:border-emerald-400/40 hover:bg-emerald-400/[0.12]"
+							className="rounded-full border border-emerald-400/25 bg-emerald-400/8 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 transition-colors hover:border-emerald-400/40 hover:bg-emerald-400/12"
 						>
 							{t("step1.evidence_cta")} →
 						</button>
@@ -173,7 +173,7 @@ function StepThesisAndMetrics({ onShowFindings }: { onShowFindings: () => void }
 			{/* HeroMetrics — 4 tiles. Matches authenticated HeroMetrics shape. */}
 			<div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
 				{metrics.map((m, i) => (
-					<div key={i} className="relative rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 sm:p-4">
+					<div key={i} className="relative rounded-xl border border-white/8 bg-white/2 p-3 sm:p-4">
 						<div className="flex items-start justify-between gap-2">
 							<div className="text-[9px] font-semibold uppercase leading-tight tracking-[0.14em] text-zinc-500 sm:text-[10px]">
 								{m.label}
@@ -202,7 +202,7 @@ function StepThesisAndMetrics({ onShowFindings }: { onShowFindings: () => void }
 			    summary. Clones use rose accent to signal threat tone
 			    (matches anxiety-frame guidance for pre-signup surfaces). */}
 			<div className="mt-3 grid grid-cols-1 gap-2.5 sm:mt-4 sm:grid-cols-2 sm:gap-3">
-				<div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 sm:p-3.5">
+				<div className="flex items-center justify-between rounded-xl border border-white/8 bg-white/2 p-3 sm:p-3.5">
 					<div className="min-w-0 pr-2">
 						<div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-zinc-500 sm:text-[10px]">
 							{t("step1.competitors_label")}
@@ -215,7 +215,7 @@ function StepThesisAndMetrics({ onShowFindings }: { onShowFindings: () => void }
 						{t("step1.competitors_count")}
 					</div>
 				</div>
-				<div className="flex items-center justify-between rounded-xl border border-rose-400/20 bg-rose-400/[0.04] p-3 sm:p-3.5">
+				<div className="flex items-center justify-between rounded-xl border border-rose-400/20 bg-rose-400/4 p-3 sm:p-3.5">
 					<div className="min-w-0 pr-2">
 						<div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-rose-400/80 sm:text-[10px]">
 							{t("step1.impersonators_label")}
@@ -254,7 +254,7 @@ function StepBuyersAndNarrative() {
 			{/* 3 buyer segment cards */}
 			<div className="mb-5 grid grid-cols-1 gap-2.5 sm:mb-6 sm:grid-cols-3 sm:gap-3">
 				{segments.map((s) => (
-					<div key={s.key} className="relative flex flex-col rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
+					<div key={s.key} className="relative flex flex-col rounded-2xl border border-white/8 bg-white/2 p-4">
 						<div className="mb-1 flex items-center gap-2">
 							<span className={`h-1.5 w-1.5 rounded-full ${s.dot}`} />
 							<div className="text-[9px] font-semibold uppercase tracking-[0.14em] text-zinc-500 sm:text-[10px]">
@@ -280,7 +280,7 @@ function StepBuyersAndNarrative() {
 			    reads like a magazine column, not a dense block. Pills act
 			    as topic tags so the eye has anchor points before the
 			    paragraphs unfold. */}
-			<div className="relative flex-1 overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.02] p-5 sm:p-6 lg:p-7">
+			<div className="relative flex-1 overflow-hidden rounded-2xl border border-white/8 bg-white/2 p-5 sm:p-6 lg:p-7">
 				<div className="mb-3 text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500 sm:text-[10px]">
 					{t("step2.narrative_eyebrow")}
 				</div>
@@ -328,7 +328,7 @@ function StepNextSteps({ primaryCtaHref }: { primaryCtaHref: string }) {
 			    no leak recovery applies — the title carries the action. */}
 			<div className="flex-1 space-y-2.5">
 				{steps.map((s, i) => (
-					<div key={i} className="relative flex items-start gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 sm:p-5">
+					<div key={i} className="relative flex items-start gap-4 rounded-xl border border-white/8 bg-white/2 p-4 sm:p-5">
 						<div className="text-[32px] font-bold leading-none tabular-nums tracking-tighter text-zinc-100 sm:text-[40px]">
 							{s.n}
 						</div>
@@ -355,7 +355,7 @@ function StepNextSteps({ primaryCtaHref }: { primaryCtaHref: string }) {
 
 			{/* Footer — attribution + non-functional affordances (icons only),
 			    matches the real Plano footer pattern. */}
-			<div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-3 text-[10px] text-zinc-500">
+			<div className="mt-4 flex items-center justify-between border-t border-white/6 pt-3 text-[10px] text-zinc-500">
 				<div className="flex items-center gap-2">
 					<span className="h-px w-5 bg-zinc-500/40" />
 					<span className="font-medium uppercase tracking-[0.14em]">{t("step3.footer_attribution")}</span>
@@ -394,12 +394,12 @@ function StepIndicator({ current, labels, onSelect }: { current: Step; labels: s
 					type="button"
 					onClick={() => onSelect(i as Step)}
 					className={`group flex items-center gap-2 rounded-full px-2.5 py-1.5 transition-colors sm:px-3 ${
-						current === i ? "bg-white/[0.06] text-zinc-100" : "text-zinc-500 hover:bg-white/[0.03] hover:text-zinc-300"
+						current === i ? "bg-white/6 text-zinc-100" : "text-zinc-500 hover:bg-white/3 hover:text-zinc-300"
 					}`}
 					aria-current={current === i}
 				>
 					<span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-colors ${
-						current === i ? "bg-emerald-500/15 text-emerald-300" : "bg-white/[0.04] text-zinc-500 group-hover:text-zinc-400"
+						current === i ? "bg-emerald-500/15 text-emerald-300" : "bg-white/4 text-zinc-500 group-hover:text-zinc-400"
 					}`}>
 						{i + 1}
 					</span>
@@ -499,13 +499,13 @@ export default function ProductTour({ primaryCtaHref = "/audit" }: ProductTourPr
 
 			{/* Ambient background glow — soft emerald (was violet). Subtle. */}
 			<div className="pointer-events-none absolute inset-0 -z-10">
-				<div className="absolute left-1/2 top-[40%] h-[350px] w-[450px] -translate-x-1/2 rounded-full bg-emerald-500/[0.03] blur-[80px] sm:h-[400px] sm:w-[500px] sm:blur-[100px]" />
+				<div className="absolute left-1/2 top-[40%] h-[350px] w-[450px] -translate-x-1/2 rounded-full bg-emerald-500/3 blur-[80px] sm:h-[400px] sm:w-[500px] sm:blur-[100px]" />
 			</div>
 
 			<div className="relative mx-auto w-full max-w-[1100px] px-4 sm:px-8 xl:px-0">
 				{/* Notch — matches old ProductTour but with emerald (not violet) dot */}
 				<div className="flex justify-center">
-					<div className="relative z-10 inline-flex items-center gap-2 rounded-t-lg border border-b-0 border-white/[0.08] bg-[#0a0a14] px-5 py-2 sm:px-6 sm:py-2.5">
+					<div className="relative z-10 inline-flex items-center gap-2 rounded-t-lg border border-b-0 border-white/8 bg-[#0a0a14] px-5 py-2 sm:px-6 sm:py-2.5">
 						<span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
 						<span className="text-[11px] font-semibold tracking-wide text-zinc-200 sm:text-xs">
 							{t("section_headline")}
@@ -514,15 +514,15 @@ export default function ProductTour({ primaryCtaHref = "/audit" }: ProductTourPr
 				</div>
 
 				{/* Browser shell — chrome bar + URL + traffic-light dots */}
-				<div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0a0a14] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.04)] sm:rounded-2xl">
-					<div className="flex items-center gap-2 border-b border-white/[0.06] bg-[#08080f] px-3 py-2.5 sm:px-4 sm:py-3">
+				<div className="overflow-hidden rounded-xl border border-white/8 bg-[#0a0a14] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.5),0_0_0_1px_rgba(255,255,255,0.04)] sm:rounded-2xl">
+					<div className="flex items-center gap-2 border-b border-white/6 bg-[#08080f] px-3 py-2.5 sm:px-4 sm:py-3">
 						<div className="flex w-[52px] shrink-0 gap-1.5">
 							<div className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
 							<div className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
 							<div className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
 						</div>
 						<div className="flex min-w-0 flex-1">
-							<div className="mx-auto inline-flex max-w-full items-center gap-1.5 truncate rounded-md border border-white/[0.04] bg-white/[0.02] px-3 py-1 font-mono text-[10px] text-zinc-500 sm:text-[11px]">
+							<div className="mx-auto inline-flex max-w-full items-center gap-1.5 truncate rounded-md border border-white/4 bg-white/2 px-3 py-1 font-mono text-[10px] text-zinc-500 sm:text-[11px]">
 								<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" className="h-3 w-3 shrink-0 text-emerald-400/80">
 									<path d="M4 6l1.5 1.5L8 4.5" strokeLinecap="round" strokeLinejoin="round" />
 									<circle cx="6" cy="6" r="4.5" />
@@ -551,7 +551,7 @@ export default function ProductTour({ primaryCtaHref = "/audit" }: ProductTourPr
 					</div>
 
 					{/* Step indicator footer */}
-					<div className="border-t border-white/[0.06]">
+					<div className="border-t border-white/6">
 						<StepIndicator current={currentStep} labels={stepLabels} onSelect={handleStepSelect} />
 					</div>
 				</div>

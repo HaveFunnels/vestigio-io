@@ -21,7 +21,7 @@ export default function Breadcrumb({ pageTitle }: { pageTitle: string }) {
 				</div>
 			</div>
 
-			<div className='absolute -right-[125px] top-1/2 -z-10 aspect-square w-full max-w-[250px] -translate-y-1/2 rounded-full bg-[#3FB9FA] opacity-50 blur-[150px]'></div>
+			<div className='absolute right-[-125px] top-1/2 -z-10 aspect-square w-full max-w-[250px] -translate-y-1/2 rounded-full bg-[#3FB9FA] opacity-50 blur-[150px]'></div>
 		</section>
 	);
 }

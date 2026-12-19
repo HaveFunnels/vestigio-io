@@ -149,7 +149,7 @@ export default function FirstFindingMoment({ onResolve }: Props) {
 	const f = data.finding;
 
 	return (
-		<div className="fixed inset-0 z-[70] flex items-end justify-center bg-zinc-950/85 backdrop-blur-sm sm:items-center">
+		<div className="fixed inset-0 z-70 flex items-end justify-center bg-zinc-950/85 backdrop-blur-xs sm:items-center">
 			<motion.div
 				initial={{ y: 60, opacity: 0 }}
 				animate={{ y: 0, opacity: 1 }}
@@ -179,7 +179,7 @@ export default function FirstFindingMoment({ onResolve }: Props) {
 								{t("hook.eyebrow")}
 							</div>
 							<div>
-								<div className="font-[family-name:var(--font-fraunces)] text-[28px] font-medium leading-[1.15] text-content sm:text-[32px]">
+								<div className="font-(family-name:--font-fraunces) text-[28px] font-medium leading-[1.15] text-content sm:text-[32px]">
 									{t("hook.headline", {
 										total: fmtCurrencyUnits(data.totalLossMid, data.currency),
 									})}
@@ -192,7 +192,7 @@ export default function FirstFindingMoment({ onResolve }: Props) {
 							<div className="rounded-2xl border border-edge bg-surface-inset/60 p-4">
 								<div className="mb-2 flex items-center gap-2">
 									<SeverityBadge value={f.severity} />
-									<span className="font-mono text-[10px] uppercase tracking-[0.1em] text-content-faint">
+									<span className="font-mono text-[10px] uppercase tracking-widest text-content-faint">
 										{f.surface}
 									</span>
 								</div>
@@ -228,7 +228,7 @@ export default function FirstFindingMoment({ onResolve }: Props) {
 							<div className="text-[10px] font-semibold uppercase tracking-[0.15em] text-content-faint">
 								{t("guide.eyebrow")}
 							</div>
-							<div className="font-[family-name:var(--font-fraunces)] text-[22px] font-medium leading-snug text-content">
+							<div className="font-(family-name:--font-fraunces) text-[22px] font-medium leading-snug text-content">
 								{f.title}
 							</div>
 
@@ -289,7 +289,7 @@ export default function FirstFindingMoment({ onResolve }: Props) {
 							<div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
 								<CheckIcon size={28} weight="bold" />
 							</div>
-							<div className="font-[family-name:var(--font-fraunces)] text-[20px] font-medium text-content">
+							<div className="font-(family-name:--font-fraunces) text-[20px] font-medium text-content">
 								{t("done.headline")}
 							</div>
 							<div className="text-[12px] text-content-muted">{t("done.body")}</div>

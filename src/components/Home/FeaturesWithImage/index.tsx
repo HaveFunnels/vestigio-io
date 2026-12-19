@@ -27,7 +27,7 @@ function parseTitleHighlight(text: string): React.ReactNode {
 	return parts.map((part, i) =>
 		i % 2 === 1 ? (
 			<span key={i} className="relative inline-block text-emerald-400">
-				<span className="relative z-[1]" style={{ textShadow: "2px 0 #080812, -2px 0 #080812, 0 2px #080812, 0 -2px #080812, 1px 1px #080812, -1px -1px #080812, 1px -1px #080812, -1px 1px #080812" }}>
+				<span className="relative z-1" style={{ textShadow: "2px 0 #080812, -2px 0 #080812, 0 2px #080812, 0 -2px #080812, 1px 1px #080812, -1px -1px #080812, 1px -1px #080812, -1px 1px #080812" }}>
 					{part}
 				</span>
 				<span
@@ -149,14 +149,14 @@ const FeaturesWithImage = async () => {
 		>
 			{/* Soft ambient halo */}
 			<div
-				className="pointer-events-none absolute left-1/2 top-0 h-[400px] w-[900px] -translate-x-1/2 rounded-full bg-emerald-500/[0.05] blur-[140px]"
+				className="pointer-events-none absolute left-1/2 top-0 h-[400px] w-[900px] -translate-x-1/2 rounded-full bg-emerald-500/5 blur-[140px]"
 				aria-hidden
 			/>
 
 			<div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-8 xl:px-0">
 				{/* Header */}
 				<div className="mx-auto mb-8 max-w-[680px] text-center sm:mb-12">
-					<div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1">
+					<div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/3 px-3 py-1">
 						<span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
 						<span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-300/90">
 							{t("eyebrow")}
@@ -174,7 +174,7 @@ const FeaturesWithImage = async () => {
 						return (
 							<div
 								key={i}
-								className={`group relative flex flex-col rounded-2xl border ${accent.border} ${accent.shadow} bg-white/[0.02] p-6 transition-all duration-500 ease-out hover:-translate-y-1 sm:p-7 ${accent.glow}`}
+								className={`group relative flex flex-col rounded-2xl border ${accent.border} ${accent.shadow} bg-white/2 p-6 transition-all duration-500 ease-out hover:-translate-y-1 sm:p-7 ${accent.glow}`}
 							>
 								<div className="relative flex h-full flex-col">
 									{/* Persona label + icon */}
@@ -195,7 +195,7 @@ const FeaturesWithImage = async () => {
 									</p>
 
 									{/* Divider */}
-									<div className="mb-4 h-px bg-white/[0.08]" />
+									<div className="mb-4 h-px bg-white/8" />
 
 									{/* Answer — how Vestigio responds */}
 									<p className="text-[13px] leading-relaxed text-zinc-400 sm:text-sm">

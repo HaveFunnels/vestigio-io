@@ -238,7 +238,7 @@ export default function SurfaceScansPage() {
 						placeholder={t("search_placeholder")}
 						value={search}
 						onChange={(e) => setSearch(e.target.value)}
-						className="rounded-lg border border-edge bg-surface-card px-4 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+						className="rounded-lg border border-edge bg-surface-card px-4 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
 					/>
 					<button
 						onClick={() => setShowNewModal(true)}
@@ -288,7 +288,7 @@ export default function SurfaceScansPage() {
 							onClick={() => setStatusFilter(f)}
 							className={`rounded-md px-4 py-1.5 text-sm font-medium capitalize transition-colors ${
 								statusFilter === f
-									? "bg-surface-inset text-content shadow-sm"
+									? "bg-surface-inset text-content shadow-xs"
 									: "text-content-muted hover:text-content-secondary"
 							}`}
 						>
@@ -346,13 +346,13 @@ export default function SurfaceScansPage() {
 											<div className="flex items-center gap-2.5">
 												<button
 													onClick={() => toggleExpand(scan.id)}
-													className="truncate text-sm font-semibold text-content hover:text-emerald-400 focus:outline-none"
+													className="truncate text-sm font-semibold text-content hover:text-emerald-400 focus:outline-hidden"
 												>
 													{scan.domain}
 												</button>
 												<StatusBadge status={scan.status} />
 												{scan.label && (
-													<span className="rounded bg-surface-inset px-2 py-0.5 text-[10px] font-medium text-content-muted">
+													<span className="rounded-sm bg-surface-inset px-2 py-0.5 text-[10px] font-medium text-content-muted">
 														{scan.label}
 													</span>
 												)}
@@ -485,7 +485,7 @@ function StatusBadge({ status }: { status: string }) {
 						? "bg-red-500/10 text-red-400"
 						: "bg-zinc-500/10 text-zinc-400";
 	return (
-		<span className={`inline-block rounded px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
+		<span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
 			{status}
 		</span>
 	);
@@ -609,7 +609,7 @@ function ScanDetailPanel({ detail }: { detail: ScanDetail }) {
 					Public share link
 				</div>
 				<div className="mt-2 flex items-center gap-2">
-					<code className="flex-1 truncate rounded bg-surface-inset px-3 py-2 font-mono text-xs text-content-secondary">
+					<code className="flex-1 truncate rounded-sm bg-surface-inset px-3 py-2 font-mono text-xs text-content-secondary">
 						{typeof window !== "undefined"
 							? `${window.location.origin}/scans/${detail.shareToken}`
 							: `/scans/${detail.shareToken}`}
@@ -720,7 +720,7 @@ function NewScanModal({
 							onChange={(e) => setDomain(e.target.value)}
 							placeholder="example.com"
 							autoFocus
-							className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+							className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
 						/>
 					</div>
 
@@ -733,7 +733,7 @@ function NewScanModal({
 							value={label}
 							onChange={(e) => setLabel(e.target.value)}
 							placeholder="Acme Corp · Outbound Q1"
-							className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+							className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
 						/>
 					</div>
 
@@ -746,7 +746,7 @@ function NewScanModal({
 							onChange={(e) => setNotes(e.target.value)}
 							rows={3}
 							placeholder="Why we're targeting them, who's the contact, etc."
-							className="w-full resize-none rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+							className="w-full resize-none rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
 						/>
 					</div>
 

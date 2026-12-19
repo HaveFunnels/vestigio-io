@@ -142,7 +142,7 @@ function CrossSignalHero({ data, editing }: WidgetProps) {
 		return (
 			<div className="relative flex h-full flex-col items-center justify-center p-5 text-center">
 				<div
-					className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-indigo-500/[0.04] via-transparent to-transparent"
+					className="pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br from-indigo-500/4 via-transparent to-transparent"
 					aria-hidden
 				/>
 				<p className="text-xs text-content-faint">
@@ -161,11 +161,11 @@ function CrossSignalHero({ data, editing }: WidgetProps) {
 		<div className="relative flex h-full flex-col p-5">
 			{/* Gradient overlay — matches dashboard visual language */}
 			<div
-				className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-transparent"
+				className="pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br from-indigo-500/5 via-transparent to-transparent"
 				aria-hidden
 			/>
 			<div
-				className="pointer-events-none absolute inset-0 rounded-2xl border border-white/[0.06]"
+				className="pointer-events-none absolute inset-0 rounded-2xl border border-white/6"
 				aria-hidden
 			/>
 

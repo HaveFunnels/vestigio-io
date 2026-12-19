@@ -61,7 +61,7 @@ export default function BraggingRights({ workspaces, filterPerspective }: Braggi
           {positiveChecks.slice(0, 5).map((check, i) => (
             <div key={i} className="flex items-start gap-2">
               <div className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/50" />
-              <span className="text-[11px] leading-[1.5] text-content-secondary">
+              <span className="text-[11px] leading-normal text-content-secondary">
                 {check}
               </span>
             </div>

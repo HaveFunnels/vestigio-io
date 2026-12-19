@@ -46,7 +46,7 @@ export default function FindingNode({ data }: { data: any }) {
 			<Handle
 				type='target'
 				position={Position.Left}
-				className='!bg-content-muted'
+				className='bg-content-muted!'
 			/>
 			<div className='text-xs text-content-muted'>{t("nodeTypes.finding")}</div>
 			<div className='mt-0.5 text-sm text-content-secondary'>{data.label}</div>
@@ -59,7 +59,7 @@ export default function FindingNode({ data }: { data: any }) {
 			<Handle
 				type='source'
 				position={Position.Right}
-				className='!bg-content-muted'
+				className='bg-content-muted!'
 			/>
 		</motion.div>
 	);

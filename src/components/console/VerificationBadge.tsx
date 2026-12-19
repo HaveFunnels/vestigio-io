@@ -70,7 +70,7 @@ export default function VerificationBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium ${c.style} ${className || ""}`}
+      className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-medium ${c.style} ${className || ""}`}
     >
       <span aria-hidden="true">{c.icon}</span>
       {t(c.i18nKey)}

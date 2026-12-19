@@ -360,7 +360,7 @@ export function ActivatePaywall({ plans, userEmail, userName }: Props) {
 					<Image src={logoLight} alt="Vestigio" height={24} className="dark:block hidden" />
 					<Image src={logoLight} alt="Vestigio" height={24} className="dark:hidden invert" />
 				</Link>
-				<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-semibold uppercase tracking-[0.18em] text-content-muted">
+				<div className="font-(family-name:--font-jetbrains-mono) text-[10px] font-semibold uppercase tracking-[0.18em] text-content-muted">
 					Passo 3 de 3: Ativar
 				</div>
 			</div>
@@ -377,7 +377,7 @@ export function ActivatePaywall({ plans, userEmail, userName }: Props) {
 				<div className="space-y-6">
 					{/* Audit context banner (Path B only) */}
 					{auditedDomain && leadId && (
-						<div className="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-50 p-4 dark:bg-emerald-500/[0.08]">
+						<div className="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-50 p-4 dark:bg-emerald-500/8">
 							<Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-300" />
 							<div className="text-[13px] leading-relaxed text-content">
 								Sua Análise de{" "}
@@ -389,7 +389,7 @@ export function ActivatePaywall({ plans, userEmail, userName }: Props) {
 
 					{/* Headline */}
 					<div>
-						<h1 className="font-[family-name:var(--font-fraunces)] text-3xl font-medium leading-tight text-content sm:text-4xl">
+						<h1 className="font-(family-name:--font-fraunces) text-3xl font-medium leading-tight text-content sm:text-4xl">
 							Ativar sua conta
 						</h1>
 						<p className="mt-2 text-[14px] text-content-muted">
@@ -474,7 +474,7 @@ export function ActivatePaywall({ plans, userEmail, userName }: Props) {
 				{/* Right: order summary + trust */}
 				<aside className="space-y-4">
 					<div className="rounded-2xl border border-edge bg-surface-card p-5">
-						<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-semibold uppercase tracking-[0.18em] text-content-muted">
+						<div className="font-(family-name:--font-jetbrains-mono) text-[10px] font-semibold uppercase tracking-[0.18em] text-content-muted">
 							Seu plano
 						</div>
 
@@ -483,7 +483,7 @@ export function ActivatePaywall({ plans, userEmail, userName }: Props) {
 							<select
 								value={selectedPlanKey}
 								onChange={(e) => setSelectedPlanKey(e.target.value)}
-								className="mt-2 w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-[15px] font-semibold text-content focus:border-content/40 focus:outline-none"
+								className="mt-2 w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-[15px] font-semibold text-content focus:border-content/40 focus:outline-hidden"
 							>
 								{plans.map((p) => (
 									<option key={p.key} value={p.key}>
@@ -550,7 +550,7 @@ export function ActivatePaywall({ plans, userEmail, userName }: Props) {
 							<ShieldCheck size={18} strokeWidth={2.2} />
 						</div>
 						<div className="min-w-0 flex-1">
-							<div className="font-[family-name:var(--font-fraunces)] text-[14px] font-medium text-content">
+							<div className="font-(family-name:--font-fraunces) text-[14px] font-medium text-content">
 								Garantia 4×
 							</div>
 							<p className="mt-0.5 text-[12px] leading-relaxed text-content-muted">
@@ -607,7 +607,7 @@ function PixTab({
 				<button
 					type="button"
 					onClick={onStart}
-					className="flex w-full items-center justify-center gap-2 rounded-2xl bg-content px-6 py-4 font-[family-name:var(--font-fraunces)] text-[16px] font-medium text-surface-card transition-colors hover:bg-content-secondary"
+					className="flex w-full items-center justify-center gap-2 rounded-2xl bg-content px-6 py-4 font-(family-name:--font-fraunces) text-[16px] font-medium text-surface-card transition-colors hover:bg-content-secondary"
 				>
 					Gerar Pix de {formatBRL(priceCents)}
 					<svg className="h-4 w-4 text-emerald-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -798,7 +798,7 @@ function CardTab({
 				placeholder="Número do cartão"
 				value={form.number}
 				onChange={onChange("number")}
-				className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-none"
+				className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-hidden"
 			/>
 			<div className="grid grid-cols-2 gap-3">
 				<input
@@ -809,7 +809,7 @@ function CardTab({
 					placeholder="MM/AA"
 					value={form.expiry}
 					onChange={onChange("expiry")}
-					className="rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-none"
+					className="rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-hidden"
 				/>
 				<input
 					name="card-cvv"
@@ -819,7 +819,7 @@ function CardTab({
 					placeholder="CVV"
 					value={form.cvv}
 					onChange={onChange("cvv")}
-					className="rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-none"
+					className="rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-hidden"
 				/>
 			</div>
 			<input
@@ -829,7 +829,7 @@ function CardTab({
 				placeholder="Nome impresso no cartão"
 				value={form.name}
 				onChange={onChange("name")}
-				className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-none"
+				className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-hidden"
 			/>
 			<input
 				name="cpf"
@@ -838,7 +838,7 @@ function CardTab({
 				placeholder="CPF do titular"
 				value={form.cpf}
 				onChange={onChange("cpf")}
-				className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-none"
+				className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2.5 text-[14px] text-content focus:border-content/40 focus:outline-hidden"
 			/>
 
 			{payment.kind === "error" && (
@@ -849,7 +849,7 @@ function CardTab({
 
 			<button
 				type="submit"
-				className="flex w-full items-center justify-center gap-2 rounded-2xl bg-content px-6 py-4 font-[family-name:var(--font-fraunces)] text-[16px] font-medium text-surface-card transition-colors hover:bg-content-secondary"
+				className="flex w-full items-center justify-center gap-2 rounded-2xl bg-content px-6 py-4 font-(family-name:--font-fraunces) text-[16px] font-medium text-surface-card transition-colors hover:bg-content-secondary"
 			>
 				Pagar {formatBRL(priceCents)}
 				<svg className="h-4 w-4 text-emerald-400" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

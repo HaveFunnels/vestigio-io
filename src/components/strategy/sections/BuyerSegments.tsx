@@ -52,17 +52,17 @@ const BUYER_LABEL_FALLBACK: Record<string, string> = {
 const BUYER_ACCENT: Record<string, { dot: string; bg: string; chip: string }> = {
 	copy: {
 		dot: "bg-amber-400",
-		bg: "from-amber-500/[0.06] to-transparent",
+		bg: "from-amber-500/6 to-transparent",
 		chip: "bg-amber-500/10 text-amber-200/90 ring-amber-500/20",
 	},
 	eng: {
 		dot: "bg-sky-400",
-		bg: "from-sky-500/[0.06] to-transparent",
+		bg: "from-sky-500/6 to-transparent",
 		chip: "bg-sky-500/10 text-sky-200/90 ring-sky-500/20",
 	},
 	leadership: {
 		dot: "bg-violet-400",
-		bg: "from-violet-500/[0.06] to-transparent",
+		bg: "from-violet-500/6 to-transparent",
 		chip: "bg-violet-500/10 text-violet-200/90 ring-violet-500/20",
 	},
 };
@@ -200,7 +200,7 @@ export default function BuyerSegments({
 							viewport={{ once: true }}
 							transition={{ duration: 0.45, delay: 0.1 + idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
 							whileHover={{ y: -2 }}
-							className={`group relative flex min-h-[200px] flex-col overflow-hidden rounded-2xl border border-edge bg-gradient-to-b ${accent.bg} bg-surface-card p-5 transition-colors hover:border-edge-focus sm:p-6`}
+							className={`group relative flex min-h-[200px] flex-col overflow-hidden rounded-2xl border border-edge bg-linear-to-b ${accent.bg} bg-surface-card p-5 transition-colors hover:border-edge-focus sm:p-6`}
 						>
 							<div className="mb-1 flex items-center gap-2">
 								<span className={`h-1.5 w-1.5 rounded-full ${accent.dot}`} />

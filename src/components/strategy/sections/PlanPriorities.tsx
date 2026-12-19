@@ -162,7 +162,7 @@ export default function PlanPriorities({
 										</span>
 										<span
 											title={c.help}
-											className={`inline-flex cursor-default select-none items-center rounded-full border px-1.5 py-[1px] text-[9px] font-semibold uppercase tracking-[0.1em] ${c.cls}`}
+											className={`inline-flex cursor-default select-none items-center rounded-full border px-1.5 py-px text-[9px] font-semibold uppercase tracking-widest ${c.cls}`}
 										>
 											{c.label}
 										</span>

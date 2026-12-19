@@ -51,7 +51,7 @@ function MoneyRecoveredTickerComponent({ data }: WidgetProps) {
 		<div className='relative flex h-full flex-col p-5'>
 			{/* Subtle emerald gradient highlight */}
 			<div
-				className='pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-emerald-500/[0.05] via-transparent to-transparent'
+				className='pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br from-emerald-500/5 via-transparent to-transparent'
 				aria-hidden
 			/>
 

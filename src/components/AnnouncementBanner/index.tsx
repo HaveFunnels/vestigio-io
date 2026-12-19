@@ -56,13 +56,13 @@ export default function AnnouncementBanner({
 	return (
 		<div
 			id="announcement-banner"
-			className={`pointer-events-none fixed inset-x-0 top-0 z-[1001] transition-transform duration-300 ease-out ${
+			className={`pointer-events-none fixed inset-x-0 top-0 z-1001 transition-transform duration-300 ease-out ${
 				visible ? "translate-y-0" : "-translate-y-full"
 			}`}
 			style={{ height: `${BANNER_HEIGHT_PX}px` }}
 			aria-hidden={!visible}
 		>
-			<div className='relative flex h-full w-full items-center justify-center border-b border-white/[0.06] bg-gradient-to-r from-[#0a1a14] via-[#0b0e1c] to-[#0a0a14] px-3 sm:px-6'>
+			<div className='relative flex h-full w-full items-center justify-center border-b border-white/6 bg-linear-to-r from-[#0a1a14] via-[#0b0e1c] to-[#0a0a14] px-3 sm:px-6'>
 				<a
 					href={href}
 					onClick={handleDismiss}

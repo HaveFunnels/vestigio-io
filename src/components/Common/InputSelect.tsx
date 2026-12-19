@@ -37,7 +37,7 @@ export default function InputSelect(props: any) {
 					value={value}
 					onChange={onChange}
 					required={required}
-					className='relative z-20 h-[52px] w-full appearance-none rounded-lg border border-gray-3 bg-transparent py-3 pl-5.5 text-dark outline-none duration-300 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-emerald-600'
+					className='relative z-20 h-[52px] w-full appearance-none rounded-lg border border-gray-3 bg-transparent py-3 pl-5.5 text-dark outline-hidden duration-300 focus:border-emerald-600 focus:ring-1 focus:ring-emerald-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-emerald-600'
 				>
 					<option hidden className='dark:bg-zinc-900'>
 						{placeholder}

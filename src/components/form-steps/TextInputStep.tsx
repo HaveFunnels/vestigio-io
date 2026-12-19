@@ -94,8 +94,8 @@ export default function TextInputStep({
 					// (#12121e) fill. The funnel can be light or dark
 					// depending on theme; use surface-card via CSS var
 					// override so the typed value stays readable both ways.
-					className={`shiny-input w-full rounded-xl bg-surface-card px-4 py-3.5 text-sm text-content placeholder:text-content-faint outline-none ${
-						error ? "!border-red-400 !bg-red-50" : ""
+					className={`shiny-input w-full rounded-xl bg-surface-card px-4 py-3.5 text-sm text-content placeholder:text-content-faint outline-hidden ${
+						error ? "border-red-400! bg-red-50!" : ""
 					}`}
 				/>
 

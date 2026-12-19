@@ -21,7 +21,7 @@ describe("getCurrencySymbol", () => {
 });
 
 describe("fmtCurrency (whole units, abbreviated)", () => {
-	it("formats sub-thousand values rounded", () => {
+	it("formats sub-thousand values rounded-sm", () => {
 		expect(fmtCurrency(500, "USD")).toBe("$500");
 		expect(fmtCurrency(999, "USD")).toBe("$999");
 		expect(fmtCurrency(0, "USD")).toBe("$0");

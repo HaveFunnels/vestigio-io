@@ -132,7 +132,7 @@ export function ConversationSidebar({
       <div className="flex items-center justify-between border-b border-edge px-3 py-2.5">
         <span className="text-[10px] font-semibold uppercase tracking-wider text-content-muted">{t("title")}</span>
         <div className="flex items-center gap-1">
-          <button onClick={onToggleCollapse} className="rounded p-1 text-content-muted hover:bg-surface-card-hover hover:text-content-secondary" title={t("collapse")}>
+          <button onClick={onToggleCollapse} className="rounded-sm p-1 text-content-muted hover:bg-surface-card-hover hover:text-content-secondary" title={t("collapse")}>
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8l4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         </div>
@@ -150,7 +150,7 @@ export function ConversationSidebar({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("search_placeholder")}
-            className="w-full rounded-md border border-edge bg-surface-card py-1.5 pl-8 pr-2 text-xs text-content-secondary placeholder-content-faint outline-none focus:border-edge-focus"
+            className="w-full rounded-md border border-edge bg-surface-card py-1.5 pl-8 pr-2 text-xs text-content-secondary placeholder-content-faint outline-hidden focus:border-edge-focus"
           />
           {search && (
             <button onClick={() => setSearch("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-content-faint hover:text-content-tertiary">
@@ -189,7 +189,7 @@ export function ConversationSidebar({
                     onChange={(e) => setRenameText(e.target.value)}
                     onBlur={submitRename}
                     onKeyDown={(e) => { if (e.key === "Enter") submitRename(); if (e.key === "Escape") setRenamingId(null); }}
-                    className="min-w-0 flex-1 rounded bg-surface-card px-1 py-0.5 text-xs text-content outline-none ring-1 ring-emerald-600"
+                    className="min-w-0 flex-1 rounded-sm bg-surface-card px-1 py-0.5 text-xs text-content outline-hidden ring-1 ring-emerald-600"
                   />
                 ) : (
                   <button onClick={() => onSelect(conv.id)} className="min-w-0 flex-1 truncate text-left text-[13px]">
@@ -199,10 +199,10 @@ export function ConversationSidebar({
 
                 {hoveredId === conv.id && renamingId !== conv.id && (
                   <div className="flex shrink-0 items-center gap-0.5">
-                    <button onClick={() => startRename(conv)} className="rounded p-0.5 text-content-faint hover:bg-surface-card-hover hover:text-content-tertiary" title={t("rename")}>
+                    <button onClick={() => startRename(conv)} className="rounded-sm p-0.5 text-content-faint hover:bg-surface-card-hover hover:text-content-tertiary" title={t("rename")}>
                       <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none"><path d="M11.5 1.5l3 3-9 9H2.5v-3l9-9z" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /></svg>
                     </button>
-                    <button onClick={(e) => { e.stopPropagation(); onDelete(conv.id); }} className="rounded p-0.5 text-content-faint hover:bg-surface-card-hover hover:text-red-400" title={t("delete")}>
+                    <button onClick={(e) => { e.stopPropagation(); onDelete(conv.id); }} className="rounded-sm p-0.5 text-content-faint hover:bg-surface-card-hover hover:text-red-400" title={t("delete")}>
                       <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none"><path d="M4.75 4.75l6.5 6.5M11.25 4.75l-6.5 6.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
                     </button>
                   </div>

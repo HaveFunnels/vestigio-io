@@ -46,7 +46,7 @@ export default function RootCauseNode({ data }: { data: any }) {
 			<Handle
 				type='target'
 				position={Position.Left}
-				className='!bg-content-muted'
+				className='bg-content-muted!'
 			/>
 			<div className='text-xs font-semibold uppercase tracking-wider text-content-muted'>
 				{t("nodeTypes.rootCause")}
@@ -61,7 +61,7 @@ export default function RootCauseNode({ data }: { data: any }) {
 			<Handle
 				type='source'
 				position={Position.Right}
-				className='!bg-content-muted'
+				className='bg-content-muted!'
 			/>
 		</motion.div>
 	);

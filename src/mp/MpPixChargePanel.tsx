@@ -144,12 +144,12 @@ export function MpPixChargePanel({ charge, onPaid }: Props) {
 							Código copia-cola
 						</label>
 						<div className='mt-1 flex gap-2'>
-							<code className='flex-1 truncate rounded border border-white/20 bg-black/30 px-2 py-1.5 text-xs'>
+							<code className='flex-1 truncate rounded-sm border border-white/20 bg-black/30 px-2 py-1.5 text-xs'>
 								{charge.qrCode}
 							</code>
 							<button
 								onClick={copy}
-								className='rounded border border-white/20 px-3 py-1.5 text-xs transition-colors hover:bg-white/10'
+								className='rounded-sm border border-white/20 px-3 py-1.5 text-xs transition-colors hover:bg-white/10'
 							>
 								Copiar
 							</button>

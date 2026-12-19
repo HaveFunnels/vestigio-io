@@ -69,7 +69,7 @@ export function ToolCallStep({ block }: ToolCallStepProps) {
         {block.cached && (
           <span
             title="Served from per-request tool cache"
-            className="rounded-sm bg-cyan-500/10 px-1 py-0.5 font-mono text-[9px] uppercase tracking-wide text-cyan-400"
+            className="rounded-xs bg-cyan-500/10 px-1 py-0.5 font-mono text-[9px] uppercase tracking-wide text-cyan-400"
           >
             cached
           </span>
@@ -78,7 +78,7 @@ export function ToolCallStep({ block }: ToolCallStepProps) {
         {block.slow && !block.cached && (
           <span
             title="Server-side execution exceeded the slow-tool threshold"
-            className="rounded-sm bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] uppercase tracking-wide text-amber-400"
+            className="rounded-xs bg-amber-500/10 px-1 py-0.5 font-mono text-[9px] uppercase tracking-wide text-amber-400"
           >
             slow
           </span>

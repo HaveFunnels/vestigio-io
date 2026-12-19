@@ -98,7 +98,7 @@ export default function BudgetForecast() {
 	if (loading) {
 		return (
 			<section className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
-				<h2 className="mb-3 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+				<h2 className="mb-3 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 					{t("label")}
 				</h2>
 				<p className="text-[12px] text-content-muted">{t("loading")}</p>
@@ -109,7 +109,7 @@ export default function BudgetForecast() {
 	if (rows.length === 0) {
 		return (
 			<section className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
-				<h2 className="mb-2 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+				<h2 className="mb-2 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 					{t("label")}
 				</h2>
 				<p className="text-[13px] font-medium text-content">{t("empty_title")}</p>
@@ -121,7 +121,7 @@ export default function BudgetForecast() {
 	return (
 		<section className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
 			<div className="mb-4">
-				<h2 className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+				<h2 className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 					{t("label")}
 				</h2>
 				<p className="mt-1 text-[12px] text-content-muted">{t("subtitle")}</p>
@@ -161,7 +161,7 @@ export default function BudgetForecast() {
 							</tr>
 						))}
 						<tr className="border-t-2 border-edge bg-surface-inset/40 text-[12px]">
-							<td className="px-3 py-2 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-semibold uppercase tracking-[0.08em] text-content">
+							<td className="px-3 py-2 font-(family-name:--font-jetbrains-mono) text-[10px] font-semibold uppercase tracking-[0.08em] text-content">
 								{t("total_label")}
 							</td>
 							<td className="px-3 py-2 text-right font-mono tabular-nums font-semibold text-content">

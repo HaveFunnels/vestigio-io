@@ -85,9 +85,9 @@ const CLEAN_CLASSES = {
 } as const;
 
 const ISSUE_CLASSES = {
-	container: "border-rose-500/40 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/[0.08]",
+	container: "border-rose-500/40 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/8",
 	expandedContainer:
-		"border-rose-500/60 bg-rose-100 ring-1 ring-inset ring-rose-500/10 dark:border-rose-500/40 dark:bg-rose-500/[0.12]",
+		"border-rose-500/60 bg-rose-100 ring-1 ring-inset ring-rose-500/10 dark:border-rose-500/40 dark:bg-rose-500/12",
 	stageLabel: "text-rose-700/80 dark:text-rose-300/80",
 	stageValue: "text-rose-700 dark:text-rose-200",
 } as const;
@@ -278,7 +278,7 @@ export default function MiniFunnelMap({
 								<div className="mt-auto w-full pt-1">
 									{hasIssues ? (
 										<>
-											<div className="font-[family-name:var(--font-fraunces)] text-2xl font-medium leading-none tabular-nums text-content">
+											<div className="font-(family-name:--font-fraunces) text-2xl font-medium leading-none tabular-nums text-content">
 												{data.count}
 											</div>
 											{data.impactCents > 0 ? (
@@ -321,7 +321,7 @@ export default function MiniFunnelMap({
 			<div className="sm:hidden">
 				<div
 					ref={carouselRef}
-					className="-mx-4 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+					className="-mx-4 flex snap-x snap-mandatory items-stretch gap-3 overflow-x-auto px-4 pb-3 scrollbar-none [&::-webkit-scrollbar]:hidden"
 				>
 					{STAGE_IDS.map((id, i) => {
 						const data = stageData[id];
@@ -362,7 +362,7 @@ export default function MiniFunnelMap({
 									// items-stretch on the carousel) so a
 									// clean "OK" card matches the height of
 									// stages with full count + impact rows.
-									className={`relative flex w-full flex-1 flex-col gap-4 rounded-2xl border-2 border-black bg-surface-card px-5 py-5 text-left shadow-sm transition-all ${
+									className={`relative flex w-full flex-1 flex-col gap-4 rounded-2xl border-2 border-black bg-surface-card px-5 py-5 text-left shadow-xs transition-all ${
 										isExpanded ? "ring-1 ring-inset ring-content/10" : ""
 									} ${
 										isClickable
@@ -391,7 +391,7 @@ export default function MiniFunnelMap({
 									<div className="mt-auto">
 										{hasIssues ? (
 											<div className="flex w-full items-baseline justify-between gap-3">
-												<div className="font-[family-name:var(--font-fraunces)] text-[44px] font-medium leading-none tabular-nums text-content">
+												<div className="font-(family-name:--font-fraunces) text-[44px] font-medium leading-none tabular-nums text-content">
 													{data.count}
 												</div>
 												{data.impactCents > 0 ? (
@@ -515,7 +515,7 @@ export default function MiniFunnelMap({
 									Vazamento bloqueado neste estágio
 								</div>
 								<span
-									className="shrink-0 select-none font-mono text-[10px] tabular-nums text-content-muted blur-[4px]"
+									className="shrink-0 select-none font-mono text-[10px] tabular-nums text-content-muted blur-xs"
 									aria-hidden
 								>
 									R$3.400

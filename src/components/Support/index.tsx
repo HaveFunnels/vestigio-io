@@ -72,13 +72,13 @@ const Support = () => {
 				{/* Content grid */}
 				<div className='mx-auto grid max-w-[900px] gap-6 lg:grid-cols-2'>
 					{/* Form */}
-					<div className='rounded-[1rem] border border-white/[0.06] bg-white/[0.03] p-8 backdrop-blur-sm'>
+					<div className='rounded-2xl border border-white/6 bg-white/3 p-8 backdrop-blur-xs'>
 						<h2 className='mb-6 text-lg font-semibold text-white'>
 							Send us a message
 						</h2>
 
 						{success ? (
-							<div className='rounded-[1rem] border border-emerald-500/20 bg-emerald-500/10 px-4 py-6 text-center'>
+							<div className='rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-6 text-center'>
 								<svg
 									className='mx-auto mb-3 h-10 w-10 text-emerald-400'
 									fill='none'
@@ -113,7 +113,7 @@ const Support = () => {
 								</div>
 
 								{error && (
-									<div className='rounded-[1rem] border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300'>
+									<div className='rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300'>
 										{error}
 									</div>
 								)}
@@ -134,7 +134,7 @@ const Support = () => {
 										placeholder={t("form.full_name.placeholder")}
 										value={name}
 										onChange={(e) => setName(e.target.value)}
-										className='w-full rounded-[1rem] border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none placeholder:text-gray-600 focus:border-emerald-500/30 focus:ring-1 focus:ring-emerald-500/20'
+										className='w-full rounded-2xl border border-white/6 bg-white/3 px-4 py-3 text-sm text-white outline-hidden placeholder:text-gray-600 focus:border-emerald-500/30 focus:ring-1 focus:ring-emerald-500/20'
 									/>
 								</div>
 
@@ -154,7 +154,7 @@ const Support = () => {
 										placeholder={t("form.email.placeholder")}
 										value={email}
 										onChange={(e) => setEmail(e.target.value)}
-										className='w-full rounded-[1rem] border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none placeholder:text-gray-600 focus:border-emerald-500/30 focus:ring-1 focus:ring-emerald-500/20'
+										className='w-full rounded-2xl border border-white/6 bg-white/3 px-4 py-3 text-sm text-white outline-hidden placeholder:text-gray-600 focus:border-emerald-500/30 focus:ring-1 focus:ring-emerald-500/20'
 									/>
 								</div>
 
@@ -173,7 +173,7 @@ const Support = () => {
 										placeholder={t("form.subject.placeholder")}
 										value={subject}
 										onChange={(e) => setSubject(e.target.value)}
-										className='w-full rounded-[1rem] border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none placeholder:text-gray-600 focus:border-emerald-500/30 focus:ring-1 focus:ring-emerald-500/20'
+										className='w-full rounded-2xl border border-white/6 bg-white/3 px-4 py-3 text-sm text-white outline-hidden placeholder:text-gray-600 focus:border-emerald-500/30 focus:ring-1 focus:ring-emerald-500/20'
 									/>
 								</div>
 
@@ -192,14 +192,14 @@ const Support = () => {
 										placeholder={t("form.message.placeholder")}
 										value={message}
 										onChange={(e) => setMessage(e.target.value)}
-										className='w-full rounded-[1rem] border border-white/[0.06] bg-white/[0.03] px-4 py-3 text-sm text-white outline-none placeholder:text-gray-600 focus:border-emerald-500/30 focus:ring-1 focus:ring-emerald-500/20'
+										className='w-full rounded-2xl border border-white/6 bg-white/3 px-4 py-3 text-sm text-white outline-hidden placeholder:text-gray-600 focus:border-emerald-500/30 focus:ring-1 focus:ring-emerald-500/20'
 									/>
 								</div>
 
 								<button
 									type='submit'
 									disabled={loading}
-									className='w-full rounded-[1rem] bg-white px-6 py-3 text-sm font-semibold text-black transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
+									className='w-full rounded-2xl bg-white px-6 py-3 text-sm font-semibold text-black transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50'
 								>
 									{loading ? "Sending..." : t("form.submit")}
 								</button>
@@ -209,8 +209,8 @@ const Support = () => {
 
 					{/* Info card */}
 					<div className='flex flex-col gap-6'>
-						<div className='rounded-[1rem] border border-white/[0.06] bg-white/[0.03] p-8 backdrop-blur-sm'>
-							<div className='mb-4 flex h-10 w-10 items-center justify-center rounded-[0.75rem] bg-emerald-500/10'>
+						<div className='rounded-2xl border border-white/6 bg-white/3 p-8 backdrop-blur-xs'>
+							<div className='mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10'>
 								<svg className='h-5 w-5 text-emerald-400' fill='none' viewBox='0 0 24 24' strokeWidth={1.5} stroke='currentColor'>
 									<path strokeLinecap='round' strokeLinejoin='round' d='M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75' />
 								</svg>
@@ -221,8 +221,8 @@ const Support = () => {
 							</p>
 						</div>
 
-						<div className='rounded-[1rem] border border-white/[0.06] bg-white/[0.03] p-8 backdrop-blur-sm'>
-							<div className='mb-4 flex h-10 w-10 items-center justify-center rounded-[0.75rem] bg-violet-500/10'>
+						<div className='rounded-2xl border border-white/6 bg-white/3 p-8 backdrop-blur-xs'>
+							<div className='mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10'>
 								<svg className='h-5 w-5 text-violet-400' fill='none' viewBox='0 0 24 24' strokeWidth={1.5} stroke='currentColor'>
 									<path strokeLinecap='round' strokeLinejoin='round' d='M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25' />
 								</svg>
@@ -233,8 +233,8 @@ const Support = () => {
 							</p>
 						</div>
 
-						<div className='rounded-[1rem] border border-white/[0.06] bg-white/[0.03] p-8 backdrop-blur-sm'>
-							<div className='mb-4 flex h-10 w-10 items-center justify-center rounded-[0.75rem] bg-amber-500/10'>
+						<div className='rounded-2xl border border-white/6 bg-white/3 p-8 backdrop-blur-xs'>
+							<div className='mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/10'>
 								<svg className='h-5 w-5 text-amber-400' fill='none' viewBox='0 0 24 24' strokeWidth={1.5} stroke='currentColor'>
 									<path strokeLinecap='round' strokeLinejoin='round' d='M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z' />
 								</svg>

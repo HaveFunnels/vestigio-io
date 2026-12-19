@@ -75,7 +75,7 @@ export default function UpgradeNudge({
 
 	if (variant === "blurred-overlay") {
 		return (
-			<div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface/60 backdrop-blur-sm">
+			<div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface/60 backdrop-blur-xs">
 				<div className="text-center">
 					<p className="text-xs font-medium text-content-secondary">
 						{t(messageKey, messageValues)}

@@ -130,11 +130,11 @@ export default function MapSearch({ nodes, open, onClose }: MapSearchProps) {
 								onChange={(e) => setQuery(e.target.value)}
 								onKeyDown={handleKeyDown}
 								placeholder={t("search_placeholder")}
-								className='flex-1 bg-transparent text-sm text-content outline-none placeholder:text-content-muted'
+								className='flex-1 bg-transparent text-sm text-content outline-hidden placeholder:text-content-muted'
 							/>
 							<button
 								onClick={onClose}
-								className='rounded p-0.5 text-content-muted hover:text-content-secondary'
+								className='rounded-sm p-0.5 text-content-muted hover:text-content-secondary'
 							>
 								<X size={14} />
 							</button>
@@ -162,7 +162,7 @@ export default function MapSearch({ nodes, open, onClose }: MapSearchProps) {
 												{(node.data?.label as string) || node.id}
 											</span>
 											{node.type && (
-												<span className='shrink-0 rounded border border-edge px-1.5 py-0.5 text-[10px] text-content-muted'>
+												<span className='shrink-0 rounded-sm border border-edge px-1.5 py-0.5 text-[10px] text-content-muted'>
 													{node.type}
 												</span>
 											)}

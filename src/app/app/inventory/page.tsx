@@ -176,7 +176,7 @@ function FilterDropdown<T extends string>({
 				aria-haspopup="listbox"
 				aria-expanded={open}
 				aria-label={activeLabel}
-				className='flex items-center gap-2 whitespace-nowrap rounded-md border border-edge bg-surface-card py-1.5 pl-2.5 pr-6 text-xs text-content-secondary transition-colors hover:bg-surface-card-hover focus:outline-none focus:ring-2 focus:ring-accent/50'
+				className='flex items-center gap-2 whitespace-nowrap rounded-md border border-edge bg-surface-card py-1.5 pl-2.5 pr-6 text-xs text-content-secondary transition-colors hover:bg-surface-card-hover focus:outline-hidden focus:ring-2 focus:ring-accent/50'
 			>
 				<span>{activeLabel}</span>
 				<svg
@@ -198,7 +198,7 @@ function FilterDropdown<T extends string>({
 			{open && (
 				<div
 					role="listbox"
-					className='absolute left-0 top-full z-50 mt-1.5 min-w-[10rem] rounded-lg border border-edge bg-surface-card p-1 shadow-xl'
+					className='absolute left-0 top-full z-50 mt-1.5 min-w-40 rounded-lg border border-edge bg-surface-card p-1 shadow-xl'
 				>
 					{options.map((opt) => (
 						<button
@@ -290,7 +290,7 @@ function PaginationControls({
 	}
 
 	const baseBtn =
-		"flex h-7 min-w-[1.75rem] items-center justify-center rounded-md border border-edge bg-surface-card px-2 text-xs text-content-secondary transition-colors hover:bg-surface-card-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface-card disabled:hover:text-content-secondary";
+		"flex h-7 min-w-7 items-center justify-center rounded-md border border-edge bg-surface-card px-2 text-xs text-content-secondary transition-colors hover:bg-surface-card-hover hover:text-content disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface-card disabled:hover:text-content-secondary";
 
 	return (
 		<div className='mt-3 flex flex-wrap items-center justify-between gap-3 text-xs'>
@@ -473,7 +473,7 @@ function SurfaceDrawer({
 									</div>
 									{(() => { const pts = getPageTypeStyle(surface.page_type); return (
 									<div className="flex items-center gap-1.5">
-										<span className={`inline-block rounded px-2 py-0.5 text-xs font-medium ${pts.bg} ${pts.text}`}>
+										<span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium ${pts.bg} ${pts.text}`}>
 											{localizePageType(surface.page_type)}
 										</span>
 										{surface.classification_confidence !== null && surface.classification_confidence > 0 && (
@@ -492,7 +492,7 @@ function SurfaceDrawer({
 											</summary>
 											<ul className='mt-1.5 space-y-1'>
 												{surface.classification_signals.map((sig, idx) => (
-													<li key={`${sig.source}-${idx}`} className='flex items-center justify-between gap-2 rounded bg-surface-inset px-2 py-1 text-[11px]'>
+													<li key={`${sig.source}-${idx}`} className='flex items-center justify-between gap-2 rounded-sm bg-surface-inset px-2 py-1 text-[11px]'>
 														<span className='font-mono text-content-faint'>{sig.source}</span>
 														<span className='flex items-center gap-1.5'>
 															<span className='text-content-secondary'>{localizePageType(sig.vote)}</span>
@@ -621,7 +621,7 @@ function SurfaceDrawer({
 											<div className='mb-1 text-[10px] font-medium uppercase tracking-wider text-content-faint'>
 												{t("discovery_source")}
 											</div>
-											<span className='inline-block rounded bg-surface-inset px-1.5 py-0.5 text-[11px] text-content-secondary'>
+											<span className='inline-block rounded-sm bg-surface-inset px-1.5 py-0.5 text-[11px] text-content-secondary'>
 												{localizeSource(surface.discovery_source)}
 											</span>
 										</div>
@@ -631,7 +631,7 @@ function SurfaceDrawer({
 											<div className='mb-1 text-[10px] font-medium uppercase tracking-wider text-content-faint'>
 												{t("skip_reason")}
 											</div>
-											<span className='inline-block rounded bg-amber-500/10 px-1.5 py-0.5 text-[11px] text-amber-300'>
+											<span className='inline-block rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[11px] text-amber-300'>
 												{localizeSkipReason(surface.skip_reason)}
 											</span>
 										</div>
@@ -647,7 +647,7 @@ function SurfaceDrawer({
 									<div className='mb-1 text-[10px] font-medium uppercase tracking-wider text-content-faint'>
 										{t("locale")}
 									</div>
-									<span className='inline-block rounded bg-blue-500/10 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-blue-300'>
+									<span className='inline-block rounded-sm bg-blue-500/10 px-2 py-0.5 text-xs font-medium uppercase tracking-wide text-blue-300'>
 										{surface.locale_code}
 									</span>
 								</div>
@@ -663,7 +663,7 @@ function SurfaceDrawer({
 									<div className='mb-1 text-[10px] font-medium uppercase tracking-wider text-content-faint'>
 										{t("ab_test_platform")}
 									</div>
-									<span className='inline-flex items-center gap-1.5 rounded bg-fuchsia-500/10 px-2 py-1 text-xs text-fuchsia-300'>
+									<span className='inline-flex items-center gap-1.5 rounded-sm bg-fuchsia-500/10 px-2 py-1 text-xs text-fuchsia-300'>
 										<Flask size={12} weight='regular' />
 										{localizeAbPlatform(surface.ab_test_platform)}
 									</span>
@@ -1106,7 +1106,7 @@ export default function InventoryPage() {
 						toggleSelect(row.surface_id);
 					}}
 					onClick={(e) => e.stopPropagation()}
-					className='h-4 w-4 cursor-pointer rounded border-edge bg-surface-inset accent-accent'
+					className='h-4 w-4 cursor-pointer rounded-sm border-edge bg-surface-inset accent-accent'
 				/>
 			),
 		},
@@ -1119,7 +1119,7 @@ export default function InventoryPage() {
 						<span className='text-sm text-content-secondary'>{row.label}</span>
 						{row.locale_code && (
 							<span
-								className='inline-flex items-center rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-blue-400'
+								className='inline-flex items-center rounded-sm bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-blue-400'
 								title={t("locale_badge_tooltip", { locale: row.locale_code })}
 							>
 								{row.locale_code}
@@ -1127,7 +1127,7 @@ export default function InventoryPage() {
 						)}
 						{row.ab_test_platform && (
 							<span
-								className='inline-flex items-center gap-1 rounded bg-fuchsia-500/10 px-1.5 py-0.5 text-[10px] font-medium text-fuchsia-400'
+								className='inline-flex items-center gap-1 rounded-sm bg-fuchsia-500/10 px-1.5 py-0.5 text-[10px] font-medium text-fuchsia-400'
 								title={t("ab_test_detected", { platform: localizeAbPlatform(row.ab_test_platform) })}
 							>
 								<Flask size={10} weight='regular' />
@@ -1150,7 +1150,7 @@ export default function InventoryPage() {
 				const pts = getPageTypeStyle(row.page_type);
 				return (
 					<span
-						className={`rounded px-2 py-0.5 text-xs font-medium ${pts.bg} ${pts.text}`}
+						className={`rounded-sm px-2 py-0.5 text-xs font-medium ${pts.bg} ${pts.text}`}
 						title={
 							row.classification_confidence !== null
 								? `Confidence: ${row.classification_confidence}%`
@@ -1240,7 +1240,7 @@ export default function InventoryPage() {
 				if (row.skip_reason) {
 					return (
 						<span
-							className='cursor-default rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400'
+							className='cursor-default rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400'
 							title={localizeSkipReason(row.skip_reason)}
 						>
 							{localizeSkipReason(row.skip_reason)}
@@ -1485,7 +1485,7 @@ export default function InventoryPage() {
 								placeholder={t("search_placeholder")}
 								value={searchText}
 								onChange={(e) => setSearchText(e.target.value)}
-								className='whitespace-nowrap rounded-md border border-edge bg-surface-card py-1.5 pl-2.5 pr-6 text-xs text-content-secondary transition-colors placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30'
+								className='whitespace-nowrap rounded-md border border-edge bg-surface-card py-1.5 pl-2.5 pr-6 text-xs text-content-secondary transition-colors placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30'
 							/>
 							<button
 								type='button'
@@ -1540,14 +1540,14 @@ export default function InventoryPage() {
 							<div className='overflow-x-auto rounded-md border border-edge'>
 								<table className='w-full text-left text-sm'>
 									<thead>
-										<tr className='sticky top-0 z-10 border-b border-edge bg-surface-inset/95 backdrop-blur-sm'>
+										<tr className='sticky top-0 z-10 border-b border-edge bg-surface-inset/95 backdrop-blur-xs'>
 											<th className='w-10 px-4 py-3'>
 												<input
 													type='checkbox'
 													aria-label="Select all rows"
 													checked={isAllSelected}
 													onChange={toggleSelectAll}
-													className='h-4 w-4 cursor-pointer rounded border-edge bg-surface-inset accent-accent'
+													className='h-4 w-4 cursor-pointer rounded-sm border-edge bg-surface-inset accent-accent'
 												/>
 											</th>
 											{columns.slice(1).map((col) => {

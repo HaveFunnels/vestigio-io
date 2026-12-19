@@ -212,9 +212,9 @@ function Avatar({ name }: { name: string }) {
 
 function TestimonialCard({ t }: { t: Testimonial }) {
   return (
-    <div className="flex w-[300px] shrink-0 flex-col justify-between rounded-xl border border-white/5 bg-white/[0.03] p-5 sm:w-[360px]">
+    <div className="flex w-[300px] shrink-0 flex-col justify-between rounded-xl border border-white/5 bg-white/3 p-5 sm:w-[360px]">
       {t.recovered && (
-        <div className="mb-3 inline-flex self-start rounded-full border border-emerald-500/20 bg-emerald-500/[0.06] px-2.5 py-1">
+        <div className="mb-3 inline-flex self-start rounded-full border border-emerald-500/20 bg-emerald-500/6 px-2.5 py-1">
           <span className="font-mono text-[11px] font-semibold tabular-nums text-emerald-300">{t.recovered}</span>
           <span className="ml-1.5 text-[11px] text-emerald-400/70">recuperado</span>
         </div>
@@ -267,7 +267,7 @@ export function SocialProof({
 
       {/* Row 1 — auto-scroll left */}
       {showRow1 && (
-        <div className={`relative w-full [mask-image:linear-gradient(to_right,transparent_0,black_8%,black_92%,transparent_100%)] ${showRow2 ? "mb-5" : ""}`}>
+        <div className={`relative w-full mask-[linear-gradient(to_right,transparent_0,black_8%,black_92%,transparent_100%)] ${showRow2 ? "mb-5" : ""}`}>
           <div className="vsp-track-left flex w-max gap-4 sm:gap-5">
             {track1.map((t, i) => (
               <TestimonialCard key={`r1-${t.name}-${i}`} t={t} />
@@ -278,7 +278,7 @@ export function SocialProof({
 
       {/* Row 2 — auto-scroll right */}
       {showRow2 && (
-        <div className="relative w-full [mask-image:linear-gradient(to_right,transparent_0,black_8%,black_92%,transparent_100%)]">
+        <div className="relative w-full mask-[linear-gradient(to_right,transparent_0,black_8%,black_92%,transparent_100%)]">
           <div className="vsp-track-right flex w-max gap-4 sm:gap-5">
             {track2.map((t, i) => (
               <TestimonialCard key={`r2-${t.name}-${i}`} t={t} />

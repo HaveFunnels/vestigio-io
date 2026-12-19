@@ -366,7 +366,7 @@ const SECTION_ORDER: SectionKey[] = [
 /* ---------- Helpers ---------- */
 
 const INPUT_CLS =
-  "w-full rounded-lg border border-edge bg-transparent px-3 py-1.5 text-sm text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30 placeholder:text-content-faint/50";
+  "w-full rounded-lg border border-edge bg-transparent px-3 py-1.5 text-sm text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30 placeholder:text-content-faint/50";
 
 /* ---------- Password Input ---------- */
 
@@ -394,7 +394,7 @@ function PasswordInput({
       <button
         type="button"
         onClick={() => setShow(!show)}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-content-faint hover:text-content-muted"
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm p-1 text-content-faint hover:text-content-muted"
         tabIndex={-1}
       >
         {show ? (
@@ -582,13 +582,13 @@ function ColorLivePreview({ colors }: { colors: Record<string, unknown> }) {
                 style={{ backgroundColor: c("sidebar_bg") }}
               >
                 <div
-                  className="rounded px-1.5 py-1 text-center text-[9px] font-medium"
+                  className="rounded-sm px-1.5 py-1 text-center text-[9px] font-medium"
                   style={{ backgroundColor: c("sidebar_active_bg"), color: c("sidebar_active_text") }}
                 >
                   Nav
                 </div>
                 <div
-                  className="rounded px-1.5 py-1 text-center text-[9px]"
+                  className="rounded-sm px-1.5 py-1 text-center text-[9px]"
                   style={{ color: c("text_muted") }}
                 >
                   Item
@@ -618,7 +618,7 @@ function ColorLivePreview({ colors }: { colors: Record<string, unknown> }) {
                   </p>
                   <div className="flex items-center gap-2 pt-1">
                     <button
-                      className="rounded px-2 py-0.5 text-[9px] font-medium text-white"
+                      className="rounded-sm px-2 py-0.5 text-[9px] font-medium text-white"
                       style={{ backgroundColor: c("accent_cta") }}
                     >
                       Action
@@ -656,7 +656,7 @@ function ColorLivePreview({ colors }: { colors: Record<string, unknown> }) {
                 {["bg_page", "bg_shell", "bg_card", "bg_card_hover", "bg_inset"].map((k) => (
                   <div key={k} className="text-center">
                     <div
-                      className="h-6 w-6 rounded border border-edge"
+                      className="h-6 w-6 rounded-sm border border-edge"
                       style={{ backgroundColor: c(k) }}
                       title={k}
                     />
@@ -671,7 +671,7 @@ function ColorLivePreview({ colors }: { colors: Record<string, unknown> }) {
                 {["border_default", "border_subtle"].map((k) => (
                   <div key={k} className="text-center">
                     <div
-                      className="h-6 w-6 rounded border border-edge"
+                      className="h-6 w-6 rounded-sm border border-edge"
                       style={{ backgroundColor: c(k) }}
                       title={k}
                     />
@@ -686,7 +686,7 @@ function ColorLivePreview({ colors }: { colors: Record<string, unknown> }) {
                 {["text_primary", "text_secondary", "text_muted", "text_faint"].map((k) => (
                   <div key={k} className="text-center">
                     <div
-                      className="h-6 w-6 rounded border border-edge"
+                      className="h-6 w-6 rounded-sm border border-edge"
                       style={{ backgroundColor: c(k) }}
                       title={k}
                     />
@@ -701,7 +701,7 @@ function ColorLivePreview({ colors }: { colors: Record<string, unknown> }) {
                 {["accent", "accent_text", "accent_cta", "accent_cta_hover"].map((k) => (
                   <div key={k} className="text-center">
                     <div
-                      className="h-6 w-6 rounded border border-edge"
+                      className="h-6 w-6 rounded-sm border border-edge"
                       style={{ backgroundColor: c(k) }}
                       title={k}
                     />
@@ -716,7 +716,7 @@ function ColorLivePreview({ colors }: { colors: Record<string, unknown> }) {
                 {["sidebar_bg", "sidebar_active_bg", "sidebar_active_text"].map((k) => (
                   <div key={k} className="text-center">
                     <div
-                      className="h-6 w-6 rounded border border-edge"
+                      className="h-6 w-6 rounded-sm border border-edge"
                       style={{ backgroundColor: c(k) }}
                       title={k}
                     />
@@ -872,7 +872,7 @@ function SectionCard({
                               type="color"
                               value={colorVal}
                               onChange={(e) => setField(field.key, e.target.value)}
-                              className="h-8 w-8 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0"
+                              className="h-8 w-8 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent p-0"
                             />
                             <input
                               type="text"
@@ -881,7 +881,7 @@ function SectionCard({
                                 const v = e.target.value;
                                 setField(field.key, v);
                               }}
-                              className={INPUT_CLS + " !w-28 font-mono text-xs"}
+                              className={INPUT_CLS + " w-28! font-mono text-xs"}
                               placeholder="#000000"
                             />
                             <div className="min-w-0 flex-1">
@@ -993,10 +993,10 @@ function SectionSkeleton() {
   return (
     <div className="rounded-lg border border-edge bg-surface-card">
       <div className="flex items-center gap-3 px-5 py-4">
-        <div className="h-8 w-8 animate-pulse rounded-lg bg-white/[0.06]" />
+        <div className="h-8 w-8 animate-pulse rounded-lg bg-white/6" />
         <div className="flex-1 space-y-2">
-          <div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-3 w-48 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-4 w-32 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-3 w-48 animate-pulse rounded-sm bg-white/6" />
         </div>
       </div>
     </div>

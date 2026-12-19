@@ -260,7 +260,7 @@ export default function AdminPricingPage() {
   if (loading) {
     return (
       <div className="space-y-4 p-6">
-        <div className="h-8 w-1/3 animate-pulse rounded bg-surface-card" />
+        <div className="h-8 w-1/3 animate-pulse rounded-sm bg-surface-card" />
         <div className="space-y-3">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="h-20 animate-pulse rounded-xl bg-surface-card" />
@@ -270,7 +270,7 @@ export default function AdminPricingPage() {
     );
   }
 
-  const inputClass = "w-full rounded-lg border border-edge bg-transparent px-3 py-1.5 text-sm text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30";
+  const inputClass = "w-full rounded-lg border border-edge bg-transparent px-3 py-1.5 text-sm text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30";
 
   return (
     <div className="space-y-6 p-6">
@@ -296,7 +296,7 @@ export default function AdminPricingPage() {
         <div className="mb-1 flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-semibold text-content">Active payment provider</h2>
           {providerSaved && (
-            <span className="inline-flex items-center gap-1.5 rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 rounded-sm bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Saved
             </span>
@@ -331,7 +331,7 @@ export default function AdminPricingPage() {
                 disabled={providerSaving}
                 className={`flex flex-col items-start gap-1 rounded-lg border px-4 py-3 text-left transition-colors disabled:opacity-60 ${
                   isActive
-                    ? "border-emerald-500/50 bg-emerald-500/[0.06]"
+                    ? "border-emerald-500/50 bg-emerald-500/6"
                     : "border-edge bg-surface-card hover:border-edge-focus"
                 }`}
               >
@@ -442,12 +442,12 @@ export default function AdminPricingPage() {
                   <td className="px-5 py-3">
                     <input type="checkbox" checked={plan.continuousAudits}
                       onChange={(e) => updatePlan(i, "continuousAudits", e.target.checked)}
-                      className="h-4 w-4 rounded border-white/20 bg-transparent text-emerald-500 focus:ring-emerald-500/30" />
+                      className="h-4 w-4 rounded-sm border-white/20 bg-transparent text-emerald-500 focus:ring-emerald-500/30" />
                   </td>
                   <td className="px-5 py-3">
                     <input type="checkbox" checked={plan.creditsEnabled}
                       onChange={(e) => updatePlan(i, "creditsEnabled", e.target.checked)}
-                      className="h-4 w-4 rounded border-white/20 bg-transparent text-emerald-500 focus:ring-emerald-500/30" />
+                      className="h-4 w-4 rounded-sm border-white/20 bg-transparent text-emerald-500 focus:ring-emerald-500/30" />
                   </td>
                 </tr>
               ))}
@@ -502,7 +502,7 @@ export default function AdminPricingPage() {
                             fi === featureIndex ? { ...f, included: e.target.checked } : f
                           ));
                         }}
-                        className="h-4 w-4 rounded border-white/20 bg-transparent text-emerald-500 focus:ring-emerald-500/30"
+                        className="h-4 w-4 rounded-sm border-white/20 bg-transparent text-emerald-500 focus:ring-emerald-500/30"
                       />
                     </td>
                   ))}
@@ -573,7 +573,7 @@ export default function AdminPricingPage() {
                   </td>
                   <td className="px-5 py-3">
                     {plan.paddleProductId ? (
-                      <span className="inline-flex items-center gap-1.5 rounded bg-emerald-500/10 px-2.5 py-1 text-xs font-mono text-emerald-400">
+                      <span className="inline-flex items-center gap-1.5 rounded-sm bg-emerald-500/10 px-2.5 py-1 text-xs font-mono text-emerald-400">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         {plan.paddleProductId}
                       </span>
@@ -583,7 +583,7 @@ export default function AdminPricingPage() {
                   </td>
                   <td className="px-5 py-3">
                     {plan.paddlePriceId ? (
-                      <span className="inline-flex items-center gap-1.5 rounded bg-emerald-500/10 px-2.5 py-1 text-xs font-mono text-emerald-400">
+                      <span className="inline-flex items-center gap-1.5 rounded-sm bg-emerald-500/10 px-2.5 py-1 text-xs font-mono text-emerald-400">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         {plan.paddlePriceId}
                       </span>
@@ -593,7 +593,7 @@ export default function AdminPricingPage() {
                   </td>
                   <td className="px-5 py-3">
                     {plan.paddleAnnualPriceId ? (
-                      <span className="inline-flex items-center gap-1.5 rounded bg-emerald-500/10 px-2.5 py-1 text-xs font-mono text-emerald-400">
+                      <span className="inline-flex items-center gap-1.5 rounded-sm bg-emerald-500/10 px-2.5 py-1 text-xs font-mono text-emerald-400">
                         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                         {plan.paddleAnnualPriceId}
                       </span>
@@ -643,7 +643,7 @@ export default function AdminPricingPage() {
           </button>
 
           {paddleSyncStatus && (
-            <span className="inline-flex items-center gap-1.5 rounded bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 rounded-sm bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               {paddleSyncStatus}
             </span>
@@ -714,7 +714,7 @@ export default function AdminPricingPage() {
           </button>
 
           {mpSyncStatus && (
-            <span className="inline-flex items-center gap-1.5 rounded bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 rounded-sm bg-emerald-500/10 px-3 py-1 text-xs text-emerald-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               {mpSyncStatus}
             </span>

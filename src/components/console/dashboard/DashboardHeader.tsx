@@ -72,7 +72,7 @@ export function DashboardHeader({
 					disabled={!onToggleEdit}
 					className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
 						editing
-							? "border-emerald-500 bg-emerald-500 text-white shadow-sm hover:bg-emerald-600 dark:text-emerald-950 dark:hover:bg-emerald-400"
+							? "border-emerald-500 bg-emerald-500 text-white shadow-xs hover:bg-emerald-600 dark:text-emerald-950 dark:hover:bg-emerald-400"
 							: "border-edge text-content-muted hover:border-emerald-500/60 hover:bg-emerald-500/5 hover:text-emerald-600 dark:hover:text-emerald-400"
 					}`}
 				>

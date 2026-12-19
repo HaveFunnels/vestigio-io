@@ -68,7 +68,7 @@ export default function PlanEditBanner({ edit, month, envId, canApprove }: Props
 			initial={{ opacity: 0, y: -8 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ duration: 0.3 }}
-			className="mb-4 overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/[0.05]"
+			className="mb-4 overflow-hidden rounded-xl border border-amber-500/30 bg-amber-500/5"
 		>
 			<div className="flex items-start gap-3 px-4 py-3">
 				<div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">
@@ -106,7 +106,7 @@ export default function PlanEditBanner({ edit, month, envId, canApprove }: Props
 									{edit.beforeText || "(vazio)"}
 								</div>
 							</div>
-							<div className="rounded-md border border-amber-500/30 bg-amber-500/[0.04] p-2">
+							<div className="rounded-md border border-amber-500/30 bg-amber-500/4 p-2">
 								<div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-amber-200/70">
 									Depois
 								</div>

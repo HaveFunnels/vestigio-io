@@ -141,7 +141,7 @@ function ActionQueueHeroComponent({ data }: WidgetProps) {
 									</div>
 									<div className="mt-0.5 flex items-center gap-2 text-[11px] text-content-faint">
 										<span
-											className={`inline-flex items-center rounded border px-1.5 py-px text-[10px] font-medium ${sev.chip}`}
+											className={`inline-flex items-center rounded-sm border px-1.5 py-px text-[10px] font-medium ${sev.chip}`}
 										>
 											{tsev(sev.labelKey)}
 										</span>

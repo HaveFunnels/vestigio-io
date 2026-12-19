@@ -253,7 +253,7 @@ export function DashboardGrid({
 								{editing && (
 									<>
 										<div
-											className='widget-drag-handle absolute inset-x-0 top-0 z-10 flex cursor-grab items-center justify-center gap-1 border-b border-emerald-500/20 bg-emerald-500/[0.08] py-1 text-[10px] text-emerald-600 backdrop-blur-sm active:cursor-grabbing dark:text-emerald-300'
+											className='widget-drag-handle absolute inset-x-0 top-0 z-10 flex cursor-grab items-center justify-center gap-1 border-b border-emerald-500/20 bg-emerald-500/8 py-1 text-[10px] text-emerald-600 backdrop-blur-xs active:cursor-grabbing dark:text-emerald-300'
 											title={t("drag_to_rearrange")}
 										>
 											<DotsSixVertical size={12} weight='bold' />
@@ -265,7 +265,7 @@ export function DashboardGrid({
 											<button
 												type='button'
 												onClick={() => onRemove(inst.instanceId)}
-												className='absolute right-2 top-2 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-red-500/40 bg-red-500/15 text-red-500 opacity-0 backdrop-blur-sm transition-opacity hover:bg-red-500/25 hover:text-red-600 group-hover:opacity-100 dark:text-red-300 dark:hover:text-red-100'
+												className='absolute right-2 top-2 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-red-500/40 bg-red-500/15 text-red-500 opacity-0 backdrop-blur-xs transition-opacity hover:bg-red-500/25 hover:text-red-600 group-hover:opacity-100 dark:text-red-300 dark:hover:text-red-100'
 												title={t("remove_widget")}
 												aria-label={t("remove_widget")}
 											>

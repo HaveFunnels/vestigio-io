@@ -219,7 +219,7 @@ function PlaybooksOverlay({
 							}`}
 						>
 							<div className="flex items-center gap-2">
-								<span className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${colors.badge}`}>
+								<span className={`rounded-sm border px-1.5 py-0.5 text-[9px] font-semibold ${colors.badge}`}>
 									{tChat(`featured_playbooks.${pb.id}.category`)}
 								</span>
 								<span className="text-[10px] text-content-faint">
@@ -424,7 +424,7 @@ export default function CopilotPanel() {
 
 	return (
 		<div
-			className={`fixed z-[45] flex flex-col overflow-hidden rounded-2xl border border-edge bg-card shadow-2xl shadow-black/30 animate-panel-in transition-all duration-300 ease-out ${
+			className={`fixed z-45 flex flex-col overflow-hidden rounded-2xl border border-edge bg-card shadow-2xl shadow-black/30 animate-panel-in transition-all duration-300 ease-out ${
 			isExpanded
 				? "inset-3 top-14 w-auto"
 				: "top-14 right-3 bottom-3 w-[420px]"

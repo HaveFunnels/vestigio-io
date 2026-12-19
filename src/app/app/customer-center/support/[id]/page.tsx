@@ -113,7 +113,7 @@ export default function TicketDetailPage() {
     return (
       <div className="p-6">
         <div className="mx-auto max-w-3xl space-y-4">
-          <div className="h-6 w-48 animate-pulse rounded bg-surface-inset" />
+          <div className="h-6 w-48 animate-pulse rounded-sm bg-surface-inset" />
           <div className="h-32 animate-pulse rounded-lg bg-surface-inset" />
         </div>
       </div>
@@ -151,7 +151,7 @@ export default function TicketDetailPage() {
 
           <div className="flex items-start justify-between gap-4">
             <h1 className="text-lg font-semibold text-content">{ticket.subject}</h1>
-            <span className={`shrink-0 rounded border px-2 py-0.5 text-xs font-semibold ${statusStyles[ticket.status] || statusStyles.open}`}>
+            <span className={`shrink-0 rounded-sm border px-2 py-0.5 text-xs font-semibold ${statusStyles[ticket.status] || statusStyles.open}`}>
               {t(`statuses.${ticket.status}`)}
             </span>
           </div>
@@ -186,7 +186,7 @@ export default function TicketDetailPage() {
               >
                 <div className="mb-2 flex items-center gap-2 text-xs">
                   {reply.isStaff && (
-                    <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
                       {t("staff")}
                     </span>
                   )}
@@ -208,7 +208,7 @@ export default function TicketDetailPage() {
               onChange={(e) => setReplyText(e.target.value)}
               placeholder={t("reply_placeholder")}
               rows={4}
-              className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30 resize-none"
+              className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30 resize-none"
               maxLength={5000}
             />
             <div className="mt-3 flex justify-end">

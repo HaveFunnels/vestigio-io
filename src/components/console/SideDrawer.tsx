@@ -63,7 +63,7 @@ export default function SideDrawer({
 					    read long action names without losing context. */}
 					<h2
 						title={title}
-						className='min-w-0 flex-1 truncate font-serif text-[18px] font-medium leading-tight text-content max-sm:overflow-x-auto max-sm:whitespace-nowrap max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden'
+						className='min-w-0 flex-1 truncate font-serif text-[18px] font-medium leading-tight text-content max-sm:overflow-x-auto max-sm:whitespace-nowrap max-sm:scrollbar-none max-sm:[&::-webkit-scrollbar]:hidden'
 					>
 						{title}
 					</h2>

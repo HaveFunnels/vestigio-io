@@ -118,7 +118,7 @@ export default function WorkspacesHubPage() {
 					<CompetitorsSection envId={envId} />
 				) : (
 					<div className="mb-12 space-y-3">
-						<div className="h-7 w-48 animate-pulse rounded bg-surface-card" />
+						<div className="h-7 w-48 animate-pulse rounded-sm bg-surface-card" />
 						<div className="h-40 w-full animate-pulse rounded-2xl bg-surface-card" />
 					</div>
 				)}
@@ -131,7 +131,7 @@ export default function WorkspacesHubPage() {
 					<DataSourcesSection envId={envId} />
 				) : (
 					<div className="mb-12 space-y-3">
-						<div className="h-7 w-48 animate-pulse rounded bg-surface-card" />
+						<div className="h-7 w-48 animate-pulse rounded-sm bg-surface-card" />
 						<div className="h-40 w-full animate-pulse rounded-2xl bg-surface-card" />
 					</div>
 				)}

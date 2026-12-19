@@ -38,5 +38,5 @@ export const EDGE_SWATCH_CLASS: Record<string, string> = {
   contributes_to: "border-t border-dashed border-content-muted",
   transition: "bg-blue-500",
   redirect:
-    "bg-violet-400 [mask-image:linear-gradient(to_right,black_33%,transparent_33%,transparent_66%,black_66%)]",
+    "bg-violet-400 mask-[linear-gradient(to_right,black_33%,transparent_33%,transparent_66%,black_66%)]",
 };

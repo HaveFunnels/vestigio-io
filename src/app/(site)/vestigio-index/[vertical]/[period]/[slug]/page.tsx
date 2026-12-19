@@ -277,7 +277,7 @@ export default async function VestigioIndexEssay({
 
 			{/* Quiet editorial halo */}
 			<div
-				className="pointer-events-none absolute left-1/2 top-[10%] -z-10 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-emerald-900/[0.04] blur-[140px]"
+				className="pointer-events-none absolute left-1/2 top-[10%] -z-10 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-emerald-900/4 blur-[140px]"
 				aria-hidden
 			/>
 
@@ -316,7 +316,7 @@ export default async function VestigioIndexEssay({
 
 					{/* Tese — italic Fraunces, set apart by hairline */}
 					<div className="mt-10 border-l-2 border-emerald-400/40 pl-5">
-						<p className="font-serif text-[18px] italic leading-[1.5] text-zinc-100 sm:text-[20px]">
+						<p className="font-serif text-[18px] italic leading-normal text-zinc-100 sm:text-[20px]">
 							{essay.tese}
 						</p>
 					</div>
@@ -396,7 +396,7 @@ export default async function VestigioIndexEssay({
 					</p>
 					<Link
 						href="/audit"
-						className="inline-flex items-center gap-2 rounded-full border border-edge bg-surface-card px-4 py-2 text-[13px] font-medium text-zinc-100 transition-colors hover:bg-white/[0.04]"
+						className="inline-flex items-center gap-2 rounded-full border border-edge bg-surface-card px-4 py-2 text-[13px] font-medium text-zinc-100 transition-colors hover:bg-white/4"
 					>
 						Rodar diagnóstico gratuito
 						<span aria-hidden>→</span>

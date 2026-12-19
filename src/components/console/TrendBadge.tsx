@@ -69,7 +69,7 @@ export default function TrendBadge({
 
 	return (
 		<span
-			className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-medium ${c.style} ${className || ""}`}
+			className={`inline-flex items-center gap-1 rounded-sm border px-2 py-0.5 text-xs font-medium ${c.style} ${className || ""}`}
 			title={label}
 		>
 			<span>{c.icon}</span>

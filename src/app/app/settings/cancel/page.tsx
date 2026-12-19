@@ -241,7 +241,7 @@ export default function CancelFlowPage() {
 							onChange={(e) => setFreeText(e.target.value)}
 							placeholder={t("free_text_placeholder")}
 							rows={3}
-							className="w-full rounded-lg border border-edge bg-surface-input px-4 py-3 text-sm text-content outline-none placeholder:text-content-faint focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30"
+							className="w-full rounded-lg border border-edge bg-surface-input px-4 py-3 text-sm text-content outline-hidden placeholder:text-content-faint focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/30"
 						/>
 					</div>
 

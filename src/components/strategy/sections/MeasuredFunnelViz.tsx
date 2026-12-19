@@ -119,7 +119,7 @@ export default function MeasuredFunnelViz({ funnel }: { funnel: MeasuredFunnelUI
 			    numbers carry the meaning. The shape already encodes the
 			    drop; colouring it as a rainbow adds nothing the taper does
 			    not already say. */}
-			<path d={bodyPath} className="fill-content/[0.09]" stroke="none" />
+			<path d={bodyPath} className="fill-content/9" stroke="none" />
 			<path
 				d={smooth(topInset)}
 				fill="none"

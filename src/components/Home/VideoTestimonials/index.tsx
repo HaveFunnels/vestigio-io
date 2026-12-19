@@ -172,7 +172,7 @@ function VideoCard({ item, videoSrc, posterSrc }: { item: VideoTestimonialItem; 
         />
 
         {/* Gradient overlay at bottom for name legibility */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-black/70 to-transparent" />
 
         {/* Name + role overlay */}
         <div className="absolute bottom-0 left-0 right-0 p-4">
@@ -192,7 +192,7 @@ function VideoCard({ item, videoSrc, posterSrc }: { item: VideoTestimonialItem; 
 
         {/* Blur overlay + volume icon — visible when paused */}
         {state === "paused" && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm animate-[fadeIn_200ms_ease-out]">
+          <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-xs animate-[fadeIn_200ms_ease-out]">
             <div className="flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-5 py-2.5 backdrop-blur-md">
               <VolumeIcon className="h-5 w-5 text-white" />
               <span className="text-sm font-medium text-white">Ouvir</span>
@@ -233,28 +233,28 @@ const VideoTestimonials = () => {
     <section className="relative z-1 overflow-hidden border-t border-white/5 bg-[#080812] py-8 sm:py-10 lg:py-14">
       {/* Ambient halos */}
       <div className="pointer-events-none absolute inset-0 -z-1" aria-hidden>
-        <div className="absolute left-1/2 top-1/2 h-[400px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/[0.05] blur-[90px]" />
+        <div className="absolute left-1/2 top-1/2 h-[400px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/5 blur-[90px]" />
       </div>
 
       <div className="mx-auto w-full max-w-[1240px] px-4 sm:px-8 xl:px-0">
         {/* Shiny outline card — transparent bg, emerald border glow */}
         <div className="shiny-card relative overflow-hidden rounded-3xl p-6 shadow-[0_0_0_1px_rgba(16,185,129,0.12),0_0_50px_-10px_rgba(16,185,129,0.10)] sm:p-10 lg:p-14" style={{ "--shiny-card-bg": "#080812" } as React.CSSProperties}>
           {/* Emerald accent lines */}
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-500/30 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-emerald-500/15 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-emerald-500/30 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-linear-to-r from-transparent via-emerald-500/15 to-transparent" />
 
           {/* Header — arrows flanking the title pointing down to videos */}
           <div className="relative mb-8 text-center sm:mb-10">
             <div className="flex items-center justify-center gap-3 sm:gap-5">
               {/* Left arrow */}
-              <svg className="h-5 w-5 flex-shrink-0 text-emerald-500/60 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <svg className="h-5 w-5 shrink-0 text-emerald-500/60 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7" />
               </svg>
 
               <h2 className="relative text-[1.75rem] font-bold leading-[1.15] tracking-tight text-zinc-100 sm:text-3xl lg:text-4xl">
                 {t("title_before")}
                 <span className="relative inline-block">
-                  <span className="relative z-[1]">
+                  <span className="relative z-1">
                     {t("title_highlight")}
                   </span>
                   <span
@@ -271,7 +271,7 @@ const VideoTestimonials = () => {
               </h2>
 
               {/* Right arrow */}
-              <svg className="h-5 w-5 flex-shrink-0 text-emerald-500/60 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+              <svg className="h-5 w-5 shrink-0 text-emerald-500/60 sm:h-6 sm:w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7" />
               </svg>
             </div>

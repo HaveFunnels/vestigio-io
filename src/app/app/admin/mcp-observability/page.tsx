@@ -320,7 +320,7 @@ export default function MCPObservabilityPage() {
                       <td className="px-5 py-2 font-mono text-xs text-content-secondary">
                         {type}
                         {type === sg.most_clicked_type && (
-                          <span className="ml-2 rounded bg-accent-subtle-bg/10 px-1.5 py-0.5 text-[10px] font-semibold text-accent-text">
+                          <span className="ml-2 rounded-sm bg-accent-subtle-bg/10 px-1.5 py-0.5 text-[10px] font-semibold text-accent-text">
                             {t("badge_top")}
                           </span>
                         )}

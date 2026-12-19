@@ -251,11 +251,11 @@ function CatalogTile({
 			className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left transition-colors ${
 				disabled
 					? "cursor-not-allowed border-edge/40 bg-surface-card/40 opacity-50"
-					: "border-edge bg-surface-card hover:border-emerald-500/60 hover:bg-emerald-500/[0.06]"
+					: "border-edge bg-surface-card hover:border-emerald-500/60 hover:bg-emerald-500/6"
 			}`}
 		>
 			<div
-				className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border ${
+				className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
 					disabled
 						? "border-edge/40 text-content-faint"
 						: "border-emerald-500/40 bg-emerald-500/10 text-emerald-500"
@@ -270,7 +270,7 @@ function CatalogTile({
 				</div>
 			</div>
 			{disabled && (
-				<span className='flex-shrink-0 text-[10px] font-medium uppercase tracking-wider text-content-faint'>
+				<span className='shrink-0 text-[10px] font-medium uppercase tracking-wider text-content-faint'>
 					{addedLabel}
 				</span>
 			)}

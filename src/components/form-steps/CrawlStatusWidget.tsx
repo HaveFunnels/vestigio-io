@@ -46,7 +46,7 @@ export default function CrawlStatusWidget({ progress }: Props) {
 						<>
 							{/* Shimmer skeleton — pulse loop, never spinner */}
 							<div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-lg bg-emerald-50 dark:bg-emerald-500/15">
-								<div className="absolute inset-0 animate-pulse bg-gradient-to-r from-transparent via-emerald-200/60 to-transparent dark:via-emerald-400/20" />
+								<div className="absolute inset-0 animate-pulse bg-linear-to-r from-transparent via-emerald-200/60 to-transparent dark:via-emerald-400/20" />
 							</div>
 							<div className="flex-1 space-y-1.5">
 								<div className="h-3 w-32 animate-pulse rounded-md bg-content-faint/20" />

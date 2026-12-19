@@ -47,7 +47,7 @@ export function SourceCitation({ type, id, label, confidence, onNavigate }: Sour
   return (
     <button
       onClick={() => onNavigate?.(style.href(id))}
-      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium transition-colors hover:brightness-125 ${style.bg} ${style.text} ${style.border}`}
+      className={`inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] font-medium transition-colors hover:brightness-125 ${style.bg} ${style.text} ${style.border}`}
     >
       <span className="opacity-60">{type === "finding" ? "F" : type === "action" ? "A" : type === "map" ? "M" : "W"}</span>
       <span className="max-w-[200px] truncate">{label}</span>

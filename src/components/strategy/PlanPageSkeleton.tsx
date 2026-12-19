@@ -66,9 +66,9 @@ function PlanSkeleton() {
 				<div className="mx-auto flex max-w-[1100px] flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 py-2.5 sm:px-6 sm:py-3">
 					<Bar className="h-3 w-44" />
 					<div className="flex items-center gap-2">
-						<Bar className="h-8 w-32 rounded" />
-						<Bar className="h-8 w-8 rounded" />
-						<Bar className="h-8 w-8 rounded" />
+						<Bar className="h-8 w-32 rounded-sm" />
+						<Bar className="h-8 w-8 rounded-sm" />
+						<Bar className="h-8 w-8 rounded-sm" />
 					</div>
 				</div>
 			</div>
@@ -343,7 +343,7 @@ function MapsSkeleton() {
 							key={i}
 							className="flex flex-col overflow-hidden rounded-2xl border border-edge bg-surface-card"
 						>
-							<Bar className="aspect-[16/10] w-full rounded-none rounded-t-2xl" />
+							<Bar className="aspect-16/10 w-full rounded-none rounded-t-2xl" />
 							<div className="flex flex-1 flex-col gap-2 p-4">
 								<Bar className="h-4 w-36" />
 								<Bar className="h-3 w-full" />

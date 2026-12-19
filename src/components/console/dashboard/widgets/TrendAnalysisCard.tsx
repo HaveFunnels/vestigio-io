@@ -151,8 +151,8 @@ function TrendAnalysisCardComponent({ data: _data }: WidgetProps) {
 	if (loading) {
 		return (
 			<div className="h-full space-y-3">
-				<div className="h-3 w-32 animate-pulse rounded bg-surface-card" />
-				<div className="h-6 w-20 animate-pulse rounded bg-surface-card" />
+				<div className="h-3 w-32 animate-pulse rounded-sm bg-surface-card" />
+				<div className="h-6 w-20 animate-pulse rounded-sm bg-surface-card" />
 				<div className="h-16 w-full animate-pulse rounded-md bg-surface-card" />
 			</div>
 		);
@@ -193,7 +193,7 @@ function TrendAnalysisCardComponent({ data: _data }: WidgetProps) {
 					<span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
 						{t("eyebrow")}
 					</span>
-					<span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-500">
+					<span className="rounded-sm bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-500">
 						{t("cycles_count", { count: lookback_cycles })}
 					</span>
 				</div>
@@ -248,7 +248,7 @@ function DirectionBadge({ direction }: { direction: string }) {
 	};
 
 	return (
-		<span className={`rounded border px-2 py-0.5 text-[10px] font-medium ${styles[direction] || styles.stable}`}>
+		<span className={`rounded-sm border px-2 py-0.5 text-[10px] font-medium ${styles[direction] || styles.stable}`}>
 			{t(`direction_${direction}`)}
 		</span>
 	);

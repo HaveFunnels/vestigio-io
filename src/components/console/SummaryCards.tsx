@@ -98,10 +98,10 @@ const variantShadow: Record<Variant, string> = {
 // absolute pointer-events-none div. Color matches the variant.
 const variantGradient: Record<Variant, string> = {
 	default: "from-transparent",
-	success: "from-emerald-500/[0.05]",
-	warning: "from-amber-500/[0.05]",
-	danger: "from-red-500/[0.05]",
-	info: "from-blue-500/[0.05]",
+	success: "from-emerald-500/5",
+	warning: "from-amber-500/5",
+	danger: "from-red-500/5",
+	info: "from-blue-500/5",
 };
 
 const variantSparkStroke: Record<Variant, string> = {
@@ -188,7 +188,7 @@ function CardContent({ card }: { card: SummaryCard }) {
 			className={`relative h-full overflow-hidden rounded-2xl border border-edge bg-surface-card p-5 transition-all hover:border-edge-focus sm:p-6 ${variantShadow[variant]}`}
 		>
 			<div
-				className={`pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br ${variantGradient[variant]} via-transparent to-transparent`}
+				className={`pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br ${variantGradient[variant]} via-transparent to-transparent`}
 				aria-hidden
 			/>
 

@@ -68,7 +68,7 @@ export function ROICalculator({
           {resolvedHeading}
         </h2>
 
-        <div className="rounded-2xl border border-emerald-500/20 bg-white/[0.03] p-6 sm:p-8">
+        <div className="rounded-2xl border border-emerald-500/20 bg-white/3 p-6 sm:p-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
             {/* Left column — Sliders */}
             <div className="flex flex-col justify-center">
@@ -135,7 +135,7 @@ export function ROICalculator({
 
             {/* Right column — Results */}
             <div className="flex flex-col items-center justify-center">
-              <div className="w-full rounded-xl bg-emerald-500/[0.08] p-6 text-center sm:p-8">
+              <div className="w-full rounded-xl bg-emerald-500/8 p-6 text-center sm:p-8">
                 <p className="mb-3 text-sm text-zinc-400">{l.resultLabel}</p>
                 <p
                   className="whitespace-nowrap text-2xl font-bold text-white sm:text-3xl lg:text-4xl"

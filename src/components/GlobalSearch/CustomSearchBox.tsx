@@ -12,7 +12,7 @@ export default function CustomSearchBox() {
 	return (
 		<form
 			role='search'
-			className='sticky top-0 z-[999] border-b border-stroke dark:border-stroke-dark dark:bg-black'
+			className='sticky top-0 z-999 border-b border-stroke dark:border-stroke-dark dark:bg-black'
 			onSubmit={(event) => {
 				event.preventDefault();
 				event.stopPropagation();
@@ -32,7 +32,7 @@ export default function CustomSearchBox() {
 					type='search'
 					onChange={(e) => refine(e.currentTarget.value)}
 					placeholder={t("placeholder")}
-					className='h-[74px] w-full rounded-lg pl-[60px] pr-5 text-black outline-none dark:bg-black dark:text-gray-5'
+					className='h-[74px] w-full rounded-lg pl-[60px] pr-5 text-black outline-hidden dark:bg-black dark:text-gray-5'
 					autoFocus
 				/>
 

@@ -191,10 +191,10 @@ const icons = {
 function SkeletonRow() {
   return (
     <div className="flex items-center gap-3 px-4 py-3">
-      <div className="h-4 w-4 animate-pulse rounded bg-white/[0.06]" />
-      <div className="h-5 w-16 animate-pulse rounded bg-white/[0.06]" />
-      <div className="h-4 w-48 flex-1 animate-pulse rounded bg-white/[0.06]" />
-      <div className="h-4 w-20 animate-pulse rounded bg-white/[0.06]" />
+      <div className="h-4 w-4 animate-pulse rounded-sm bg-white/6" />
+      <div className="h-5 w-16 animate-pulse rounded-sm bg-white/6" />
+      <div className="h-4 w-48 flex-1 animate-pulse rounded-sm bg-white/6" />
+      <div className="h-4 w-20 animate-pulse rounded-sm bg-white/6" />
     </div>
   );
 }
@@ -202,14 +202,14 @@ function SkeletonRow() {
 function SkeletonGroupRow() {
   return (
     <div className="flex items-center gap-3 px-4 py-3.5 border-b border-edge">
-      <div className="h-4 w-4 animate-pulse rounded bg-white/[0.06]" />
-      <div className="h-5 w-12 animate-pulse rounded bg-white/[0.06]" />
+      <div className="h-4 w-4 animate-pulse rounded-sm bg-white/6" />
+      <div className="h-5 w-12 animate-pulse rounded-sm bg-white/6" />
       <div className="flex-1 space-y-1.5">
-        <div className="h-4 w-40 animate-pulse rounded bg-white/[0.06]" />
-        <div className="h-3 w-56 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-40 animate-pulse rounded-sm bg-white/6" />
+        <div className="h-3 w-56 animate-pulse rounded-sm bg-white/6" />
       </div>
-      <div className="h-5 w-20 animate-pulse rounded bg-white/[0.06]" />
-      <div className="h-5 w-16 animate-pulse rounded bg-white/[0.06]" />
+      <div className="h-5 w-20 animate-pulse rounded-sm bg-white/6" />
+      <div className="h-5 w-16 animate-pulse rounded-sm bg-white/6" />
     </div>
   );
 }
@@ -219,20 +219,20 @@ function SkeletonGroupRow() {
 function TrendBadge({ trend, labels }: { trend: "increasing" | "stable" | "decreasing"; labels: { increasing: string; decreasing: string; stable: string } }) {
   if (trend === "increasing") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-400">
+      <span className="inline-flex items-center gap-0.5 rounded-sm bg-red-500/10 px-1.5 py-0.5 text-[10px] font-medium text-red-400">
         <span className="text-xs leading-none">&uarr;</span> {labels.increasing}
       </span>
     );
   }
   if (trend === "decreasing") {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
+      <span className="inline-flex items-center gap-0.5 rounded-sm bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
         <span className="text-xs leading-none">&darr;</span> {labels.decreasing}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-0.5 rounded bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-content-faint">
+    <span className="inline-flex items-center gap-0.5 rounded-sm bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-content-faint">
       <span className="text-xs leading-none">&rarr;</span> {labels.stable}
     </span>
   );
@@ -462,7 +462,7 @@ export default function AdminErrorsPage() {
               setFilter((f) => ({ ...f, endpoint: e.target.value }));
               setPage(0);
             }}
-            className="rounded-lg border border-edge bg-surface-inset px-2.5 py-1.5 text-xs text-content placeholder-content-faint outline-none transition-colors focus:border-accent/40"
+            className="rounded-lg border border-edge bg-surface-inset px-2.5 py-1.5 text-xs text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent/40"
           />
         </div>
       </div>
@@ -525,7 +525,7 @@ export default function AdminErrorsPage() {
                     </span>
 
                     <span className="w-14 shrink-0">
-                      <span className="rounded bg-red-500/10 px-2 py-0.5 text-xs font-bold tabular-nums text-red-400">
+                      <span className="rounded-sm bg-red-500/10 px-2 py-0.5 text-xs font-bold tabular-nums text-red-400">
                         {group.count}
                       </span>
                     </span>
@@ -604,7 +604,7 @@ export default function AdminErrorsPage() {
                                   e.stopPropagation();
                                   toggleSelect(err.id);
                                 }}
-                                className="h-3.5 w-3.5 rounded border-edge bg-surface-inset"
+                                className="h-3.5 w-3.5 rounded-sm border-edge bg-surface-inset"
                               />
 
                               <span
@@ -741,7 +741,7 @@ export default function AdminErrorsPage() {
                         e.stopPropagation();
                         toggleSelect(err.id);
                       }}
-                      className="h-3.5 w-3.5 rounded border-edge bg-surface-inset"
+                      className="h-3.5 w-3.5 rounded-sm border-edge bg-surface-inset"
                     />
 
                     <span

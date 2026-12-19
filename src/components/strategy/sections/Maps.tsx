@@ -167,7 +167,7 @@ export default function Maps({ maps }: Props) {
 														{rt.count}
 													</span>
 												</div>
-												<div className="h-1 w-full overflow-hidden rounded bg-surface-inset/60">
+												<div className="h-1 w-full overflow-hidden rounded-sm bg-surface-inset/60">
 													<div
 														className="h-full bg-content/40"
 														style={{ width: `${widthPct}%` }}

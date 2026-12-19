@@ -32,20 +32,20 @@ export default function PreviewPicker() {
 	return (
 		<div className="min-h-screen bg-surface-shell px-5 py-12 sm:py-16">
 			<div className="mx-auto max-w-2xl">
-				<div className="mb-2 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.18em] text-content-muted">
+				<div className="mb-2 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.18em] text-content-muted">
 					dev-only · não indexado · será deletado
 				</div>
-				<h1 className="font-[family-name:var(--font-fraunces)] text-3xl font-medium leading-tight text-content sm:text-4xl">
+				<h1 className="font-(family-name:--font-fraunces) text-3xl font-medium leading-tight text-content sm:text-4xl">
 					Mini-audit preview
 				</h1>
 				<p className="mt-3 text-[15px] leading-relaxed text-content-secondary">
 					Cada card abre a página de resultado (ou de loading)
 					populada com dados sintéticos. O fetch real para{" "}
-					<code className="rounded bg-surface-inset px-1.5 py-0.5 font-mono text-[12px]">
+					<code className="rounded-sm bg-surface-inset px-1.5 py-0.5 font-mono text-[12px]">
 						/api/lead/[id]
 					</code>{" "}
 					fica desativado quando há{" "}
-					<code className="rounded bg-surface-inset px-1.5 py-0.5 font-mono text-[12px]">
+					<code className="rounded-sm bg-surface-inset px-1.5 py-0.5 font-mono text-[12px]">
 						?preview=
 					</code>{" "}
 					na URL.
@@ -88,7 +88,7 @@ export default function PreviewPicker() {
 							href={`/audit/result/${s.lead.id}?preview=${s.id}&theme=${theme}`}
 							className="group block rounded-2xl border border-edge bg-surface-card p-5 transition-all hover:border-emerald-500/50 hover:bg-emerald-50/40 dark:hover:bg-emerald-500/5"
 						>
-							<div className="mb-1.5 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
+							<div className="mb-1.5 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
 								{s.id}
 							</div>
 							<div className="text-[15px] font-semibold leading-tight text-content">

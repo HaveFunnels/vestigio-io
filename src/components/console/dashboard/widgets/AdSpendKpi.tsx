@@ -55,7 +55,7 @@ function AdSpendKpiComponent({ data }: WidgetProps) {
 						</div>
 					</div>
 					{/* Overlay CTA */}
-					<div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface/60 backdrop-blur-sm">
+					<div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-surface/60 backdrop-blur-xs">
 						<div className="text-center">
 							<p className="text-xs font-medium text-content-secondary">{tu("unlock_integration")}</p>
 							<a href="/app/billing" className="mt-2 inline-block rounded-md bg-emerald-500/10 px-3 py-1.5 text-[11px] font-semibold text-emerald-400 transition-colors hover:bg-emerald-500/20">{tu("upgrade_cta")}</a>

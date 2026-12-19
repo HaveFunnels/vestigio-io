@@ -83,7 +83,7 @@ const FeatureItem: React.FC<{ feature: Feature }> = ({ feature }) => {
 								{feature.tooltip}
 								{/* Arrow */}
 								<span className='absolute left-1/2 top-full -translate-x-1/2 border-4 border-transparent border-t-zinc-700'>
-									<span className='absolute -top-[5px] left-1/2 -translate-x-1/2 border-4 border-transparent border-t-zinc-800' />
+									<span className='absolute top-[-5px] left-1/2 -translate-x-1/2 border-4 border-transparent border-t-zinc-800' />
 								</span>
 							</span>
 						)}
@@ -164,10 +164,10 @@ export default function PricingComponent({
 			    discount, and be billed monthly. */}
 			{annualPricingEnabled && (
 				<div className='mb-12 flex flex-col items-center gap-2'>
-					<div className='relative inline-flex items-center rounded-lg border border-white/10 bg-white/[0.03] p-1'>
+					<div className='relative inline-flex items-center rounded-lg border border-white/10 bg-white/3 p-1'>
 						{/* Sliding highlight */}
 						<div
-							className='absolute bottom-1 top-1 rounded-md bg-white/10 shadow-sm transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]'
+							className='absolute bottom-1 top-1 rounded-md bg-white/10 shadow-xs transition-all duration-300 ease-in-out'
 							style={{
 								left: billingCycle === "monthly" ? "4px" : "50%",
 								width: "calc(50% - 4px)",
@@ -223,15 +223,15 @@ export default function PricingComponent({
 							className={cn(
 								"group relative flex flex-col rounded-2xl border p-6 transition-all duration-300",
 								plan.isPopular
-									? "border-emerald-500/50 bg-emerald-500/[0.06] pt-8 shadow-[0_12px_40px_-16px_rgba(16,185,129,0.4)] md:scale-[1.03]"
-									: "border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]"
+									? "border-emerald-500/50 bg-emerald-500/6 pt-8 shadow-[0_12px_40px_-16px_rgba(16,185,129,0.4)] md:scale-[1.03]"
+									: "border-white/10 bg-white/2 hover:border-white/20 hover:bg-white/4"
 							)}
 						>
 							{/* Subtle gradient highlight on the popular card — same
                   vocabulary as the dashboard's accent layers */}
 							{plan.isPopular && (
 								<div
-									className='pointer-events-none absolute inset-0 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500/[0.06] via-transparent to-transparent'
+									className='pointer-events-none absolute inset-0 overflow-hidden rounded-2xl bg-linear-to-br from-emerald-500/6 via-transparent to-transparent'
 									aria-hidden
 								/>
 							)}
@@ -245,7 +245,7 @@ export default function PricingComponent({
 
 							{/* Current plan badge */}
 							{plan.isCurrent && (
-								<span className='absolute -top-3 right-6 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-300'>
+								<span className='absolute -top-3 right-6 rounded-full border border-white/20 bg-white/6 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-300'>
 									Plano atual
 								</span>
 							)}
@@ -287,10 +287,10 @@ export default function PricingComponent({
 								className={cn(
 									"relative mt-6 w-full rounded-xl px-4 py-2.5 text-sm font-medium transition-all",
 									plan.isCurrent
-										? "cursor-default border border-white/10 bg-white/[0.04] text-zinc-500"
+										? "cursor-default border border-white/10 bg-white/4 text-zinc-500"
 										: plan.isPopular
 											? "bg-emerald-500 text-white shadow-[0_8px_24px_-12px_rgba(16,185,129,0.7)] hover:bg-emerald-400"
-											: "border border-white/15 bg-white/[0.04] text-white hover:border-white/25 hover:bg-white/[0.08]"
+											: "border border-white/15 bg-white/4 text-white hover:border-white/25 hover:bg-white/8"
 								)}
 							>
 								{plan.isCurrent ? "Plano atual" : plan.buttonLabel}

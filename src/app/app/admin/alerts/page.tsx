@@ -72,11 +72,11 @@ function SkeletonCard() {
     <div className="relative overflow-hidden rounded-lg border border-edge bg-surface-card p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1 space-y-3">
-          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-7 w-24 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-3 w-32 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-3 w-20 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-7 w-24 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-3 w-32 animate-pulse rounded-sm bg-white/6" />
         </div>
-        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/[0.06]" />
+        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
       </div>
     </div>
   );
@@ -86,10 +86,10 @@ function SkeletonRuleRow() {
   return (
     <div className="flex items-center justify-between px-5 py-4">
       <div className="flex-1 space-y-2">
-        <div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" />
-        <div className="h-3 w-48 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-32 animate-pulse rounded-sm bg-white/6" />
+        <div className="h-3 w-48 animate-pulse rounded-sm bg-white/6" />
       </div>
-      <div className="h-6 w-12 animate-pulse rounded-full bg-white/[0.06]" />
+      <div className="h-6 w-12 animate-pulse rounded-full bg-white/6" />
     </div>
   );
 }
@@ -97,11 +97,11 @@ function SkeletonRuleRow() {
 function SkeletonEventRow() {
   return (
     <tr>
-      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-24 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-12 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-24 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-12 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-32 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" /></td>
     </tr>
   );
 }
@@ -424,7 +424,7 @@ export default function AlertsPage() {
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
                   placeholder="High error rate"
-                  className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                 />
               </div>
               <div>
@@ -462,7 +462,7 @@ export default function AlertsPage() {
                   type="number"
                   value={formThreshold}
                   onChange={(e) => setFormThreshold(e.target.value)}
-                  className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                 />
               </div>
               <div>
@@ -473,7 +473,7 @@ export default function AlertsPage() {
                   type="number"
                   value={formWindow}
                   onChange={(e) => setFormWindow(e.target.value)}
-                  className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                 />
               </div>
               <div>
@@ -498,7 +498,7 @@ export default function AlertsPage() {
                   value={formDescription}
                   onChange={(e) => setFormDescription(e.target.value)}
                   placeholder="Alert when error rate exceeds threshold"
-                  className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-lg border border-edge bg-surface-card px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                 />
               </div>
             </div>
@@ -515,7 +515,7 @@ export default function AlertsPage() {
                   type="checkbox"
                   checked={formEnabled}
                   onChange={(e) => setFormEnabled(e.target.checked)}
-                  className="rounded border-edge"
+                  className="rounded-sm border-edge"
                 />
                 {t("enabled")}
               </label>
@@ -649,7 +649,7 @@ export default function AlertsPage() {
                   <tr
                     key={evt.id}
                     className={`hover:bg-surface-card-hover ${
-                      !evt.acknowledged ? "bg-amber-500/[0.03]" : ""
+                      !evt.acknowledged ? "bg-amber-500/3" : ""
                     }`}
                   >
                     <td className="whitespace-nowrap px-5 py-3 text-xs text-content-faint">
@@ -664,7 +664,7 @@ export default function AlertsPage() {
                       </p>
                     </td>
                     <td className="px-5 py-3">
-                      <span className="rounded bg-amber-500/10 px-2 py-0.5 text-xs font-medium tabular-nums text-amber-400">
+                      <span className="rounded-sm bg-amber-500/10 px-2 py-0.5 text-xs font-medium tabular-nums text-amber-400">
                         {evt.value}
                       </span>
                     </td>
@@ -673,7 +673,7 @@ export default function AlertsPage() {
                     </td>
                     <td className="px-5 py-3">
                       {evt.acknowledged ? (
-                        <span className="inline-block rounded px-2 py-0.5 text-xs font-medium bg-emerald-500/10 text-emerald-400">
+                        <span className="inline-block rounded-sm px-2 py-0.5 text-xs font-medium bg-emerald-500/10 text-emerald-400">
                           {t("acknowledged")}
                         </span>
                       ) : (

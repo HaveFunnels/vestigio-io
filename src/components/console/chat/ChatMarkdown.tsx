@@ -299,7 +299,7 @@ function renderInline(text: string, t: ReturnType<typeof useTranslations<"consol
         parts.push(<em key={key++} className="text-content-secondary">{first.match[1]}</em>);
         break;
       case "code":
-        parts.push(<code key={key++} className="rounded bg-surface-inset px-1 py-0.5 font-mono text-xs text-emerald-400">{first.match[1]}</code>);
+        parts.push(<code key={key++} className="rounded-sm bg-surface-inset px-1 py-0.5 font-mono text-xs text-emerald-400">{first.match[1]}</code>);
         break;
       case "strike":
         parts.push(<s key={key++} className="text-content-muted">{first.match[1]}</s>);

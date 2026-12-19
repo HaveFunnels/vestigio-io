@@ -62,7 +62,7 @@ function ExposureKpiCardComponent({ data }: WidgetProps) {
 		<div className='relative flex h-full flex-col p-5'>
 			{/* Subtle amber gradient — exposure is the warm "watch out" card */}
 			<div
-				className='pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-amber-500/[0.04] via-transparent to-transparent'
+				className='pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br from-amber-500/4 via-transparent to-transparent'
 				aria-hidden
 			/>
 
@@ -103,7 +103,7 @@ function ExposureKpiCardComponent({ data }: WidgetProps) {
 				{topPacks.map((p) => (
 					<div key={p.pack} className='flex items-center gap-2 text-[11px]'>
 						<div
-							className={`h-2 w-2 shrink-0 rounded-sm ${p.colorClass}`}
+							className={`h-2 w-2 shrink-0 rounded-xs ${p.colorClass}`}
 							aria-hidden
 						/>
 						<span className='min-w-0 flex-1 truncate text-content-secondary'>

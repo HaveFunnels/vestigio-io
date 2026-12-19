@@ -70,7 +70,7 @@ export function ModelSelector({ selected, onSelect, plan }: ModelSelectorProps) 
       {open && pos && typeof document !== "undefined" && createPortal(
         <div
           ref={dropdownRef}
-          className="fixed z-[60] w-48 rounded-lg border border-edge bg-surface-card py-1 shadow-xl"
+          className="fixed z-60 w-48 rounded-lg border border-edge bg-surface-card py-1 shadow-xl"
           style={{ top: pos.top, left: pos.left, transform: "translateY(-100%)" }}
         >
           {(Object.values(MODELS) as Array<(typeof MODELS)[ModelId]>).map((m) => {
@@ -101,12 +101,12 @@ export function ModelSelector({ selected, onSelect, plan }: ModelSelectorProps) 
                       {m.label}
                     </span>
                     {m.queryCost > 1 && (
-                      <span className="rounded border border-amber-700/30 bg-amber-500/10 px-1 py-0 text-[9px] font-medium text-amber-400">
+                      <span className="rounded-sm border border-amber-700/30 bg-amber-500/10 px-1 py-0 text-[9px] font-medium text-amber-400">
                         {m.queryCost}x
                       </span>
                     )}
                     {isDisabled && (
-                      <span className="rounded border border-edge px-1 py-0 text-[9px] text-content-muted">
+                      <span className="rounded-sm border border-edge px-1 py-0 text-[9px] text-content-muted">
                         Pro+
                       </span>
                     )}

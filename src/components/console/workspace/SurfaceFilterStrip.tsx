@@ -54,7 +54,7 @@ export default function SurfaceFilterStrip({ workspaces, value, onChange }: Prop
 
 	return (
 		<section className="mb-5 flex flex-wrap items-center gap-2">
-			<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+			<div className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 				{isPt ? "Foco em" : "Focus on"}
 			</div>
 			{surfaces.map(([s, n]) => {

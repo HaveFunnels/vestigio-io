@@ -98,7 +98,7 @@ export default function VSL() {
 			<div className="mx-auto max-w-[960px]">
 				<div
 					ref={containerRef}
-					className="relative cursor-pointer overflow-hidden rounded-2xl border border-white/[0.06] bg-zinc-900"
+					className="relative cursor-pointer overflow-hidden rounded-2xl border border-white/6 bg-zinc-900"
 					style={{ aspectRatio: "16 / 9" }}
 					onClick={handleClick}
 				>
@@ -131,7 +131,7 @@ export default function VSL() {
 					)}
 
 					{state === "paused" && (
-						<div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm">
+						<div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-xs">
 							<div className="flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-5 py-2.5 backdrop-blur-md">
 								<VolumeIcon className="h-5 w-5 text-white" />
 								<span className="text-sm font-medium text-white">Ouvir</span>

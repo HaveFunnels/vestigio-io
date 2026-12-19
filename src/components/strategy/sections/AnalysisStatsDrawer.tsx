@@ -147,12 +147,12 @@ function LoadingSkeleton() {
 		<div className="space-y-6">
 			{[1, 2, 3, 4].map((i) => (
 				<div key={i} className="rounded-2xl border border-edge bg-surface-card p-5">
-					<div className="mb-3 h-3 w-32 animate-pulse rounded bg-surface-inset" />
+					<div className="mb-3 h-3 w-32 animate-pulse rounded-sm bg-surface-inset" />
 					<div className="grid grid-cols-2 gap-3">
 						{[1, 2, 3, 4].map((j) => (
 							<div key={j} className="rounded-xl border border-edge/40 bg-surface-inset/30 p-3">
-								<div className="h-6 w-16 animate-pulse rounded bg-surface-inset" />
-								<div className="mt-2 h-2.5 w-24 animate-pulse rounded bg-surface-inset" />
+								<div className="h-6 w-16 animate-pulse rounded-sm bg-surface-inset" />
+								<div className="mt-2 h-2.5 w-24 animate-pulse rounded-sm bg-surface-inset" />
 							</div>
 						))}
 					</div>

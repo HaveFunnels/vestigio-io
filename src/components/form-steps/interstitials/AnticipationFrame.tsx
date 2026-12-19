@@ -110,7 +110,7 @@ export default function AnticipationFrame({
 			{!ready && (
 				/* Shimmer-skeleton placeholder — replaces 3-dot pulse loop.
 				   Skeleton-over-spinner per standing rule. */
-				<div className="mx-auto h-[46px] w-[180px] animate-pulse rounded-2xl bg-white/[0.04]" aria-hidden />
+				<div className="mx-auto h-[46px] w-[180px] animate-pulse rounded-2xl bg-white/4" aria-hidden />
 			)}
 		</motion.div>
 	);

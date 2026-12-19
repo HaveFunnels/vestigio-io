@@ -40,7 +40,7 @@ export default function GlobalSearchModal(props: Props) {
 	if (!searchModalOpen) return null;
 
 	return (
-		<div className='fixed left-0 top-0 z-[99999] flex h-full min-h-screen w-full justify-center bg-[rgba(94,93,93,0.25)] px-4 py-[12vh] backdrop-blur-sm'>
+		<div className='fixed left-0 top-0 z-99999 flex h-full min-h-screen w-full justify-center bg-[rgba(94,93,93,0.25)] px-4 py-[12vh] backdrop-blur-xs'>
 			<div className='modal-content relative w-full max-w-[600px] overflow-y-auto rounded-xl bg-white shadow-lg dark:bg-black'>
 				<div>
 					<InstantSearch

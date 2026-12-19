@@ -34,7 +34,7 @@ export default function SeverityBadge({ value, className }: { value: string; cla
   const label = t.has(value) ? t(value) : value.replace(/_/g, " ");
 
   return (
-    <span className={`inline-flex items-center rounded border px-2 py-0.5 text-xs font-medium ${style} ${className || ""}`}>
+    <span className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-xs font-medium ${style} ${className || ""}`}>
       {label}
     </span>
   );

@@ -226,7 +226,7 @@ export default function OnboardPage() {
 	// ── Activation loading screen ──
 	if (f.activating) {
 		return (
-			<div className="flex min-h-[100dvh] items-center justify-center bg-[#090911] px-4">
+			<div className="flex min-h-dvh items-center justify-center bg-[#090911] px-4">
 				<div className="space-y-4 text-center">
 					<div className="mx-auto inline-flex items-center gap-1.5 text-emerald-500">
 						<span className="h-2 w-2 animate-bounce rounded-full bg-current" style={{ animationDelay: "0ms", animationDuration: "1s" }} />
@@ -253,7 +253,7 @@ export default function OnboardPage() {
 	if (!f.prefillLoaded) {
 		return (
 			<div className="mx-auto min-h-[60vh] max-w-md space-y-4 px-6 py-16">
-				<div className="h-6 w-32 animate-pulse rounded bg-zinc-800" />
+				<div className="h-6 w-32 animate-pulse rounded-sm bg-zinc-800" />
 				<div className="h-12 w-full animate-pulse rounded-lg bg-zinc-800" />
 				<div className="h-12 w-full animate-pulse rounded-lg bg-zinc-800" />
 				<div className="h-12 w-full animate-pulse rounded-lg bg-zinc-800" />

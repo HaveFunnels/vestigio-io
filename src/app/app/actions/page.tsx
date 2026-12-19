@@ -267,14 +267,14 @@ export default function ActionsPage() {
 									<div className="h-full w-1 shrink-0 animate-pulse rounded-full bg-surface-inset" />
 									<div className="flex-1 space-y-2">
 										<div className="flex items-center gap-2">
-											<div className="h-5 w-16 animate-pulse rounded bg-surface-inset" />
-											<div className="h-5 w-24 animate-pulse rounded bg-surface-inset" />
+											<div className="h-5 w-16 animate-pulse rounded-sm bg-surface-inset" />
+											<div className="h-5 w-24 animate-pulse rounded-sm bg-surface-inset" />
 										</div>
-										<div className="h-5 w-[78%] animate-pulse rounded bg-surface-inset" />
-										<div className="h-3.5 w-[55%] animate-pulse rounded bg-surface-inset" />
+										<div className="h-5 w-[78%] animate-pulse rounded-sm bg-surface-inset" />
+										<div className="h-3.5 w-[55%] animate-pulse rounded-sm bg-surface-inset" />
 										<div className="mt-2 flex items-center gap-2">
-											<div className="h-4 w-24 animate-pulse rounded bg-surface-inset" />
-											<div className="h-4 w-16 animate-pulse rounded bg-surface-inset" />
+											<div className="h-4 w-24 animate-pulse rounded-sm bg-surface-inset" />
+											<div className="h-4 w-16 animate-pulse rounded-sm bg-surface-inset" />
 										</div>
 									</div>
 									<div className="h-14 w-24 shrink-0 animate-pulse rounded-lg bg-surface-inset" />
@@ -974,7 +974,7 @@ function ActionsContent({
 				return (
 					<Link
 						href={`/app/library/strategy/${currentMonth}`}
-						className='group mb-4 flex w-full items-center justify-between gap-4 rounded-xl border border-edge bg-gradient-to-r from-surface-card via-surface-card to-accent-subtle-bg px-5 py-4 text-left transition-all hover:border-edge-focus hover:from-surface-card-hover'
+						className='group mb-4 flex w-full items-center justify-between gap-4 rounded-xl border border-edge bg-linear-to-r from-surface-card via-surface-card to-accent-subtle-bg px-5 py-4 text-left transition-all hover:border-edge-focus hover:from-surface-card-hover'
 					>
 						<div className='flex items-center gap-4'>
 							<div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-edge bg-surface-inset font-serif text-[16px] font-semibold text-content'>
@@ -1025,7 +1025,7 @@ function ActionsContent({
 			</div>
 
 			{/* Tab Bar */}
-			<div className='mb-4 flex items-center gap-1 overflow-x-auto rounded-lg border border-edge bg-surface-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'>
+			<div className='mb-4 flex items-center gap-1 overflow-x-auto rounded-lg border border-edge bg-surface-card p-1 scrollbar-none [&::-webkit-scrollbar]:hidden'>
 				{tabs.map((tab) => (
 					<button
 						key={tab.key}
@@ -1387,7 +1387,7 @@ function ActionDrawerContent({
 					<ChangeBadge value={action.change_class} />
 					{action.effort_hint && (
 						<span
-							className={`inline-flex items-center rounded border border-edge px-2 py-0.5 text-xs font-medium ${effortConfig[action.effort_hint]?.style || "text-content-muted"}`}
+							className={`inline-flex items-center rounded-sm border border-edge px-2 py-0.5 text-xs font-medium ${effortConfig[action.effort_hint]?.style || "text-content-muted"}`}
 						>
 							{effortConfig[action.effort_hint] ? t(`effort.${effortConfig[action.effort_hint].labelKey}`) : action.effort_hint}{" "}
 							{t("drawer.effort")}
@@ -2101,7 +2101,7 @@ function UserActionDrawerContent({
 							value={
 								<select
 									disabled={mutating}
-									className='rounded-md border border-edge bg-surface-card px-2 py-1 text-xs text-content-secondary focus:border-edge-focus focus:outline-none disabled:opacity-50'
+									className='rounded-md border border-edge bg-surface-card px-2 py-1 text-xs text-content-secondary focus:border-edge-focus focus:outline-hidden disabled:opacity-50'
 									value={action.assigned_to?.id ?? ""}
 									onChange={(e) =>
 										onReassign(e.target.value === "" ? null : e.target.value)

@@ -192,7 +192,7 @@ export default function Signup() {
 	};
 
 	return (
-		<div className="relative flex h-[100dvh] w-full bg-[#090911]">
+		<div className="relative flex h-dvh w-full bg-[#090911]">
 			{/* Canvas dot-grid background */}
 			<div
 				className="pointer-events-none absolute inset-0 -z-1"
@@ -225,7 +225,7 @@ export default function Signup() {
 					    signup and can't tell whether the context was preserved.
 					    The actual stashing happens in the useEffect above. */}
 					{stashedDomain && (
-						<div className="auth-fade-in auth-delay-200 mb-6 flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.05] px-3 py-2 text-xs text-emerald-300">
+						<div className="auth-fade-in auth-delay-200 mb-6 flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-2 text-xs text-emerald-300">
 							<svg
 								className="h-3.5 w-3.5 shrink-0 text-emerald-400"
 								fill="none"
@@ -244,7 +244,7 @@ export default function Signup() {
 					    o email do mini-audit foi recuperado e pre-preenchido
 					    no campo abaixo. Tira friction de re-tipar o email. */}
 					{leadEmailPrefilled && data.email && (
-						<div className="auth-fade-in auth-delay-200 mb-6 flex items-center gap-2 rounded-lg border border-sky-500/20 bg-sky-500/[0.05] px-3 py-2 text-xs text-sky-300">
+						<div className="auth-fade-in auth-delay-200 mb-6 flex items-center gap-2 rounded-lg border border-sky-500/20 bg-sky-500/5 px-3 py-2 text-xs text-sky-300">
 							<svg
 								className="h-3.5 w-3.5 shrink-0 text-sky-400"
 								fill="none"
@@ -263,7 +263,7 @@ export default function Signup() {
 					{/* Google (primary) */}
 					<button
 						onClick={handleGoogle}
-						className="auth-fade-in auth-delay-300 mb-3 flex w-full items-center justify-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/[0.06]"
+						className="auth-fade-in auth-delay-300 mb-3 flex w-full items-center justify-center gap-3 rounded-xl border border-white/8 bg-white/3 py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/6"
 					>
 						<GoogleIcon />
 						{t("socialSignUp")} Google
@@ -272,7 +272,7 @@ export default function Signup() {
 					{/* GitHub (secondary) */}
 					<button
 						onClick={handleGithub}
-						className="auth-fade-in auth-delay-300 mb-6 flex w-full items-center justify-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/[0.06]"
+						className="auth-fade-in auth-delay-300 mb-6 flex w-full items-center justify-center gap-3 rounded-xl border border-white/8 bg-white/3 py-3.5 text-sm font-medium text-white transition-colors hover:bg-white/6"
 					>
 						<GithubIcon />
 						{t("socialSignUp")} GitHub
@@ -280,9 +280,9 @@ export default function Signup() {
 
 					{/* Divider */}
 					<div className="auth-fade-in auth-delay-400 mb-6 flex items-center gap-3">
-						<span className="block h-px flex-1 bg-white/[0.06]" />
+						<span className="block h-px flex-1 bg-white/6" />
 						<span className="text-xs text-zinc-600">{t("or")}</span>
-						<span className="block h-px flex-1 bg-white/[0.06]" />
+						<span className="block h-px flex-1 bg-white/6" />
 					</div>
 
 					{/* Email form */}
@@ -301,7 +301,7 @@ export default function Signup() {
 								placeholder={t("form.name.placeholder")}
 								value={data.name}
 								onChange={handleChange}
-								className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors focus:border-emerald-500/50 focus:bg-white/[0.05]"
+								className="w-full rounded-xl border border-white/8 bg-white/3 px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-hidden transition-colors focus:border-emerald-500/50 focus:bg-white/5"
 							/>
 						</div>
 
@@ -315,7 +315,7 @@ export default function Signup() {
 								placeholder={t("form.email.placeholder")}
 								value={data.email}
 								onChange={handleChange}
-								className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors focus:border-emerald-500/50 focus:bg-white/[0.05]"
+								className="w-full rounded-xl border border-white/8 bg-white/3 px-4 py-3 text-sm text-white placeholder:text-zinc-600 outline-hidden transition-colors focus:border-emerald-500/50 focus:bg-white/5"
 							/>
 						</div>
 
@@ -330,7 +330,7 @@ export default function Signup() {
 									placeholder={t("form.password.placeholder")}
 									value={data.password}
 									onChange={handleChange}
-									className="w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-4 py-3 pr-11 text-sm text-white placeholder:text-zinc-600 outline-none transition-colors focus:border-emerald-500/50 focus:bg-white/[0.05]"
+									className="w-full rounded-xl border border-white/8 bg-white/3 px-4 py-3 pr-11 text-sm text-white placeholder:text-zinc-600 outline-hidden transition-colors focus:border-emerald-500/50 focus:bg-white/5"
 								/>
 								<button
 									type="button"
@@ -386,11 +386,11 @@ export default function Signup() {
 
 			{/* Right column: hero + testimonials (desktop only) */}
 			<section className="hidden flex-1 p-4 md:block">
-				<div className="auth-slide-right auth-delay-300 relative h-full overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950/40 via-[#0c1015] to-[#090911] border border-white/[0.04]">
+				<div className="auth-slide-right auth-delay-300 relative h-full overflow-hidden rounded-3xl bg-linear-to-br from-emerald-950/40 via-[#0c1015] to-[#090911] border border-white/4">
 					{/* Ambient glow */}
 					<div className="pointer-events-none absolute inset-0">
-						<div className="absolute -right-20 -top-20 h-[300px] w-[300px] rounded-full bg-emerald-500/[0.08] blur-[100px]" />
-						<div className="absolute -bottom-20 -left-20 h-[250px] w-[250px] rounded-full bg-emerald-500/[0.05] blur-[80px]" />
+						<div className="absolute -right-20 -top-20 h-[300px] w-[300px] rounded-full bg-emerald-500/8 blur-[100px]" />
+						<div className="absolute -bottom-20 -left-20 h-[250px] w-[250px] rounded-full bg-emerald-500/5 blur-[80px]" />
 					</div>
 
 					{/* Center content */}
@@ -417,7 +417,7 @@ export default function Signup() {
 							].map((t, i) => (
 								<div
 									key={i}
-									className={`auth-fade-in auth-delay-${500 + i * 100} rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 backdrop-blur-sm`}
+									className={`auth-fade-in auth-delay-${500 + i * 100} rounded-2xl border border-white/6 bg-white/2 p-4 backdrop-blur-xs`}
 								>
 									<p className="mb-2 text-xs leading-relaxed text-zinc-400">
 										&ldquo;{t.quote}&rdquo;

@@ -23,7 +23,7 @@ const BlogItem = ({ blog }: { blog: Blog }) => {
 				<div className='mb-3 flex flex-wrap items-center gap-6'>
 					<Link
 						href={`/blog/author/${blog?.author?.slug?.current}`}
-						className='flex items-center gap-2 font-satoshi text-sm font-medium -tracking-[0.1px] dark:text-gray-5'
+						className='flex items-center gap-2 font-satoshi text-sm font-medium tracking-[-0.1px] dark:text-gray-5'
 					>
 						<svg
 							className='fill-current'
@@ -50,7 +50,7 @@ const BlogItem = ({ blog }: { blog: Blog }) => {
 
 					<a
 						href={`/blog/${blog?.slug.current}`}
-						className='flex items-center gap-2 font-satoshi text-sm font-medium -tracking-[0.1px] dark:text-gray-5'
+						className='flex items-center gap-2 font-satoshi text-sm font-medium tracking-[-0.1px] dark:text-gray-5'
 					>
 						<svg
 							className='fill-current'
@@ -80,7 +80,7 @@ const BlogItem = ({ blog }: { blog: Blog }) => {
 					</a>
 				</div>
 
-				<h3 className='mb-4 font-satoshi text-custom-2xl font-bold -tracking-[0.3px] text-black hover:text-primary dark:text-white'>
+				<h3 className='mb-4 font-satoshi text-custom-2xl font-bold tracking-[-0.3px] text-black hover:text-primary dark:text-white'>
 					<Link href={`/blog/${blog?.slug.current}`}>
 						{blog?.title.substring(0, 40)}...
 					</Link>

@@ -297,7 +297,7 @@ export default function AdminOrganizationsPage() {
           ? "bg-red-500/10 text-red-400"
           : "bg-amber-500/10 text-amber-400";
     return (
-      <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
+      <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
         {status}
       </span>
     );
@@ -311,7 +311,7 @@ export default function AdminOrganizationsPage() {
           ? "bg-accent-subtle-bg/10 text-accent-text"
           : "bg-surface-inset text-content-muted";
     return (
-      <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
+      <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
         {plan}
       </span>
     );
@@ -320,7 +320,7 @@ export default function AdminOrganizationsPage() {
   function orgTypeBadge(org: OrgRow) {
     if (org.orgType === "demo") {
       return (
-        <span className="inline-block rounded border px-2 py-0.5 text-xs font-medium bg-zinc-500/10 text-content-muted border-zinc-500/20">
+        <span className="inline-block rounded-sm border px-2 py-0.5 text-xs font-medium bg-zinc-500/10 text-content-muted border-zinc-500/20">
           {t("badge_demo")}
         </span>
       );
@@ -333,7 +333,7 @@ export default function AdminOrganizationsPage() {
         label = t("badge_trial_days_left", { days });
       }
       return (
-        <span className="inline-block rounded border px-2 py-0.5 text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">
+        <span className="inline-block rounded-sm border px-2 py-0.5 text-xs font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20">
           {label}
         </span>
       );
@@ -349,7 +349,7 @@ export default function AdminOrganizationsPage() {
           ? "bg-amber-500/10 text-amber-400"
           : "bg-surface-inset text-content-muted";
     return (
-      <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${styles}`}>
+      <span className={`inline-block rounded-sm px-1.5 py-0.5 text-[10px] font-medium ${styles}`}>
         {role}
       </span>
     );
@@ -388,7 +388,7 @@ export default function AdminOrganizationsPage() {
             placeholder={t("search_placeholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="rounded-lg border border-edge bg-surface-card px-4 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+            className="rounded-lg border border-edge bg-surface-card px-4 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
           />
           <Link
             href="/app/admin/organizations/new"
@@ -442,7 +442,7 @@ export default function AdminOrganizationsPage() {
             onClick={() => setTypeFilter(tab.value)}
             className={`rounded-md px-4 py-1.5 text-sm font-medium transition-colors ${
               typeFilter === tab.value
-                ? "bg-surface-inset text-content shadow-sm"
+                ? "bg-surface-inset text-content shadow-xs"
                 : "text-content-muted hover:text-content-secondary"
             }`}
           >
@@ -646,7 +646,7 @@ export default function AdminOrganizationsPage() {
                                     </div>
                                     <div className="flex shrink-0 items-center gap-2">
                                       {env.isProduction && (
-                                        <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
+                                        <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
                                           {t("production_label")}
                                         </span>
                                       )}

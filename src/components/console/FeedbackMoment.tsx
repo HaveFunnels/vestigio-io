@@ -109,7 +109,7 @@ export default function FeedbackMoment({
 									<button
 										type="button"
 										onClick={handleDismiss}
-										className="flex h-5 w-5 items-center justify-center rounded text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-muted"
+										className="flex h-5 w-5 items-center justify-center rounded-sm text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-muted"
 									>
 										<svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
 											<path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -166,7 +166,7 @@ export default function FeedbackMoment({
 										value={note}
 										onChange={(e) => setNote(e.target.value)}
 										placeholder={t("optional_note")}
-										className="mb-2 w-full rounded border border-edge bg-surface-inset px-2 py-1 text-[11px] text-content placeholder:text-content-faint/50 focus:border-emerald-500/50 focus:outline-none"
+										className="mb-2 w-full rounded-sm border border-edge bg-surface-inset px-2 py-1 text-[11px] text-content placeholder:text-content-faint/50 focus:border-emerald-500/50 focus:outline-hidden"
 										maxLength={200}
 									/>
 								)}
@@ -176,7 +176,7 @@ export default function FeedbackMoment({
 										<button
 											type="button"
 											onClick={handleSubmit}
-											className="rounded bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-400 transition-colors hover:bg-emerald-500/20"
+											className="rounded-sm bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-400 transition-colors hover:bg-emerald-500/20"
 										>
 											{t("submit")}
 										</button>
@@ -192,7 +192,7 @@ export default function FeedbackMoment({
 						animate={{ opacity: 1, y: 0 }}
 						exit={{ opacity: 0, y: -40 }}
 						transition={{ type: "spring", stiffness: 400, damping: 30 }}
-						className="fixed inset-x-3 top-3 z-[60] rounded-2xl border border-edge bg-surface-card p-4 shadow-2xl shadow-black/30 sm:hidden"
+						className="fixed inset-x-3 top-3 z-60 rounded-2xl border border-edge bg-surface-card p-4 shadow-2xl shadow-black/30 sm:hidden"
 					>
 						{submitted ? (
 							<p className="text-center text-sm font-medium text-emerald-400">
@@ -250,7 +250,7 @@ export default function FeedbackMoment({
 										value={note}
 										onChange={(e) => setNote(e.target.value)}
 										placeholder={t("optional_note")}
-										className="mb-3 w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-xs text-content placeholder:text-content-faint/50 focus:border-emerald-500/50 focus:outline-none"
+										className="mb-3 w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-xs text-content placeholder:text-content-faint/50 focus:border-emerald-500/50 focus:outline-hidden"
 										maxLength={200}
 									/>
 								)}

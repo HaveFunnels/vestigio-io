@@ -125,7 +125,7 @@ export default function AdminEnvironmentsPage() {
                   <td className="hidden px-4 py-3 text-content-tertiary sm:table-cell">{env.orgName}</td>
                   <td className="hidden px-4 py-3 lg:table-cell">{env.isProduction ? t("yes") : t("no")}</td>
                   <td className="px-4 py-3">
-                    <span className={`rounded px-2 py-0.5 text-xs font-medium ${env.lastAuditStatus === "complete" ? "bg-emerald-500/10 text-emerald-400" : env.lastAuditStatus === "running" ? "bg-blue-500/10 text-blue-400" : env.lastAuditStatus === "failed" ? "bg-red-500/10 text-red-400" : "bg-amber-500/10 text-amber-400"}`}>
+                    <span className={`rounded-sm px-2 py-0.5 text-xs font-medium ${env.lastAuditStatus === "complete" ? "bg-emerald-500/10 text-emerald-400" : env.lastAuditStatus === "running" ? "bg-blue-500/10 text-blue-400" : env.lastAuditStatus === "failed" ? "bg-red-500/10 text-red-400" : "bg-amber-500/10 text-amber-400"}`}>
                       {env.lastAuditStatus}
                     </span>
                   </td>

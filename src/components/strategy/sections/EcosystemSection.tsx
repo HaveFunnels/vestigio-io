@@ -133,9 +133,9 @@ export default function EcosystemSection({ envId, month, mode = "full" }: Props)
 		if (mode === "banner-only") return null;
 		return (
 			<section className="mb-10">
-				<div className="mb-4 h-5 w-56 animate-pulse rounded bg-surface-card" />
+				<div className="mb-4 h-5 w-56 animate-pulse rounded-sm bg-surface-card" />
 				<div className="rounded-2xl border border-edge bg-surface-card p-5 sm:p-6">
-					<div className="h-3 w-40 animate-pulse rounded bg-surface-inset" />
+					<div className="h-3 w-40 animate-pulse rounded-sm bg-surface-inset" />
 				</div>
 			</section>
 		);
@@ -203,7 +203,7 @@ function CriticalSurfacesBanner({ surfaces }: { surfaces: CriticalSurface[] }) {
 					<Link
 						key={s.id}
 						href={`/app/findings?surface=${encodeURIComponent(s.path)}`}
-						className="group block rounded-xl border border-rose-500/30 bg-rose-950/30 px-3 py-2 transition-colors hover:border-rose-400/60 hover:bg-rose-950/50 focus-visible:border-rose-400 focus-visible:outline-none"
+						className="group block rounded-xl border border-rose-500/30 bg-rose-950/30 px-3 py-2 transition-colors hover:border-rose-400/60 hover:bg-rose-950/50 focus-visible:border-rose-400 focus-visible:outline-hidden"
 					>
 						<div className="flex items-center justify-between gap-3">
 							<div className="min-w-0 flex-1">

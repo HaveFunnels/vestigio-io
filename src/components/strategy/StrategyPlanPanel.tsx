@@ -121,7 +121,7 @@ function StickyHeader({
 	onViewModeChange: (mode: PlanViewMode) => void;
 	/** UX-1 brag drawer trigger. State mora em StrategyPlanPanel pra que
 	 *  o drawer seja renderizado FORA do stacking context do StickyHeader
-	 *  (que tem backdrop-blur — vira containing block pra position:fixed,
+	 *  (que tem backdrop-blur-sm — vira containing block pra position:fixed,
 	 *  empurra o drawer pra trás do plano). */
 	onOpenBrag: () => void;
 }) {
@@ -238,7 +238,7 @@ function StickyHeader({
 				<div
 					role="status"
 					aria-live="polite"
-					className="border-b border-emerald-500/20 bg-emerald-500/[0.06]"
+					className="border-b border-emerald-500/20 bg-emerald-500/6"
 				>
 					<div className="mx-auto flex max-w-[1100px] items-center gap-2.5 px-4 py-2 sm:px-6">
 						<span className="relative inline-flex h-1.5 w-1.5">
@@ -306,7 +306,7 @@ function StickyHeader({
 									title={tooltip}
 									className={`relative inline-flex min-h-[32px] items-center gap-1.5 rounded-[5px] px-3 py-1 text-[12px] font-medium transition-all ${
 										isActive
-											? "bg-content text-surface shadow-sm dark:bg-white dark:text-surface"
+											? "bg-content text-surface shadow-xs dark:bg-white dark:text-surface"
 											: "text-content-muted hover:text-content"
 									}`}
 								>
@@ -388,7 +388,7 @@ function StickyHeader({
 								aria-label="Escolha o formato"
 								className="absolute right-0 top-full z-40 mt-1.5 w-56 overflow-hidden rounded-lg border border-edge bg-surface-card shadow-lg"
 							>
-								<div className="border-b border-edge px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-content-faint">
+								<div className="border-b border-edge px-3 py-2 text-[10px] font-semibold uppercase tracking-widest text-content-faint">
 									Copiar como
 								</div>
 								{COPY_FORMATS.map((fmt) => (

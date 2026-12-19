@@ -157,7 +157,7 @@ function InsightBadge({ insights }: { insights: NodeInsights }) {
 	const count = insights.items.length;
 	return (
 		<div
-			className={`absolute -right-2 -top-2 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-edge px-1 text-[10px] font-bold tabular-nums text-white shadow-sm ${colors.dot} ring-2 ${colors.ring}`}
+			className={`absolute -right-2 -top-2 z-10 flex h-5 min-w-[20px] items-center justify-center rounded-full border border-edge px-1 text-[10px] font-bold tabular-nums text-white shadow-xs ${colors.dot} ring-2 ${colors.ring}`}
 			title={`${count} finding${count !== 1 ? "s" : ""} · $${Math.round(insights.totalImpact).toLocaleString()}/mo`}
 		>
 			<span className='relative'>{count}</span>
@@ -204,7 +204,7 @@ export default function JourneyCommercialNode({ data }: { data: any }) {
 			<Handle
 				type='target'
 				position={Position.Left}
-				className='!bg-content-muted'
+				className='bg-content-muted!'
 			/>
 			{/* AI Insights badge */}
 			{insights && insights.items.length > 0 && (
@@ -234,7 +234,7 @@ export default function JourneyCommercialNode({ data }: { data: any }) {
 			<Handle
 				type='source'
 				position={Position.Right}
-				className='!bg-content-muted'
+				className='bg-content-muted!'
 			/>
 		</motion.div>
 	);

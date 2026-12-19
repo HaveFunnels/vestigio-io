@@ -12,29 +12,29 @@ import dynamic from "next/dynamic";
 function ProductTourSkeleton() {
 	return (
 		<div className="min-h-[600px] w-full px-4 sm:px-8 xl:px-0" aria-hidden="true">
-			<div className="mx-auto max-w-[960px] overflow-hidden rounded-2xl border border-white/[0.06] bg-zinc-900/40">
+			<div className="mx-auto max-w-[960px] overflow-hidden rounded-2xl border border-white/6 bg-zinc-900/40">
 				{/* Browser chrome bar */}
-				<div className="flex items-center gap-2 border-b border-white/[0.05] px-4 py-3">
-					<div className="h-2.5 w-2.5 rounded-full bg-white/[0.06]" />
-					<div className="h-2.5 w-2.5 rounded-full bg-white/[0.06]" />
-					<div className="h-2.5 w-2.5 rounded-full bg-white/[0.06]" />
-					<div className="ml-4 h-4 w-48 animate-pulse rounded bg-white/[0.04]" />
+				<div className="flex items-center gap-2 border-b border-white/5 px-4 py-3">
+					<div className="h-2.5 w-2.5 rounded-full bg-white/6" />
+					<div className="h-2.5 w-2.5 rounded-full bg-white/6" />
+					<div className="h-2.5 w-2.5 rounded-full bg-white/6" />
+					<div className="ml-4 h-4 w-48 animate-pulse rounded-sm bg-white/4" />
 				</div>
 				{/* Sidebar + main */}
 				<div className="flex gap-4 p-4 sm:p-6">
 					<div className="hidden w-48 shrink-0 flex-col gap-3 sm:flex">
-						<div className="h-3 w-3/4 animate-pulse rounded bg-white/[0.04]" />
-						<div className="h-3 w-1/2 animate-pulse rounded bg-white/[0.04]" />
-						<div className="h-3 w-2/3 animate-pulse rounded bg-white/[0.04]" />
-						<div className="h-3 w-1/3 animate-pulse rounded bg-white/[0.04]" />
+						<div className="h-3 w-3/4 animate-pulse rounded-sm bg-white/4" />
+						<div className="h-3 w-1/2 animate-pulse rounded-sm bg-white/4" />
+						<div className="h-3 w-2/3 animate-pulse rounded-sm bg-white/4" />
+						<div className="h-3 w-1/3 animate-pulse rounded-sm bg-white/4" />
 					</div>
 					<div className="flex-1 space-y-3">
-						<div className="h-5 w-1/2 animate-pulse rounded bg-white/[0.06]" />
-						<div className="h-3 w-full animate-pulse rounded bg-white/[0.04]" />
-						<div className="h-3 w-5/6 animate-pulse rounded bg-white/[0.04]" />
-						<div className="mt-6 h-32 animate-pulse rounded-xl bg-white/[0.03]" />
-						<div className="h-3 w-3/4 animate-pulse rounded bg-white/[0.04]" />
-						<div className="h-3 w-2/3 animate-pulse rounded bg-white/[0.04]" />
+						<div className="h-5 w-1/2 animate-pulse rounded-sm bg-white/6" />
+						<div className="h-3 w-full animate-pulse rounded-sm bg-white/4" />
+						<div className="h-3 w-5/6 animate-pulse rounded-sm bg-white/4" />
+						<div className="mt-6 h-32 animate-pulse rounded-xl bg-white/3" />
+						<div className="h-3 w-3/4 animate-pulse rounded-sm bg-white/4" />
+						<div className="h-3 w-2/3 animate-pulse rounded-sm bg-white/4" />
 					</div>
 				</div>
 			</div>
@@ -201,7 +201,7 @@ export default function DemoSurface() {
 					<div className="relative z-1 px-4 pt-2 pb-4 sm:px-8 sm:pt-3 sm:pb-6 xl:px-0">
 						<div className="mx-auto max-w-[960px]">
 							<div
-								className="relative cursor-pointer overflow-hidden rounded-2xl border border-white/[0.06] bg-zinc-900"
+								className="relative cursor-pointer overflow-hidden rounded-2xl border border-white/6 bg-zinc-900"
 								style={{ aspectRatio: "16 / 9" }}
 								onClick={handleVideoClick}
 							>
@@ -237,7 +237,7 @@ export default function DemoSurface() {
 								)}
 
 								{audio === "paused" && (
-									<div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-sm">
+									<div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-xs">
 										<div className="flex items-center gap-2 rounded-full border border-white/20 bg-black/30 px-5 py-2.5 backdrop-blur-md">
 											<VolumeIcon className="h-5 w-5 text-white" />
 											<span className="text-sm font-medium text-white">{t("listen")}</span>
@@ -245,7 +245,7 @@ export default function DemoSurface() {
 									</div>
 								)}
 
-								<div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/[0.08]">
+								<div className="absolute inset-x-0 bottom-0 h-[2px] bg-white/8">
 									<div
 										className="h-full bg-white/40"
 										style={{ width: `${progress * 100}%`, transition: "width 250ms linear" }}
@@ -256,7 +256,7 @@ export default function DemoSurface() {
 							{showSkip && (
 								<button
 									onClick={transitionToTour}
-									className="mx-auto mt-4 block rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs text-zinc-400 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-zinc-300"
+									className="mx-auto mt-4 block rounded-full border border-white/10 bg-white/4 px-4 py-1.5 text-xs text-zinc-400 transition-colors hover:border-white/20 hover:bg-white/8 hover:text-zinc-300"
 									style={{ animation: "ds-fade-in 0.4s ease-out" }}
 								>
 									{t("skip")}

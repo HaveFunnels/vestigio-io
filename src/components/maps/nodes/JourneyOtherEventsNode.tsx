@@ -36,7 +36,7 @@ export default function JourneyOtherEventsNode({ data }: { data: any }) {
 			<Handle
 				type='target'
 				position={Position.Left}
-				className='!bg-content-faint'
+				className='bg-content-faint!'
 			/>
 			<div className='relative text-[10px] font-semibold uppercase tracking-wider text-content-muted'>
 				{t("journey.other_events")}
@@ -49,7 +49,7 @@ export default function JourneyOtherEventsNode({ data }: { data: any }) {
 			<Handle
 				type='source'
 				position={Position.Right}
-				className='!bg-content-faint'
+				className='bg-content-faint!'
 			/>
 		</motion.div>
 	);

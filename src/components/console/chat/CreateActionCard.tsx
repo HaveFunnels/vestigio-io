@@ -51,7 +51,7 @@ export function CreateActionCard({
   return (
     <div className="my-2 rounded-lg border border-amber-800/20 bg-amber-500/5 px-3.5 py-3">
       <div className="flex items-start gap-2">
-        <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded bg-amber-500/10">
+        <div className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-amber-500/10">
           <svg className="h-3 w-3 text-amber-400" viewBox="0 0 16 16" fill="none">
             <path d="M8 3v10M3 8h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
@@ -63,7 +63,7 @@ export function CreateActionCard({
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="mt-1 w-full rounded border border-edge bg-surface-card px-2 py-1 text-sm text-content-secondary outline-none focus:border-amber-600"
+            className="mt-1 w-full rounded-sm border border-edge bg-surface-card px-2 py-1 text-sm text-content-secondary outline-hidden focus:border-amber-600"
           />
           <p className="mt-1 text-xs text-content-muted">{suggestedDescription}</p>
           {estimatedImpact != null && (

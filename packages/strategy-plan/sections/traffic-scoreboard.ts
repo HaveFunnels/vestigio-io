@@ -474,6 +474,7 @@ export async function scoreVerdicts(
 			id: string;
 			dimension: string;
 			key: string;
+			label: string | null;
 			verdict: string;
 			issuedAt: Date;
 			blindPct: number;
@@ -487,7 +488,7 @@ export async function scoreVerdicts(
 		// page verdicts started being written: every page verdict would
 		// have looked for its history in the campaign rollups, found
 		// nothing, and scored itself "sumiu" forever.
-		`SELECT "id","dimension","key","verdict","issuedAt","blindPct","sessions","rulerVersion"
+		`SELECT "id","dimension","key","label","verdict","issuedAt","blindPct","sessions","rulerVersion"
 		 FROM "TrafficVerdict"
 		 WHERE "envId" = $1 AND "outcome" IS NULL AND "issuedAt" <= $2`,
 		environmentId,
@@ -532,13 +533,26 @@ export async function scoreVerdicts(
 		// key and the label, which is deliberately loose: a false
 		// negative costs a row of adherence, a false positive would
 		// manufacture the very evidence this is meant to supply.
+		// The comment above promised a containment test "on the key and
+		// the label" and the query only ever bound the key. For a
+		// campaign the key is `platformId ?? name`, which on a connected
+		// account is a Meta numeric id, and no operator on earth types a
+		// campaign id into a free text box. Eight of the twelve verdicts
+		// this product has ever issued are campaigns, so the corroboration
+		// could not have fired for two thirds of them even with a full
+		// table. The label is the human-readable name and it is what a
+		// person actually writes, so it is passed now, and an empty label
+		// is replaced with the key rather than matching everything.
+		const labelMatch = v.label && v.label.trim().length >= 3 ? v.label.trim() : v.key;
 		const logged = await prisma.$queryRawUnsafe<{ n: bigint }[]>(
 			`SELECT COUNT(*)::bigint AS n FROM "TrafficChange"
 			 WHERE "envId" = $1 AND "happenedOn" >= $2
-			   AND ("what" ILIKE '%' || $3 || '%' OR COALESCE("scope",'') ILIKE '%' || $3 || '%')`,
+			   AND ("what" ILIKE '%' || $3 || '%' OR COALESCE("scope",'') ILIKE '%' || $3 || '%'
+			     OR "what" ILIKE '%' || $4 || '%' OR COALESCE("scope",'') ILIKE '%' || $4 || '%')`,
 			environmentId,
 			v.issuedAt,
 			v.key,
+			labelMatch,
 		);
 		const loggedChange = Number(logged[0]?.n ?? 0) > 0;
 
@@ -546,25 +560,83 @@ export async function scoreVerdicts(
 		// and after we spoke. This is the money anchor: without it the
 		// scoreboard compares our own number to our own number and can
 		// call a week a win while the business earned less.
+		//
+		// Two bugs lived here and both pushed the same way, which is why
+		// neither was visible: they made the veto fire, and a veto that
+		// always fires looks like caution.
+		//
+		// The first was asymmetric windows. `before` summed a fixed 28
+		// days and `after` summed everything from the verdict forward
+		// with no ceiling. At the first eligible pass, which is 21 days,
+		// that compared 28 days of before against 21 days of after: a
+		// built-in deficit of a quarter on the after side, so `moneyFell`
+		// came out true by arithmetic and demoted every corroborated cut
+		// to "igual". The first win this product ever earned would have
+		// been vetoed by the clock. Both sides now span the same number
+		// of days, taken from how long the verdict has actually been
+		// alive and capped at 28.
+		//
+		// The second was COALESCE across three columns. Attendances and
+		// reais were summed into one series, so ten people who showed up
+		// plus forty thousand reais came to 40010. The columns are now
+		// read apart and only one of them answers, chosen by what the
+		// operator actually filled on BOTH sides, money first because
+		// this is a money veto.
+		const windowDays = Math.min(
+			28,
+			Math.max(7, Math.round((now.getTime() - v.issuedAt.getTime()) / 86400000)),
+		);
 		const declared = await prisma.$queryRawUnsafe<
-			{ before_v: number | null; after_v: number | null }[]
+			{
+				rev_before: number | null;
+				rev_after: number | null;
+				showed_before: number | null;
+				showed_after: number | null;
+				booked_before: number | null;
+				booked_after: number | null;
+			}[]
 		>(
 			`SELECT
-			   (SELECT SUM(COALESCE("showed", "booked", "revenueBrl"))::float
-			      FROM "TrafficGroundTruth"
-			      WHERE "envId" = $1 AND "week" < $2::date AND "week" >= $2::date - 28) AS before_v,
-			   (SELECT SUM(COALESCE("showed", "booked", "revenueBrl"))::float
-			      FROM "TrafficGroundTruth"
-			      WHERE "envId" = $1 AND "week" >= $2::date) AS after_v`,
+			   (SELECT SUM("revenueBrl")::float FROM "TrafficGroundTruth"
+			      WHERE "envId" = $1 AND "week" < $2::date
+			        AND "week" >= $2::date - $3::int) AS rev_before,
+			   (SELECT SUM("revenueBrl")::float FROM "TrafficGroundTruth"
+			      WHERE "envId" = $1 AND "week" >= $2::date
+			        AND "week" < $2::date + $3::int) AS rev_after,
+			   (SELECT SUM("showed")::float FROM "TrafficGroundTruth"
+			      WHERE "envId" = $1 AND "week" < $2::date
+			        AND "week" >= $2::date - $3::int) AS showed_before,
+			   (SELECT SUM("showed")::float FROM "TrafficGroundTruth"
+			      WHERE "envId" = $1 AND "week" >= $2::date
+			        AND "week" < $2::date + $3::int) AS showed_after,
+			   (SELECT SUM("booked")::float FROM "TrafficGroundTruth"
+			      WHERE "envId" = $1 AND "week" < $2::date
+			        AND "week" >= $2::date - $3::int) AS booked_before,
+			   (SELECT SUM("booked")::float FROM "TrafficGroundTruth"
+			      WHERE "envId" = $1 AND "week" >= $2::date
+			        AND "week" < $2::date + $3::int) AS booked_after`,
 			environmentId,
 			v.issuedAt,
+			windowDays,
+		);
+		const d = declared[0];
+		// One unit answers, never a blend. Money first: the veto exists
+		// to stop us calling a week a win while the business earned
+		// less, and the other two columns are proxies for that.
+		const pairs: [number | null | undefined, number | null | undefined][] = [
+			[d?.rev_before, d?.rev_after],
+			[d?.showed_before, d?.showed_after],
+			[d?.booked_before, d?.booked_after],
+		];
+		const anchor = pairs.find(
+			([b, a]) => b !== null && b !== undefined && a !== null && a !== undefined,
 		);
 
 		const { outcome, acted, moneyFell } = judge({
 			verdict: v.verdict,
 			loggedChange,
-			declaredBefore: declared[0]?.before_v ?? null,
-			declaredAfter: declared[0]?.after_v ?? null,
+			declaredBefore: anchor?.[0] ?? null,
+			declaredAfter: anchor?.[1] ?? null,
 			claimedPct: v.blindPct,
 			laterPct,
 			laterSessions,
@@ -631,15 +703,40 @@ export async function scoreVerdicts(
 	const count = (o: Outcome) => rows.filter((r) => r.outcome === o).length;
 	return {
 		rows,
-		// "sumiu" is NOT judged. Traffic vanishing with nothing to
-		// corroborate it is unknown, and 82% of campaigns on the
+		// Two outcomes are NOT judged, for two different reasons, and
+		// keeping them out is what makes the published rate mean
+		// something.
+		//
+		// "sumiu" is unknown. Traffic vanishing with nothing to
+		// corroborate it proves nothing, and 82% of campaigns on the
 		// instrumented account do it unprompted. Unknown is not a miss,
-		// so it cannot sit in the denominator of a hit rate: that is
-		// how a board punishes itself for other people's housekeeping.
-		// It stays reported on its own line, which is where a number
-		// you cannot interpret belongs.
+		// so it cannot sit in the denominator: that is how a board
+		// punishes itself for other people's housekeeping.
+		//
+		// "cumprido" is adherence, not accuracy, and this is the harder
+		// one. It was briefly counted as a hit, to fix a real bug where
+		// a perfectly executed cut scored as nothing and the published
+		// rate FELL as the customer obeyed. But a cut only becomes
+		// "cumprido" in the branch where the traffic is gone, which is
+		// exactly the branch where our own instrument lost sight of it,
+		// so the point was being awarded on the strength of a change log
+		// the operator writes about themselves. That is the one thing a
+		// scoreboard must never contain: a line only the party being
+		// judged can move. Shown to a second buyer, the first sceptical
+		// question is "who filled this in", and "the advertiser being
+		// evaluated" discards the whole number, including the true part.
+		//
+		// So it leaves the accuracy denominator as not-assessable and is
+		// reported on its own line as corroborated adherence, labelled
+		// as declared. The original bug stays fixed either way: obeying
+		// no longer lowers the rate, because obeying is no longer in the
+		// denominator at all.
 		judged: rows.filter(
-			(r) => r.outcome !== null && r.outcome !== "indefinido" && r.outcome !== "sumiu",
+			(r) =>
+				r.outcome !== null &&
+				r.outcome !== "indefinido" &&
+				r.outcome !== "sumiu" &&
+				r.outcome !== "cumprido",
 		).length,
 		melhorou: count("melhorou"),
 		piorou: count("piorou"),

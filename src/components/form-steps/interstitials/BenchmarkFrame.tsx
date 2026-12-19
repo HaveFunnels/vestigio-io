@@ -103,7 +103,7 @@ export default function BenchmarkFrame({
 				   Skeleton-over-spinner per standing rule: no infinite
 				   animation cues, no "AI working" theatre. Width matches
 				   the button that lands when ready. */
-				<div className="mx-auto h-[46px] w-[180px] animate-pulse rounded-2xl bg-white/[0.04]" aria-hidden />
+				<div className="mx-auto h-[46px] w-[180px] animate-pulse rounded-2xl bg-white/4" aria-hidden />
 			)}
 		</motion.div>
 	);

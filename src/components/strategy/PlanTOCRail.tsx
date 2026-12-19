@@ -102,7 +102,7 @@ export default function PlanTOCRail({ items }: Props) {
 							key={item.id}
 							type="button"
 							onClick={() => handleJump(item.id)}
-							className="group relative flex items-center gap-2 outline-none"
+							className="group relative flex items-center gap-2 outline-hidden"
 							aria-label={item.label}
 							aria-current={isActive ? "true" : undefined}
 						>

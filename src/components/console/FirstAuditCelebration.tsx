@@ -68,11 +68,11 @@ export default function FirstAuditCelebration({
 
 	return (
 		<div
-			className="fixed inset-0 z-[60] flex items-center justify-center transition-opacity duration-500 ease-out"
+			className="fixed inset-0 z-60 flex items-center justify-center transition-opacity duration-500 ease-out"
 			style={{ opacity }}
 		>
 			{/* Backdrop */}
-			<div className="absolute inset-0 bg-zinc-950/80 backdrop-blur-sm" />
+			<div className="absolute inset-0 bg-zinc-950/80 backdrop-blur-xs" />
 
 			{/* Emerald glow dots */}
 			{dots.map((dot, i) => (
@@ -93,7 +93,7 @@ export default function FirstAuditCelebration({
 			{/* Content card */}
 			<div className="relative z-10 mx-4 max-w-md rounded-2xl border border-emerald-500/30 bg-zinc-900/90 px-8 py-8 text-center shadow-2xl shadow-emerald-500/10">
 				{/* Glow ring */}
-				<div className="absolute -inset-px rounded-2xl bg-gradient-to-b from-emerald-500/20 via-transparent to-emerald-500/10 blur-sm" />
+				<div className="absolute -inset-px rounded-2xl bg-linear-to-b from-emerald-500/20 via-transparent to-emerald-500/10 blur-xs" />
 
 				<div className="relative">
 					<div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">

@@ -330,7 +330,7 @@ export default function AdminCreateOrganizationPage() {
                 onChange={(e) => setName(e.target.value)}
                 required
                 placeholder={t("name_placeholder")}
-                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
               />
             </div>
 
@@ -395,7 +395,7 @@ export default function AdminCreateOrganizationPage() {
                   value={trialEndsAt}
                   onChange={(e) => setTrialEndsAt(e.target.value)}
                   required
-                  className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                 />
               </div>
             )}
@@ -419,7 +419,7 @@ export default function AdminCreateOrganizationPage() {
                 onChange={(e) => setOwnerEmail(e.target.value)}
                 required
                 placeholder={t("email_placeholder")}
-                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
               />
             </div>
             <div>
@@ -431,7 +431,7 @@ export default function AdminCreateOrganizationPage() {
                 value={ownerName}
                 onChange={(e) => setOwnerName(e.target.value)}
                 placeholder={t("owner_name_placeholder")}
-                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
               />
             </div>
           </div>
@@ -444,7 +444,7 @@ export default function AdminCreateOrganizationPage() {
               type="checkbox"
               checked={provisionEnv}
               onChange={(e) => setProvisionEnv(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-edge bg-surface-inset text-accent focus:ring-accent/30"
+              className="mt-0.5 h-4 w-4 rounded-sm border-edge bg-surface-inset text-accent focus:ring-accent/30"
             />
             <span>
               <span className="block text-sm font-medium text-content">
@@ -472,7 +472,7 @@ export default function AdminCreateOrganizationPage() {
                 onChange={(e) => setDomain(e.target.value)}
                 required
                 placeholder={t("domain_placeholder")}
-                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
               />
               <p className="mt-1 text-xs text-content-faint">
                 {t("domain_help")}
@@ -487,7 +487,7 @@ export default function AdminCreateOrganizationPage() {
                 value={landingUrl}
                 onChange={(e) => setLandingUrl(e.target.value)}
                 placeholder="https://acme.com/checkout"
-                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
               />
               <p className="mt-1 text-xs text-content-faint">
                 {t("landing_url_help")} <span className="font-mono">https://{domain || "<domain>"}</span>
@@ -499,7 +499,7 @@ export default function AdminCreateOrganizationPage() {
                   type="checkbox"
                   checked={isProduction}
                   onChange={(e) => setIsProduction(e.target.checked)}
-                  className="h-4 w-4 rounded border-edge bg-surface-inset text-accent focus:ring-accent/30"
+                  className="h-4 w-4 rounded-sm border-edge bg-surface-inset text-accent focus:ring-accent/30"
                 />
                 {t("production_env")}
               </label>
@@ -554,7 +554,7 @@ export default function AdminCreateOrganizationPage() {
                 min={0}
                 step="0.01"
                 placeholder="50000"
-                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
               />
             </div>
             <div>
@@ -568,7 +568,7 @@ export default function AdminCreateOrganizationPage() {
                 min={0}
                 step="0.01"
                 placeholder="150"
-                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
               />
             </div>
           </div>

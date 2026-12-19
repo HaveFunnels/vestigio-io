@@ -121,7 +121,7 @@ export default async function VestigioIndexVertical({
 	return (
 		<main className="relative bg-[#090911] pb-32 pt-32 sm:pb-40 sm:pt-40">
 			<div
-				className="pointer-events-none absolute left-1/2 top-[20%] -z-10 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-emerald-900/[0.04] blur-[140px]"
+				className="pointer-events-none absolute left-1/2 top-[20%] -z-10 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-emerald-900/4 blur-[140px]"
 				aria-hidden
 			/>
 
@@ -222,7 +222,7 @@ export default async function VestigioIndexVertical({
 					</p>
 					<Link
 						href="/audit"
-						className="inline-flex items-center gap-2 rounded-full border border-edge bg-surface-card px-4 py-2 text-[13px] font-medium text-zinc-100 transition-colors hover:bg-white/[0.04]"
+						className="inline-flex items-center gap-2 rounded-full border border-edge bg-surface-card px-4 py-2 text-[13px] font-medium text-zinc-100 transition-colors hover:bg-white/4"
 					>
 						Rodar diagnóstico gratuito
 						<span aria-hidden>→</span>

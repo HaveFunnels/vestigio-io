@@ -194,7 +194,7 @@ function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand("bold")}
-          className="rounded p-1.5 text-content-muted transition-colors hover:bg-surface-card hover:text-content"
+          className="rounded-sm p-1.5 text-content-muted transition-colors hover:bg-surface-card hover:text-content"
           title="Bold"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 6v4h5.5a2 2 0 100-4H8zm0 6v4h6.5a2 2 0 100-4H8z" /></svg>
@@ -202,7 +202,7 @@ function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand("italic")}
-          className="rounded p-1.5 text-content-muted transition-colors hover:bg-surface-card hover:text-content"
+          className="rounded-sm p-1.5 text-content-muted transition-colors hover:bg-surface-card hover:text-content"
           title="Italic"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><line x1="19" y1="4" x2="10" y2="4" /><line x1="14" y1="20" x2="5" y2="20" /><line x1="15" y1="4" x2="9" y2="20" /></svg>
@@ -210,7 +210,7 @@ function RichTextEditor({
         <button
           type="button"
           onClick={handleInsertLink}
-          className="rounded p-1.5 text-content-muted transition-colors hover:bg-surface-card hover:text-content"
+          className="rounded-sm p-1.5 text-content-muted transition-colors hover:bg-surface-card hover:text-content"
           title="Insert Link"
         >
           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" /></svg>
@@ -219,7 +219,7 @@ function RichTextEditor({
         <button
           type="button"
           onClick={handleHeading}
-          className="rounded p-1.5 text-content-muted transition-colors hover:bg-surface-card hover:text-content"
+          className="rounded-sm p-1.5 text-content-muted transition-colors hover:bg-surface-card hover:text-content"
           title="Heading"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M6 4v16M18 4v16M6 12h12" /></svg>
@@ -231,7 +231,7 @@ function RichTextEditor({
         ref={editorRef}
         contentEditable
         onInput={handleInput}
-        className="min-h-[200px] bg-surface-inset px-4 py-3 text-sm text-content outline-none [&_a]:text-accent-text [&_a]:underline [&_h2]:mb-2 [&_h2]:mt-4 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-content [&_h3]:mb-1.5 [&_h3]:mt-3 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-content [&_p]:mb-2 [&_p]:leading-relaxed"
+        className="min-h-[200px] bg-surface-inset px-4 py-3 text-sm text-content outline-hidden [&_a]:text-accent-text [&_a]:underline [&_h2]:mb-2 [&_h2]:mt-4 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-content [&_h3]:mb-1.5 [&_h3]:mt-3 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-content [&_p]:mb-2 [&_p]:leading-relaxed"
         suppressContentEditableWarning
       />
     </div>
@@ -244,22 +244,22 @@ function SkeletonRow() {
   return (
     <tr>
       <td className="px-5 py-3">
-        <div className="h-4 w-40 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-40 animate-pulse rounded-sm bg-white/6" />
       </td>
       <td className="px-5 py-3">
-        <div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" />
       </td>
       <td className="px-5 py-3">
-        <div className="h-5 w-14 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-5 w-14 animate-pulse rounded-sm bg-white/6" />
       </td>
       <td className="px-5 py-3">
-        <div className="h-4 w-10 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-10 animate-pulse rounded-sm bg-white/6" />
       </td>
       <td className="px-5 py-3">
-        <div className="h-4 w-24 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-24 animate-pulse rounded-sm bg-white/6" />
       </td>
       <td className="px-5 py-3">
-        <div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" />
       </td>
     </tr>
   );
@@ -277,7 +277,7 @@ function StatusBadge({ status }: { status: string }) {
 
   return (
     <span
-      className={`inline-block rounded px-2 py-0.5 text-[11px] font-medium ${styles[status] || styles.draft}`}
+      className={`inline-block rounded-sm px-2 py-0.5 text-[11px] font-medium ${styles[status] || styles.draft}`}
     >
       {status}
     </span>
@@ -538,7 +538,7 @@ export default function AdminNewslettersPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={t("subject_placeholder")}
-                className="w-full rounded-lg border border-edge bg-surface-inset px-4 py-2.5 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
+                className="w-full rounded-lg border border-edge bg-surface-inset px-4 py-2.5 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
               />
             </div>
 
@@ -752,7 +752,7 @@ export default function AdminNewslettersPage() {
                             setSelectedNewsletter(nl);
                             setShowCompose(false);
                           }}
-                          className="flex items-center gap-1 rounded px-2 py-1 text-xs text-content-muted transition-colors hover:bg-surface-inset hover:text-content"
+                          className="flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-content-muted transition-colors hover:bg-surface-inset hover:text-content"
                           title="View"
                         >
                           {icons.eye}
@@ -761,7 +761,7 @@ export default function AdminNewslettersPage() {
                           <button
                             onClick={() => handleSendDraft(nl.id)}
                             disabled={sendingId === nl.id}
-                            className="flex items-center gap-1 rounded px-2 py-1 text-xs text-accent-text transition-colors hover:bg-accent-subtle-bg/10 disabled:opacity-50"
+                            className="flex items-center gap-1 rounded-sm px-2 py-1 text-xs text-accent-text transition-colors hover:bg-accent-subtle-bg/10 disabled:opacity-50"
                             title="Send"
                           >
                             {icons.send}
@@ -787,7 +787,7 @@ export default function AdminNewslettersPage() {
               <button
                 onClick={() => fetchNewsletters(page - 1)}
                 disabled={page <= 1}
-                className="flex items-center gap-1 rounded px-2.5 py-1.5 text-xs text-content-muted transition-colors hover:bg-surface-inset hover:text-content disabled:opacity-30"
+                className="flex items-center gap-1 rounded-sm px-2.5 py-1.5 text-xs text-content-muted transition-colors hover:bg-surface-inset hover:text-content disabled:opacity-30"
               >
                 {icons.chevronLeft}
                 <span>{t("prev")}</span>
@@ -795,7 +795,7 @@ export default function AdminNewslettersPage() {
               <button
                 onClick={() => fetchNewsletters(page + 1)}
                 disabled={page >= totalPages}
-                className="flex items-center gap-1 rounded px-2.5 py-1.5 text-xs text-content-muted transition-colors hover:bg-surface-inset hover:text-content disabled:opacity-30"
+                className="flex items-center gap-1 rounded-sm px-2.5 py-1.5 text-xs text-content-muted transition-colors hover:bg-surface-inset hover:text-content disabled:opacity-30"
               >
                 <span>{t("next")}</span>
                 {icons.chevronRight}

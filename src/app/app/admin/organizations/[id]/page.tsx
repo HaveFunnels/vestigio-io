@@ -149,11 +149,11 @@ function SkeletonCard() {
     <div className="relative overflow-hidden rounded-lg border border-edge bg-surface-card p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1 space-y-3">
-          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-7 w-24 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-3 w-32 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-3 w-20 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-7 w-24 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-3 w-32 animate-pulse rounded-sm bg-white/6" />
         </div>
-        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/[0.06]" />
+        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
       </div>
     </div>
   );
@@ -163,13 +163,13 @@ function SkeletonRow() {
   return (
     <div className="flex items-center justify-between px-4 py-3">
       <div className="flex items-center gap-3 flex-1">
-        <div className="h-8 w-8 animate-pulse rounded-full bg-white/[0.06]" />
+        <div className="h-8 w-8 animate-pulse rounded-full bg-white/6" />
         <div className="flex-1 space-y-2">
-          <div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-3 w-24 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-4 w-32 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-3 w-24 animate-pulse rounded-sm bg-white/6" />
         </div>
       </div>
-      <div className="h-5 w-16 animate-pulse rounded bg-white/[0.06]" />
+      <div className="h-5 w-16 animate-pulse rounded-sm bg-white/6" />
     </div>
   );
 }
@@ -243,7 +243,7 @@ function statusBadge(status: string) {
         ? "bg-red-500/10 text-red-400"
         : "bg-amber-500/10 text-amber-400";
   return (
-    <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
+    <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
       {status}
     </span>
   );
@@ -257,7 +257,7 @@ function planBadge(plan: string) {
         ? "bg-accent-subtle-bg/10 text-accent-text"
         : "bg-surface-inset text-content-muted";
   return (
-    <span className={`inline-block rounded px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
+    <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-medium capitalize ${styles}`}>
       {plan}
     </span>
   );
@@ -271,7 +271,7 @@ function roleBadge(role: string) {
         ? "bg-amber-500/10 text-amber-400"
         : "bg-surface-inset text-content-muted";
   return (
-    <span className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${styles}`}>
+    <span className={`inline-block rounded-sm px-1.5 py-0.5 text-[10px] font-medium ${styles}`}>
       {role}
     </span>
   );
@@ -560,8 +560,8 @@ export default function AdminOrganizationDetailPage() {
         <div>
           {loading ? (
             <div className="space-y-3">
-              <div className="h-7 w-48 animate-pulse rounded bg-white/[0.06]" />
-              <div className="h-4 w-64 animate-pulse rounded bg-white/[0.06]" />
+              <div className="h-7 w-48 animate-pulse rounded-sm bg-white/6" />
+              <div className="h-4 w-64 animate-pulse rounded-sm bg-white/6" />
             </div>
           ) : org ? (
             <>
@@ -689,7 +689,7 @@ export default function AdminOrganizationDetailPage() {
                   type="date"
                   value={editTrialEndsAt}
                   onChange={(e) => setEditTrialEndsAt(e.target.value)}
-                  className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                 />
               </div>
             )}
@@ -893,11 +893,11 @@ export default function AdminOrganizationDetailPage() {
                       </td>
                       <td className="px-5 py-3">
                         {env.isProduction ? (
-                          <span className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
+                          <span className="rounded-sm bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
                             {t("production")}
                           </span>
                         ) : (
-                          <span className="rounded bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-content-muted">
+                          <span className="rounded-sm bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-content-muted">
                             {t("staging")}
                           </span>
                         )}
@@ -1202,7 +1202,7 @@ function SuppressionRulesCard({
         <button
           type="button"
           onClick={() => setShowForm((s) => !s)}
-          className="rounded border border-edge bg-surface-inset px-3 py-1.5 text-xs font-medium text-content hover:bg-surface-card-hover"
+          className="rounded-sm border border-edge bg-surface-inset px-3 py-1.5 text-xs font-medium text-content hover:bg-surface-card-hover"
         >
           {showForm ? "Cancel" : "New rule"}
         </button>
@@ -1222,7 +1222,7 @@ function SuppressionRulesCard({
               <select
                 value={formEnvId}
                 onChange={(e) => setFormEnvId(e.target.value)}
-                className="rounded border border-edge bg-surface-card px-2 py-1.5 text-content"
+                className="rounded-sm border border-edge bg-surface-card px-2 py-1.5 text-content"
               >
                 {environments.map((e) => (
                   <option key={e.id} value={e.id}>
@@ -1239,7 +1239,7 @@ function SuppressionRulesCard({
                 value={formMatchKey}
                 onChange={(e) => setFormMatchKey(e.target.value)}
                 placeholder="e.g. checkout_pricing_consistency"
-                className="rounded border border-edge bg-surface-card px-2 py-1.5 font-mono text-xs text-content"
+                className="rounded-sm border border-edge bg-surface-card px-2 py-1.5 font-mono text-xs text-content"
               />
             </label>
             <label className="flex flex-col gap-1 text-xs">
@@ -1251,7 +1251,7 @@ function SuppressionRulesCard({
                     e.target.value as "manual" | "auto_expire" | "permanent",
                   )
                 }
-                className="rounded border border-edge bg-surface-card px-2 py-1.5 text-content"
+                className="rounded-sm border border-edge bg-surface-card px-2 py-1.5 text-content"
               >
                 <option value="auto_expire">auto_expire (90d default)</option>
                 <option value="manual">manual</option>
@@ -1268,7 +1268,7 @@ function SuppressionRulesCard({
               onChange={(e) => setFormReason(e.target.value)}
               rows={3}
               placeholder="e.g. Customer uses a custom CMS that exposes /admin but it's behind an SSO gate not visible to our crawler. Tracking detector fix in #1234."
-              className="rounded border border-edge bg-surface-card px-2 py-1.5 text-content"
+              className="rounded-sm border border-edge bg-surface-card px-2 py-1.5 text-content"
             />
           </label>
           <div className="flex justify-end gap-2">
@@ -1276,7 +1276,7 @@ function SuppressionRulesCard({
               type="button"
               onClick={submit}
               disabled={submitting}
-              className="rounded bg-emerald-500/20 px-3 py-1.5 text-xs font-medium text-emerald-400 hover:bg-emerald-500/30 disabled:opacity-50"
+              className="rounded-sm bg-emerald-500/20 px-3 py-1.5 text-xs font-medium text-emerald-400 hover:bg-emerald-500/30 disabled:opacity-50"
             >
               {submitting ? "Creating…" : "Create rule"}
             </button>
@@ -1398,7 +1398,7 @@ function formatDuration(ms: number | null): string {
 }
 
 function auditStatusBadge(status: string) {
-  const base = "rounded px-1.5 py-0.5 text-[10px] font-medium";
+  const base = "rounded-sm px-1.5 py-0.5 text-[10px] font-medium";
   switch (status) {
     case "complete":
       return <span className={`${base} bg-emerald-500/10 text-emerald-400`}>complete</span>;
@@ -1466,7 +1466,7 @@ function AuditHistoryCard({ rows }: { rows: AuditHistoryRow[] }) {
                         </span>
                       </td>
                       <td className="px-5 py-3">
-                        <span className="rounded bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-content-muted">
+                        <span className="rounded-sm bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-content-muted">
                           {row.cycleType}
                         </span>
                       </td>
@@ -1486,7 +1486,7 @@ function AuditHistoryCard({ rows }: { rows: AuditHistoryRow[] }) {
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-2">
                           {row.retryCount > 0 && (
-                            <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400">
+                            <span className="rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-400">
                               {t("retry_count", { count: row.retryCount })}
                             </span>
                           )}
@@ -1509,7 +1509,7 @@ function AuditHistoryCard({ rows }: { rows: AuditHistoryRow[] }) {
                             <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-red-400">
                               lastError {row.lastErrorAt ? `(${timeAgo(row.lastErrorAt)})` : ""}
                             </p>
-                            <pre className="whitespace-pre-wrap break-words text-xs text-red-300">
+                            <pre className="whitespace-pre-wrap wrap-break-word text-xs text-red-300">
                               {row.lastError}
                             </pre>
                           </div>

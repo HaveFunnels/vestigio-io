@@ -86,11 +86,11 @@ export default function KnowledgeArticlePage() {
     return (
       <div className="p-6">
         <div className="mx-auto max-w-3xl space-y-4">
-          <div className="h-6 w-48 animate-pulse rounded bg-surface-inset" />
-          <div className="h-8 w-3/4 animate-pulse rounded bg-surface-inset" />
+          <div className="h-6 w-48 animate-pulse rounded-sm bg-surface-inset" />
+          <div className="h-8 w-3/4 animate-pulse rounded-sm bg-surface-inset" />
           <div className="space-y-3 pt-4">
             {[...Array(6)].map((_, i) => (
-              <div key={i} className="h-4 w-full animate-pulse rounded bg-surface-inset" />
+              <div key={i} className="h-4 w-full animate-pulse rounded-sm bg-surface-inset" />
             ))}
           </div>
         </div>
@@ -132,11 +132,11 @@ export default function KnowledgeArticlePage() {
             </svg>
             {t("back")}
           </button>
-          <span className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${catColor}`}>
+          <span className={`rounded-sm border px-2 py-0.5 text-[10px] font-semibold ${catColor}`}>
             {categoryLabel}
           </span>
           {article.finding_key && (
-            <code className="rounded border border-edge px-2 py-0.5 text-[10px] text-content-faint">
+            <code className="rounded-sm border border-edge px-2 py-0.5 text-[10px] text-content-faint">
               {article.finding_key}
             </code>
           )}

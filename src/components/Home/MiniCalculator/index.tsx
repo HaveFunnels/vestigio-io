@@ -187,7 +187,7 @@ function BusinessTypeSelect({
 			<button
 				type="button"
 				onClick={() => { setOpen((o) => !o); setTouched(true); }}
-				className="flex w-full items-center justify-between rounded-xl border border-edge bg-surface-card px-5 py-3.5 text-left text-sm text-zinc-100 outline-none transition-all hover:border-edge-focus focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
+				className="flex w-full items-center justify-between rounded-xl border border-edge bg-surface-card px-5 py-3.5 text-left text-sm text-zinc-100 outline-hidden transition-all hover:border-edge-focus focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
 			>
 				<span>{t(IMPACT_PROFILES[value].label)}</span>
 				<ChevronDown className={`h-4 w-4 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -202,7 +202,7 @@ function BusinessTypeSelect({
 								className={`flex w-full px-5 py-3 text-left text-sm transition-colors ${
 									key === value
 										? "bg-emerald-500/10 text-emerald-400"
-										: "text-zinc-300 hover:bg-white/[0.04] hover:text-zinc-100"
+										: "text-zinc-300 hover:bg-white/4 hover:text-zinc-100"
 								}`}
 							>
 								{t(IMPACT_PROFILES[key].label)}
@@ -353,11 +353,11 @@ const MiniCalculator = ({ primaryCtaHref = "/audit" }: MiniCalculatorProps = {})
 	const totalMax = findingImpacts.reduce((s, [, max]) => s + max, 0);
 
 	const inputClass =
-		"w-full rounded-xl border border-edge bg-surface-card px-5 py-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none transition-all hover:border-edge-focus focus:border-emerald-500 focus:bg-surface-card focus:ring-1 focus:ring-emerald-500/40";
+		"w-full rounded-xl border border-edge bg-surface-card px-5 py-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden transition-all hover:border-edge-focus focus:border-emerald-500 focus:bg-surface-card focus:ring-1 focus:ring-emerald-500/40";
 
 	const domainInputClass =
-		`shiny-input w-full rounded-xl px-5 py-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none ${
-			domainReady ? "!border-emerald-500 ring-1 ring-emerald-500/40 !bg-surface-card" : ""
+		`shiny-input w-full rounded-xl px-5 py-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden ${
+			domainReady ? "border-emerald-500! ring-1 ring-emerald-500/40 bg-surface-card!" : ""
 		}`;
 
 	return (
@@ -365,7 +365,7 @@ const MiniCalculator = ({ primaryCtaHref = "/audit" }: MiniCalculatorProps = {})
 			{/* Soft ambient glow — restrained, single source, no infinite
 			    animation. */}
 			<div className="pointer-events-none absolute inset-0 -z-1" aria-hidden>
-				<div className="absolute left-1/2 top-1/2 h-[300px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/[0.04] blur-[100px]" />
+				<div className="absolute left-1/2 top-1/2 h-[300px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/4 blur-[100px]" />
 			</div>
 
 			<div className="px-4 sm:px-8 lg:px-8 xl:px-12">
@@ -400,8 +400,8 @@ const MiniCalculator = ({ primaryCtaHref = "/audit" }: MiniCalculatorProps = {})
 									{!showExtra && (
 										<div className="w-full">
 											<div
-												className={`shiny-input relative flex w-full items-center gap-2 !rounded-2xl !p-0 !pl-4 sm:!pl-5 ${
-													domainReady ? "!ring-1 !ring-emerald-500/40" : ""
+												className={`shiny-input relative flex w-full items-center gap-2 rounded-2xl! p-0! pl-4! sm:pl-5! ${
+													domainReady ? "ring-1! ring-emerald-500/40!" : ""
 												}`}
 											>
 												{domainReady && (
@@ -420,14 +420,14 @@ const MiniCalculator = ({ primaryCtaHref = "/audit" }: MiniCalculatorProps = {})
 													onChange={(e) => { setUrl(e.target.value); setUrlNudge(false); }}
 													onKeyDown={handleKeyDown}
 													placeholder={t("url_placeholder")}
-													className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none"
+													className="min-w-0 flex-1 bg-transparent py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 outline-hidden"
 												/>
 												<ShinyButton
 													onClick={() => {
 														if (!domainReady) { setUrlNudge(true); return; }
 														handleSubmit();
 													}}
-													className="!min-h-0 !w-auto shrink-0 !rounded-l-xl !rounded-r-2xl !px-3.5 !py-2.5 !text-xs sm:!px-6 sm:!text-sm"
+													className="min-h-0! w-auto! shrink-0 rounded-l-xl! rounded-r-2xl! px-3.5! py-2.5! text-xs! sm:px-6! sm:text-sm!"
 													data-vtg-cta="minicalc-domain"
 												>
 													{t("cta_audit")}
@@ -515,10 +515,10 @@ const MiniCalculator = ({ primaryCtaHref = "/audit" }: MiniCalculatorProps = {})
 												key={key}
 												className={`flex w-full flex-col gap-1.5 rounded-lg border px-3 py-2 transition-all duration-300 ${
 													isActive
-														? "scale-100 border-emerald-500/30 bg-emerald-500/[0.06] opacity-100"
+														? "scale-100 border-emerald-500/30 bg-emerald-500/6 opacity-100"
 														: isDone
-															? "scale-[0.97] border-emerald-500/20 bg-emerald-500/[0.03] opacity-70"
-															: "scale-[0.97] border-edge bg-white/[0.02] opacity-50"
+															? "scale-[0.97] border-emerald-500/20 bg-emerald-500/3 opacity-70"
+															: "scale-[0.97] border-edge bg-white/2 opacity-50"
 												}`}
 											>
 												<div className="flex items-center gap-2 text-xs">
@@ -543,7 +543,7 @@ const MiniCalculator = ({ primaryCtaHref = "/audit" }: MiniCalculatorProps = {})
 														{t(key)}
 													</span>
 												</div>
-												<div className="ml-6 mr-1 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+												<div className="ml-6 mr-1 h-1.5 overflow-hidden rounded-full bg-white/6">
 													<div
 														className="h-full rounded-full bg-emerald-500 transition-[width] duration-100 ease-linear"
 														style={{ width: `${chunkFrac * 100}%` }}
@@ -585,7 +585,7 @@ const MiniCalculator = ({ primaryCtaHref = "/audit" }: MiniCalculatorProps = {})
 									</h2>
 								</div>
 
-								<div className="mb-4 overflow-hidden rounded-2xl border border-edge bg-white/[0.02]">
+								<div className="mb-4 overflow-hidden rounded-2xl border border-edge bg-white/2">
 									<div className="hidden grid-cols-[1fr_180px] gap-4 border-b border-edge px-5 py-3 font-mono text-[10px] uppercase tracking-[0.14em] text-content-faint sm:grid">
 										<span>{t("col_finding")}</span>
 										<span className="text-right">{t("col_impact")}</span>
@@ -621,7 +621,7 @@ const MiniCalculator = ({ primaryCtaHref = "/audit" }: MiniCalculatorProps = {})
 								{/* Total impact — restrained mono tile, mirrors
 								    HeroMetrics from the authenticated Plano. No
 								    giant red 6xl with glow + SlotText reveal. */}
-								<div className="mb-10 rounded-2xl border border-edge bg-white/[0.02] px-5 py-6 text-center sm:mb-12 sm:px-8 sm:py-8">
+								<div className="mb-10 rounded-2xl border border-edge bg-white/2 px-5 py-6 text-center sm:mb-12 sm:px-8 sm:py-8">
 									<p className="font-mono text-[10px] uppercase tracking-[0.18em] text-content-faint">
 										{t("total_impact")}
 									</p>
@@ -646,7 +646,7 @@ const MiniCalculator = ({ primaryCtaHref = "/audit" }: MiniCalculatorProps = {})
 										</ShinyButton>
 										<Link
 											href="/pricing"
-											className="rounded-[1rem] border border-edge bg-surface-card px-7 py-3 text-center text-sm font-semibold text-zinc-100 transition-colors hover:border-edge-focus focus-visible:ring-2 focus-visible:ring-edge-focus"
+											className="rounded-2xl border border-edge bg-surface-card px-7 py-3 text-center text-sm font-semibold text-zinc-100 transition-colors hover:border-edge-focus focus-visible:ring-2 focus-visible:ring-edge-focus"
 											data-vtg-cta="minicalc-pricing"
 											onClick={() => stashForOnboarding(domain, monthlyRevenue, businessType)}
 										>

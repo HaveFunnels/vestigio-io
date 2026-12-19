@@ -347,12 +347,12 @@ export function MpCheckoutModal({
 								Código copia-cola
 							</label>
 							<div className='mt-1 flex gap-2'>
-								<code className='flex-1 truncate rounded border border-edge bg-surface px-2 py-1.5 text-xs text-content-secondary'>
+								<code className='flex-1 truncate rounded-sm border border-edge bg-surface px-2 py-1.5 text-xs text-content-secondary'>
 									{pixState.qrCode}
 								</code>
 								<button
 									onClick={copyPix}
-									className='rounded border border-edge px-3 py-1.5 text-xs text-content-secondary transition-colors hover:bg-surface-card-hover'
+									className='rounded-sm border border-edge px-3 py-1.5 text-xs text-content-secondary transition-colors hover:bg-surface-card-hover'
 								>
 									Copiar
 								</button>

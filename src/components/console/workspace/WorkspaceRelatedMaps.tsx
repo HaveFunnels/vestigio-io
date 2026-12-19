@@ -50,7 +50,7 @@ export default function WorkspaceRelatedMaps({ workspaceType }: Props) {
 			<div className="mb-3 flex items-center justify-between">
 				<div className="flex items-center gap-2">
 					<MapIcon size={14} weight="bold" className="text-accent-text" />
-					<h2 className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+					<h2 className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 						{isPt ? "Mapas relacionados" : "Related maps"}
 					</h2>
 				</div>

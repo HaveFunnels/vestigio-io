@@ -139,7 +139,7 @@ export default function CausalTimeline({ findingId, envId: explicitEnvId }: Prop
 	if (loading) {
 		return (
 			<DrawerSection title="Linha do tempo da causa">
-				<div className="h-4 w-40 animate-pulse rounded bg-surface-inset" />
+				<div className="h-4 w-40 animate-pulse rounded-sm bg-surface-inset" />
 			</DrawerSection>
 		);
 	}

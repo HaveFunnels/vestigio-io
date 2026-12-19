@@ -85,7 +85,7 @@ function TopProgressBar() {
 	return (
 		<div className="fixed left-0 top-0 z-50 h-[2px] w-full">
 			<div
-				className="h-full bg-gradient-to-r from-emerald-400 via-white to-emerald-400 shadow-[0_0_8px_rgba(255,255,255,0.4)] transition-all duration-300 ease-out"
+				className="h-full bg-linear-to-r from-emerald-400 via-white to-emerald-400 shadow-[0_0_8px_rgba(255,255,255,0.4)] transition-all duration-300 ease-out"
 				style={{
 					width: `${progress}%`,
 					opacity: visible ? 1 : 0,
@@ -548,7 +548,7 @@ function EnvironmentSwitcher({
 							</svg>
 							<span>{t("add_new_domain")}</span>
 							{atLimit && (
-								<span className="ml-auto rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">upgrade</span>
+								<span className="ml-auto rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">upgrade</span>
 							)}
 						</button>
 					</div>
@@ -666,7 +666,7 @@ export default function AppSidebarLayout({
 							type="button"
 							onClick={dismissImpersonationBanner}
 							aria-label="Dismiss impersonation banner"
-							className="absolute right-2 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded text-amber-400/70 transition-colors hover:bg-amber-500/15 hover:text-amber-300"
+							className="absolute right-2 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-sm text-amber-400/70 transition-colors hover:bg-amber-500/15 hover:text-amber-300"
 						>
 							<svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
 								<path d="M18 6L6 18M6 6l12 12" />
@@ -680,7 +680,7 @@ export default function AppSidebarLayout({
 				    not chopped. Uses min-h instead of h so the bar grows
 				    with the safe-area inset instead of clipping content. */}
 				<header
-					className="flex min-h-[3rem] shrink-0 items-center justify-between px-4"
+					className="flex min-h-12 shrink-0 items-center justify-between px-4"
 					style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
 				>
 					<div className="flex items-center gap-3">
@@ -724,7 +724,7 @@ export default function AppSidebarLayout({
 									<path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
 								</svg>
 								<span className="hidden sm:inline">Search...</span>
-								<kbd className="hidden rounded border border-edge px-1 py-0.5 text-[10px] font-medium sm:inline">
+								<kbd className="hidden rounded-sm border border-edge px-1 py-0.5 text-[10px] font-medium sm:inline">
 									&#8984;K
 								</kbd>
 							</button>
@@ -733,7 +733,7 @@ export default function AppSidebarLayout({
 						{!isAdmin && <NotificationBell />}
 						<Link
 							href="/app/billing"
-							className="rounded border border-edge px-2 py-0.5 text-[10px] font-medium uppercase text-content-faint transition-colors hover:border-emerald-600/50 hover:text-emerald-400"
+							className="rounded-sm border border-edge px-2 py-0.5 text-[10px] font-medium uppercase text-content-faint transition-colors hover:border-emerald-600/50 hover:text-emerald-400"
 						>
 							{plan}
 						</Link>

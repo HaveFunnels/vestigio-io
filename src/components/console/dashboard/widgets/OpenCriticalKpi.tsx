@@ -58,11 +58,11 @@ function OpenCriticalKpiComponent({ data, editing }: WidgetProps) {
 		<div className='relative flex h-full flex-col p-5'>
 			{/* Liquid glass backdrop */}
 			<div
-				className='pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-red-500/[0.06] via-transparent to-transparent backdrop-blur-md'
+				className='pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br from-red-500/6 via-transparent to-transparent backdrop-blur-md'
 				aria-hidden
 			/>
 			<div
-				className='pointer-events-none absolute inset-0 rounded-2xl border border-white/[0.06]'
+				className='pointer-events-none absolute inset-0 rounded-2xl border border-white/6'
 				aria-hidden
 			/>
 

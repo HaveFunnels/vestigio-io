@@ -96,9 +96,9 @@ export default function PredictiveLayer({ envId, month }: Props) {
 		// later and shifts the page under the reader).
 		return (
 			<section className="mb-10">
-				<div className="mb-4 h-5 w-56 animate-pulse rounded bg-surface-card" />
+				<div className="mb-4 h-5 w-56 animate-pulse rounded-sm bg-surface-card" />
 				<div className="rounded-2xl border border-edge bg-surface-card p-5 sm:p-6">
-					<div className="h-3 w-40 animate-pulse rounded bg-surface-inset" />
+					<div className="h-3 w-40 animate-pulse rounded-sm bg-surface-inset" />
 				</div>
 			</section>
 		);
@@ -189,7 +189,7 @@ function BreachAlertBanner({ alert }: { alert: BreachAlert }) {
 			? "menos de 1 semana"
 			: `${alert.weeks_until_breach} semanas`;
 	return (
-		<div className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/[0.06] px-4 py-3">
+		<div className="flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/6 px-4 py-3">
 			<svg
 				className="mt-0.5 h-4 w-4 shrink-0 text-rose-700 dark:text-rose-400"
 				viewBox="0 0 20 20"

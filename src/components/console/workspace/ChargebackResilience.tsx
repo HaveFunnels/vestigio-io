@@ -66,7 +66,7 @@ export default function ChargebackResilience({ findings }: Props) {
 			<section className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
 				<div className="flex items-center gap-2">
 					<span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
-					<h3 className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-semibold uppercase tracking-[0.15em] text-content-muted">
+					<h3 className="font-(family-name:--font-jetbrains-mono) text-[10px] font-semibold uppercase tracking-[0.15em] text-content-muted">
 						{t("chargeback_empty_label")}
 					</h3>
 				</div>

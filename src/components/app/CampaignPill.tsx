@@ -90,7 +90,7 @@ export default function CampaignPill({ name, label, tone = "light" }: Props) {
 					deep
 						? "text-emerald-100/80 hover:bg-white/15 hover:text-white"
 						: "text-content-muted hover:bg-surface-card-hover hover:text-content"
-				} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent`}
+				} focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent`}
 			>
 				{copied ? (
 					<IconCheck size={14} className={deep ? "text-emerald-300" : "text-accent-text"} />

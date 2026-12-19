@@ -136,7 +136,7 @@ export default function KnowledgeBasePage() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder={t("search_placeholder")}
-              className="w-full rounded-md border border-edge bg-surface-card py-1.5 pl-8 pr-3 text-xs text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+              className="w-full rounded-md border border-edge bg-surface-card py-1.5 pl-8 pr-3 text-xs text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
             />
           </div>
         </div>
@@ -267,11 +267,11 @@ function ArticleCard({ article }: { article: KBArticle }) {
       className={`group flex flex-col rounded-lg border border-edge bg-surface-card p-4 transition-all hover:shadow-md ${border}`}
     >
       <div className="flex items-center gap-2">
-        <span className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${badge}`}>
+        <span className={`rounded-sm border px-1.5 py-0.5 text-[9px] font-semibold ${badge}`}>
           {sectionLabel}
         </span>
         {article.finding_key && (
-          <code className="rounded border border-edge px-1.5 py-0.5 text-[9px] text-content-faint">
+          <code className="rounded-sm border border-edge px-1.5 py-0.5 text-[9px] text-content-faint">
             {article.finding_key}
           </code>
         )}
@@ -313,15 +313,15 @@ function LoadingSkeleton() {
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         <div className="h-9 w-9 animate-pulse rounded-lg bg-surface-inset" />
-        <div className="h-5 w-40 animate-pulse rounded bg-surface-inset" />
+        <div className="h-5 w-40 animate-pulse rounded-sm bg-surface-inset" />
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[...Array(6)].map((_, i) => (
           <div key={i} className="rounded-lg border border-edge bg-surface-card p-4">
-            <div className="h-4 w-16 animate-pulse rounded bg-surface-inset" />
-            <div className="mt-3 h-4 w-3/4 animate-pulse rounded bg-surface-inset" />
-            <div className="mt-2 h-3 w-full animate-pulse rounded bg-surface-inset" />
-            <div className="mt-1 h-3 w-2/3 animate-pulse rounded bg-surface-inset" />
+            <div className="h-4 w-16 animate-pulse rounded-sm bg-surface-inset" />
+            <div className="mt-3 h-4 w-3/4 animate-pulse rounded-sm bg-surface-inset" />
+            <div className="mt-2 h-3 w-full animate-pulse rounded-sm bg-surface-inset" />
+            <div className="mt-1 h-3 w-2/3 animate-pulse rounded-sm bg-surface-inset" />
           </div>
         ))}
       </div>

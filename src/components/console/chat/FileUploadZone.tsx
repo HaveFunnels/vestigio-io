@@ -109,7 +109,7 @@ export function FileUploadZone({ onFilesAdded, children }: FileUploadZoneProps) 
 
       {/* Overlay when dragging */}
       {dragging && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center rounded-lg border-2 border-dashed border-emerald-500/50 bg-emerald-500/5 backdrop-blur-sm">
+        <div className="absolute inset-0 z-40 flex items-center justify-center rounded-lg border-2 border-dashed border-emerald-500/50 bg-emerald-500/5 backdrop-blur-xs">
           <div className="text-center">
             <svg className="mx-auto h-8 w-8 text-emerald-400" viewBox="0 0 24 24" fill="none">
               <path d="M12 16V4m0 0L8 8m4-4l4 4M4 20h16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -135,7 +135,7 @@ export function FileChip({ file, onRemove }: { file: UploadedFile; onRemove: () 
       </svg>
       <span className="text-xs text-content-secondary">{file.name}</span>
       <span className="text-[10px] text-content-faint">{sizeLabel}</span>
-      <button onClick={onRemove} className="ml-0.5 rounded p-0.5 text-content-faint hover:bg-surface-card-hover hover:text-content-muted">
+      <button onClick={onRemove} className="ml-0.5 rounded-sm p-0.5 text-content-faint hover:bg-surface-card-hover hover:text-content-muted">
         <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none">
           <path d="M4.75 4.75l6.5 6.5M11.25 4.75l-6.5 6.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>

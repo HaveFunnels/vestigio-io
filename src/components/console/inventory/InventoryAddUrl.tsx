@@ -70,7 +70,7 @@ export default function InventoryAddUrl() {
 						value={url}
 						onChange={(e) => setUrl(e.target.value)}
 						placeholder={isPt ? "https://seusite.com/url" : "https://yoursite.com/url"}
-						className="min-w-0 flex-1 rounded-md border border-edge bg-surface-inset px-2 py-1 text-[12px] text-content placeholder:text-content-faint focus:border-edge-focus focus:outline-none"
+						className="min-w-0 flex-1 rounded-md border border-edge bg-surface-inset px-2 py-1 text-[12px] text-content placeholder:text-content-faint focus:border-edge-focus focus:outline-hidden"
 					/>
 					<button
 						type="submit"

@@ -202,7 +202,7 @@ export function ChatInputBar({
     <div className={`shrink-0 px-4 pt-2 ${compact ? "" : "sm:px-8"}`} style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0.75rem))" }}>
       <motion.div
         ref={wrapperRef}
-        className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-surface-card backdrop-blur-sm"
+        className="mx-auto max-w-3xl overflow-hidden rounded-2xl border border-white/10 bg-surface-card backdrop-blur-xs"
         initial={false}
         animate={{
           height: isExpanded ? expandedH : collapsedH,
@@ -253,7 +253,7 @@ export function ChatInputBar({
                 placeholder={showAnimatedPlaceholder ? "" : (placeholder || t("placeholder"))}
                 aria-label={placeholder || t("placeholder")}
                 rows={1}
-                className="min-h-[36px] w-full resize-none bg-transparent py-2 text-sm text-white placeholder-content-muted outline-none disabled:opacity-50"
+                className="min-h-[36px] w-full resize-none bg-transparent py-2 text-sm text-white placeholder-content-muted outline-hidden disabled:opacity-50"
                 style={{ position: "relative", zIndex: 1 }}
               />
               {showAnimatedPlaceholder && (

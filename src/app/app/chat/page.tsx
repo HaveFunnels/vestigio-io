@@ -1143,7 +1143,7 @@ export default function ChatPage() {
 								onClick={() => setPlaybooksOpen(!playbooksOpen)}
 								className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-all ${
 									playbooksOpen
-										? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 shadow-sm dark:text-emerald-400"
+										? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 shadow-xs dark:text-emerald-400"
 										: "border-edge bg-surface-card text-content-secondary hover:border-emerald-500/30 hover:bg-emerald-500/5 hover:text-emerald-600 dark:hover:text-emerald-400"
 								}`}
 							>
@@ -1241,7 +1241,7 @@ export default function ChatPage() {
 							{!isAtBottom && allMessages.length > 0 && (
 								<button
 									onClick={jumpToLatest}
-									className='absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-edge bg-surface-card px-4 py-2 text-xs font-medium text-content-secondary shadow-lg backdrop-blur transition-all hover:border-emerald-600/50 hover:text-emerald-400 sm:bottom-4 sm:px-3 sm:py-1.5 sm:text-[11px]'
+									className='absolute bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-edge bg-surface-card px-4 py-2 text-xs font-medium text-content-secondary shadow-lg backdrop-blur-sm transition-all hover:border-emerald-600/50 hover:text-emerald-400 sm:bottom-4 sm:px-3 sm:py-1.5 sm:text-[11px]'
 									aria-label={t("jump_to_latest")}
 								>
 									{t("jump_to_latest")}
@@ -1277,7 +1277,7 @@ export default function ChatPage() {
 						{sessionDowngraded && (
 							<div className='mb-2 flex items-start gap-2 rounded-md border border-edge bg-surface-inset px-3 py-2 text-[12px] text-content-muted'>
 								<svg
-									className='mt-[3px] h-3 w-3 flex-shrink-0 text-content-muted'
+									className='mt-[3px] h-3 w-3 shrink-0 text-content-muted'
 									viewBox='0 0 16 16'
 									fill='none'
 								>
@@ -1350,7 +1350,7 @@ export default function ChatPage() {
 								</span>
 								<button
 									onClick={() => setPlaybooksOpen(false)}
-									className='rounded p-1 text-content-muted hover:bg-surface-card-hover hover:text-content-secondary'
+									className='rounded-sm p-1 text-content-muted hover:bg-surface-card-hover hover:text-content-secondary'
 									title={t("playbooks.close")}
 								>
 									<svg className='h-3.5 w-3.5' viewBox='0 0 16 16' fill='none'>
@@ -1379,7 +1379,7 @@ export default function ChatPage() {
 									>
 										<div className='flex items-center gap-2'>
 											<span
-												className={`rounded border px-1.5 py-0.5 text-[9px] font-semibold ${FEATURED_BADGE_COLORS[pb.color] || FEATURED_BADGE_COLORS.emerald}`}
+												className={`rounded-sm border px-1.5 py-0.5 text-[9px] font-semibold ${FEATURED_BADGE_COLORS[pb.color] || FEATURED_BADGE_COLORS.emerald}`}
 											>
 												{t(`featured_playbooks.${pb.id}.category`)}
 											</span>
@@ -1655,7 +1655,7 @@ function ContextIsland({
 	const accentClass = CONTEXT_KIND_STYLES[primaryKind].icon;
 
 	return (
-		<div className='border-b border-edge bg-gradient-to-r from-emerald-500/5 via-surface-card to-surface-card px-4 py-2.5 sm:px-6'>
+		<div className='border-b border-edge bg-linear-to-r from-emerald-500/5 via-surface-card to-surface-card px-4 py-2.5 sm:px-6'>
 			<div className='flex items-center gap-3'>
 				{/* Accent indicator + headline */}
 				<div className='flex min-w-0 flex-1 items-center gap-2.5'>
@@ -1729,14 +1729,14 @@ function ContextIsland({
 								/>
 								<span className='truncate font-medium'>{item.title}</span>
 								{item.impact_mid != null && item.impact_mid > 0 && (
-									<span className='shrink-0 rounded bg-surface-card/60 px-1 font-mono text-[10px] text-content-muted'>
+									<span className='shrink-0 rounded-sm bg-surface-card/60 px-1 font-mono text-[10px] text-content-muted'>
 										${Math.round(item.impact_mid / 1000)}k
 									</span>
 								)}
 								<button
 									type='button'
 									onClick={() => onRemove(item.id, item.kind)}
-									className='-mr-0.5 ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded text-current opacity-60 transition-opacity hover:opacity-100'
+									className='-mr-0.5 ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm text-current opacity-60 transition-opacity hover:opacity-100'
 									aria-label={t("remove_aria_label", {
 										kind: label.toLowerCase(),
 									})}
@@ -1793,7 +1793,7 @@ function VerificationPlanIsland({
 	const nextStep = !isTerminal ? plan.steps[currentIndex + 1] : null;
 
 	return (
-		<div className='border-b border-edge bg-gradient-to-r from-amber-500/5 via-surface-card to-surface-card px-4 py-3 sm:px-6'>
+		<div className='border-b border-edge bg-linear-to-r from-amber-500/5 via-surface-card to-surface-card px-4 py-3 sm:px-6'>
 			<div className='flex items-start gap-3'>
 				<span className='mt-1.5 flex h-2 w-2 shrink-0 rounded-full bg-amber-400' />
 				<div className='min-w-0 flex-1'>
@@ -1881,7 +1881,7 @@ function VerificationPlanIsland({
 					type='button'
 					onClick={onDismiss}
 					aria-label={t("console.chat.verify.plan.dismiss_aria")}
-					className='shrink-0 rounded p-1 text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-secondary'
+					className='shrink-0 rounded-sm p-1 text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-secondary'
 				>
 					<svg className='h-3.5 w-3.5' viewBox='0 0 16 16' fill='none'>
 						<path
@@ -1951,7 +1951,7 @@ function ContextIndicator({
 							<button
 								type='button'
 								onClick={() => onRemove(item.id, item.kind)}
-								className='-mr-0.5 ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded text-current opacity-60 transition-opacity hover:opacity-100'
+								className='-mr-0.5 ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm text-current opacity-60 transition-opacity hover:opacity-100'
 								aria-label={t("remove_aria_label", {
 									kind: label.toLowerCase(),
 								})}
@@ -1973,7 +1973,7 @@ function ContextIndicator({
 				<button
 					type='button'
 					onClick={onClearAll}
-					className='shrink-0 self-start rounded px-1.5 py-1 text-[10px] text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-secondary'
+					className='shrink-0 self-start rounded-sm px-1.5 py-1 text-[10px] text-content-faint transition-colors hover:bg-surface-card-hover hover:text-content-secondary'
 				>
 					{t("clear_all")}
 				</button>
@@ -2077,12 +2077,12 @@ function buildVerifyPrompt(item: ChatContextItem, t: any): string {
 
 // Preset visual metadata — color accent per question topic
 const PRESET_STYLE: Record<string, { accent: string; gradient: string }> = {
-	losing_money: { accent: "text-red-400", gradient: "from-red-500/[0.04]" },
-	scale_traffic: { accent: "text-amber-400", gradient: "from-amber-500/[0.04]" },
-	fix_first: { accent: "text-emerald-400", gradient: "from-emerald-500/[0.04]" },
-	chargeback_risk: { accent: "text-red-400", gradient: "from-red-500/[0.04]" },
-	recent_changes: { accent: "text-sky-400", gradient: "from-sky-500/[0.04]" },
-	regressions: { accent: "text-violet-400", gradient: "from-violet-500/[0.04]" },
+	losing_money: { accent: "text-red-400", gradient: "from-red-500/4" },
+	scale_traffic: { accent: "text-amber-400", gradient: "from-amber-500/4" },
+	fix_first: { accent: "text-emerald-400", gradient: "from-emerald-500/4" },
+	chargeback_risk: { accent: "text-red-400", gradient: "from-red-500/4" },
+	recent_changes: { accent: "text-sky-400", gradient: "from-sky-500/4" },
+	regressions: { accent: "text-violet-400", gradient: "from-violet-500/4" },
 };
 
 function EmptyState({ onSuggest }: { onSuggest: (text: string) => void }) {
@@ -2092,7 +2092,7 @@ function EmptyState({ onSuggest }: { onSuggest: (text: string) => void }) {
 		<div className="mx-auto flex max-w-2xl flex-col items-center justify-center py-12">
 			{/* Logo mark */}
 			<div className="relative mb-5 flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-edge bg-surface-card shadow-lg">
-				<div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-emerald-500/[0.06] via-transparent to-transparent" />
+				<div className="pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br from-emerald-500/6 via-transparent to-transparent" />
 				<svg className="relative h-6 w-6 text-emerald-400" viewBox="0 0 24 24" fill="none">
 					<path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
 				</svg>
@@ -2115,7 +2115,7 @@ function EmptyState({ onSuggest }: { onSuggest: (text: string) => void }) {
 							onClick={() => onSuggest(t(`quick_presets.${id}.text`))}
 							className="group relative overflow-hidden rounded-2xl border border-edge bg-surface-card px-4 py-3 text-left shadow-lg transition-all duration-200 hover:-translate-y-0.5 hover:border-content-faint hover:shadow-xl"
 						>
-							<div className={`pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br ${style.gradient} via-transparent to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100`} />
+							<div className={`pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br ${style.gradient} via-transparent to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100`} />
 							<span className={`relative block font-mono text-[11px] font-medium tabular-nums ${style.accent} mb-1 opacity-60`}>
 								{String(idx + 1).padStart(2, "0")}
 							</span>
@@ -2149,7 +2149,7 @@ function EmptyState({ onSuggest }: { onSuggest: (text: string) => void }) {
 					<ul className="space-y-2 text-[11px] text-content-muted">
 						{(["natural", "context", "playbooks", "files", "voice"] as const).map((key) => (
 							<li key={key} className="flex gap-2">
-								<span className="mt-[1px] h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/50" />
+								<span className="mt-px h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500/50" />
 								<span>{t(`emptyState.tips.${key}`)}</span>
 							</li>
 						))}

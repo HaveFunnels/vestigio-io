@@ -97,17 +97,17 @@ export default function MapsGalleryPage() {
 											key={i}
 											className="overflow-hidden rounded-2xl border border-edge bg-surface-card"
 										>
-											<div className="aspect-[16/9] w-full animate-pulse bg-surface-inset" />
+											<div className="aspect-video w-full animate-pulse bg-surface-inset" />
 											<div className="flex flex-col gap-2 p-4">
 												<div className="flex items-start justify-between gap-2">
-													<div className="h-4 w-32 animate-pulse rounded bg-surface-inset" />
-													<div className="h-4 w-16 animate-pulse rounded bg-surface-inset" />
+													<div className="h-4 w-32 animate-pulse rounded-sm bg-surface-inset" />
+													<div className="h-4 w-16 animate-pulse rounded-sm bg-surface-inset" />
 												</div>
-												<div className="h-3 w-full animate-pulse rounded bg-surface-inset" />
-												<div className="h-3 w-[70%] animate-pulse rounded bg-surface-inset" />
+												<div className="h-3 w-full animate-pulse rounded-sm bg-surface-inset" />
+												<div className="h-3 w-[70%] animate-pulse rounded-sm bg-surface-inset" />
 												<div className="mt-auto flex gap-2 pt-2">
-													<div className="h-2.5 w-16 animate-pulse rounded bg-surface-inset" />
-													<div className="h-2.5 w-16 animate-pulse rounded bg-surface-inset" />
+													<div className="h-2.5 w-16 animate-pulse rounded-sm bg-surface-inset" />
+													<div className="h-2.5 w-16 animate-pulse rounded-sm bg-surface-inset" />
 												</div>
 											</div>
 										</div>
@@ -192,7 +192,7 @@ function MapCard({ mapDef }: { mapDef: MapDefinition }) {
 			// operacionais.
 			className='group flex flex-col overflow-hidden rounded-2xl border border-edge bg-surface-card transition-all hover:border-edge-focus hover:bg-surface-card-hover'
 		>
-			<div className='aspect-[16/9] w-full overflow-hidden bg-surface-inset'>
+			<div className='aspect-video w-full overflow-hidden bg-surface-inset'>
 				<MapThumbnail mapDef={mapDef} />
 			</div>
 			{/* Padding p-5 sm:p-6 alinha com BuyerSegments/HeroMetrics —
@@ -241,7 +241,7 @@ function MapTypeBadge({ type }: { type: MapDefinition["type"] }) {
 	};
 	return (
 		<span
-			className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${palette[type] || "border-edge text-content-muted"}`}
+			className={`shrink-0 rounded-sm border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider ${palette[type] || "border-edge text-content-muted"}`}
 		>
 			{t(type as never)}
 		</span>

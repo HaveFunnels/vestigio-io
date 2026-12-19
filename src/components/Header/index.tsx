@@ -37,7 +37,7 @@ import { AUTH_BASE } from "@/libs/cross-domain-auth";
  *          from the previous version goes away.
  *
  * The transition is a single 500ms ease-out on every property
- * change, no intermediate state. `bg`/`border`/`max-w`/`rounded`/
+ * change, no intermediate state. `bg`/`border`/`max-w`/`rounded-sm`/
  * `padding`/`top` all morph together so visually it looks like the
  * header gathers itself into a pill in one smooth motion.
  */
@@ -112,8 +112,8 @@ const Header = () => {
 				className={`relative mx-auto flex flex-col will-change-[transform,opacity] xl:flex-row xl:items-center xl:justify-between transition-[background,border-color,box-shadow,max-width,padding] duration-500 ease-out ${
 					compact
 						? navbarOpen
-							? "max-w-[620px] rounded-[1.25rem] border border-white/[0.12] bg-[#0c0c14]/95 px-5 py-3 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.55),0_8px_24px_-12px_rgba(16,185,129,0.18)]"
-							: "max-w-[620px] rounded-full border border-white/[0.12] bg-[#0c0c14]/95 px-5 py-2.5 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.55),0_8px_24px_-12px_rgba(16,185,129,0.18)]"
+							? "max-w-[620px] rounded-[1.25rem] border border-white/12 bg-[#0c0c14]/95 px-5 py-3 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.55),0_8px_24px_-12px_rgba(16,185,129,0.18)]"
+							: "max-w-[620px] rounded-full border border-white/12 bg-[#0c0c14]/95 px-5 py-2.5 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.55),0_8px_24px_-12px_rgba(16,185,129,0.18)]"
 						: "max-w-[1170px] rounded-full border border-transparent bg-transparent px-4 py-4 shadow-none sm:px-8"
 				}`}
 			>
@@ -147,30 +147,30 @@ const Header = () => {
 						<span className='relative block h-5.5 w-5.5 cursor-pointer'>
 							<span className='du-block absolute right-0 h-full w-full'>
 								<span
-									className={`relative left-0 top-0 my-1 block h-0.5 w-0 rounded-sm bg-white delay-[0] duration-200 ease-in-out ${
-										!navbarOpen && "!w-full delay-300"
+									className={`relative left-0 top-0 my-1 block h-0.5 w-0 rounded-xs bg-white delay-[0] duration-200 ease-in-out ${
+										!navbarOpen && "w-full! delay-300"
 									}`}
 								></span>
 								<span
-									className={`relative left-0 top-0 my-1 block h-0.5 w-0 rounded-sm bg-white delay-150 duration-200 ease-in-out ${
-										!navbarOpen && "delay-400 !w-full"
+									className={`relative left-0 top-0 my-1 block h-0.5 w-0 rounded-xs bg-white delay-150 duration-200 ease-in-out ${
+										!navbarOpen && "delay-400 w-full!"
 									}`}
 								></span>
 								<span
-									className={`relative left-0 top-0 my-1 block h-0.5 w-0 rounded-sm bg-white delay-200 duration-200 ease-in-out ${
-										!navbarOpen && "!w-full delay-500"
+									className={`relative left-0 top-0 my-1 block h-0.5 w-0 rounded-xs bg-white delay-200 duration-200 ease-in-out ${
+										!navbarOpen && "w-full! delay-500"
 									}`}
 								></span>
 							</span>
 							<span className='du-block absolute right-0 h-full w-full rotate-45'>
 								<span
-									className={`absolute left-2.5 top-0 block h-full w-0.5 rounded-sm bg-white delay-300 duration-200 ease-in-out ${
-										!navbarOpen && "!h-0 delay-[0]"
+									className={`absolute left-2.5 top-0 block h-full w-0.5 rounded-xs bg-white delay-300 duration-200 ease-in-out ${
+										!navbarOpen && "h-0! delay-[0]"
 									}`}
 								></span>
 								<span
-									className={`delay-400 absolute left-0 top-2.5 block h-0.5 w-full rounded-sm bg-white duration-200 ease-in-out ${
-										!navbarOpen && "dealy-200 !h-0"
+									className={`delay-400 absolute left-0 top-2.5 block h-0.5 w-full rounded-xs bg-white duration-200 ease-in-out ${
+										!navbarOpen && "dealy-200 h-0!"
 									}`}
 								></span>
 							</span>
@@ -181,7 +181,7 @@ const Header = () => {
 				<div
 					className={`w-full items-center justify-between ${
 						navbarOpen
-							? "mt-4 block max-h-[70vh] overflow-y-auto rounded-[1rem] bg-[#181822] p-5 shadow-lg sm:max-h-[60vh] sm:p-6 xl:mt-0 xl:bg-transparent xl:p-0 xl:shadow-none"
+							? "mt-4 block max-h-[70vh] overflow-y-auto rounded-2xl bg-[#181822] p-5 shadow-lg sm:max-h-[60vh] sm:p-6 xl:mt-0 xl:bg-transparent xl:p-0 xl:shadow-none"
 							: "hidden xl:flex"
 					} xl:flex xl:h-auto`}
 				>
@@ -209,7 +209,7 @@ const Header = () => {
 										}
 										target={item?.newTab ? "_blank" : ""}
 										rel={item?.newTab ? "noopener noreferrer" : ""}
-										className={`flex truncate whitespace-nowrap rounded-[0.5rem] px-3 py-2.5 text-sm font-medium xl:px-4 xl:py-1.5 ${
+										className={`flex truncate whitespace-nowrap rounded-lg px-3 py-2.5 text-sm font-medium xl:px-4 xl:py-1.5 ${
 											pathUrl === item?.path
 												? "bg-white/10 text-white"
 												: "text-gray-400 hover:bg-white/5 hover:text-white"
@@ -229,7 +229,7 @@ const Header = () => {
 							<>
 								<Link
 									href={`${AUTH_BASE}/auth/signin`}
-									className={`whitespace-nowrap rounded-[0.5rem] text-center text-sm font-medium text-gray-300 transition-all duration-300 hover:text-white ${
+									className={`whitespace-nowrap rounded-lg text-center text-sm font-medium text-gray-300 transition-all duration-300 hover:text-white ${
 										compact ? "px-3 py-1" : "px-4 py-2"
 									}`}
 								>

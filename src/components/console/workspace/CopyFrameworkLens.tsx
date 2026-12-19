@@ -320,7 +320,7 @@ export default function CopyFrameworkLens() {
 	if (pagesLoading) {
 		return (
 			<section className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
-				<h2 className="mb-3 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+				<h2 className="mb-3 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 					{t("label")}
 				</h2>
 				<p className="text-[12px] text-content-muted">{t("loading_scores")}</p>
@@ -359,7 +359,7 @@ export default function CopyFrameworkLens() {
 			{/* Top header — title + subtitle on the left, page selector on the right. */}
 			<div className="mb-4 flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
-					<h2 className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+					<h2 className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 						{t("label")}
 					</h2>
 					<p className="mt-1 text-[12px] text-content-muted">{t("subtitle")}</p>
@@ -370,7 +370,7 @@ export default function CopyFrameworkLens() {
 						<select
 							value={effectiveSlot}
 							onChange={(e) => setSelectedSlot(e.target.value as PageSlot)}
-							className="rounded-md border border-edge bg-surface-card px-2 py-1 font-mono text-[11px] text-content focus:outline-none focus:ring-1 focus:ring-emerald-500"
+							className="rounded-md border border-edge bg-surface-card px-2 py-1 font-mono text-[11px] text-content focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
 						>
 							{availableSlots.map((s) => (
 								<option key={s} value={s}>
@@ -386,7 +386,7 @@ export default function CopyFrameworkLens() {
 			    page_content evidence yet. The checklist below still shows
 			    every criterion so the user can study the framework. */}
 			{hasNoPages && (
-				<div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-50 px-3 py-2 text-[11px] text-amber-700 dark:bg-amber-500/[0.04] dark:text-amber-300/90">
+				<div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-50 px-3 py-2 text-[11px] text-amber-700 dark:bg-amber-500/4 dark:text-amber-300/90">
 					{t("awaiting_pages")}
 				</div>
 			)}
@@ -411,12 +411,12 @@ export default function CopyFrameworkLens() {
 								aria-pressed={isActive}
 								className={`flex min-w-[72px] md:min-w-[110px] lg:min-w-[128px] flex-col items-center gap-1.5 rounded-xl border px-3 md:px-4 py-2 transition-all duration-200 ${
 									isActive
-										? "border-emerald-500/60 bg-emerald-500/[0.08] shadow-[inset_0_0_0_1px_rgba(16,185,129,0.18)]"
+										? "border-emerald-500/60 bg-emerald-500/8 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.18)]"
 										: "border-edge bg-surface-card/40 hover:-translate-y-px hover:border-edge-strong hover:bg-surface-card-hover"
 								}`}
 							>
 								<span
-									className={`font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-semibold uppercase tracking-[0.06em] ${
+									className={`font-(family-name:--font-jetbrains-mono) text-[11px] font-semibold uppercase tracking-[0.06em] ${
 										isActive
 											? "text-emerald-700 dark:text-emerald-300"
 											: "text-content"
@@ -440,7 +440,7 @@ export default function CopyFrameworkLens() {
 									})}
 								</div>
 								<span
-									className={`font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium tabular-nums ${scoreClass(score)}`}
+									className={`font-(family-name:--font-jetbrains-mono) text-[10px] font-medium tabular-nums ${scoreClass(score)}`}
 								>
 									{score !== null ? `${score}%` : "—"}
 								</span>
@@ -452,7 +452,7 @@ export default function CopyFrameworkLens() {
 								className="pointer-events-none invisible absolute bottom-full left-1/2 z-30 mb-2 w-60 -translate-x-1/2 rounded-xl border border-edge bg-surface-card p-3 opacity-0 shadow-xl transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
 							>
 								<div className="flex items-baseline justify-between gap-2">
-									<div className="font-[family-name:var(--font-jetbrains-mono)] text-[11px] font-bold uppercase tracking-[0.06em] text-content">
+									<div className="font-(family-name:--font-jetbrains-mono) text-[11px] font-bold uppercase tracking-[0.06em] text-content">
 										{pickText(fw.name, fwLocale)}
 									</div>
 									<span className="shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-emerald-600 dark:text-emerald-400">
@@ -475,7 +475,7 @@ export default function CopyFrameworkLens() {
 				<div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-edge/60 pb-4">
 					<div className="min-w-0 max-w-xl">
 						<div className="flex items-baseline gap-2">
-							<h3 className="font-[family-name:var(--font-jetbrains-mono)] text-[12px] font-bold uppercase tracking-[0.08em] text-content">
+							<h3 className="font-(family-name:--font-jetbrains-mono) text-[12px] font-bold uppercase tracking-[0.08em] text-content">
 								{pickText(framework.name, fwLocale)}
 							</h3>
 							<span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.08em] text-emerald-600 dark:text-emerald-400">
@@ -489,7 +489,7 @@ export default function CopyFrameworkLens() {
 					{auditScore !== null && auditPassed !== null && (
 						<div className="shrink-0 text-right">
 							<div
-								className={`font-[family-name:var(--font-jetbrains-mono)] text-3xl font-medium tabular-nums leading-none ${scoreClass(auditScore)}`}
+								className={`font-(family-name:--font-jetbrains-mono) text-3xl font-medium tabular-nums leading-none ${scoreClass(auditScore)}`}
 							>
 								{auditScore}%
 							</div>

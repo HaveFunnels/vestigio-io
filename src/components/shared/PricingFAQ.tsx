@@ -65,7 +65,7 @@ const PricingFAQ = ({ faqs = DEFAULT_FAQS }: PricingFAQProps) => {
 						return (
 							<div
 								key={i}
-								className="rounded-2xl border border-white/5 bg-white/[0.02] transition-colors duration-200 hover:border-white/10"
+								className="rounded-2xl border border-white/5 bg-white/2 transition-colors duration-200 hover:border-white/10"
 							>
 								<button
 									onClick={() => setOpenIndex(isOpen ? null : i)}
@@ -79,7 +79,7 @@ const PricingFAQ = ({ faqs = DEFAULT_FAQS }: PricingFAQProps) => {
 										height="18"
 										viewBox="0 0 18 18"
 										fill="none"
-										className={`shrink-0 text-zinc-500 transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] ${isOpen ? "rotate-180" : ""}`}
+										className={`shrink-0 text-zinc-500 transition-transform duration-300 ease-in-out ${isOpen ? "rotate-180" : ""}`}
 									>
 										<path
 											d="M4.5 6.75L9 11.25L13.5 6.75"
@@ -93,7 +93,7 @@ const PricingFAQ = ({ faqs = DEFAULT_FAQS }: PricingFAQProps) => {
 
 								{/* CSS grid 0fr->1fr: the only reliable CSS-only auto-height animation */}
 								<div
-									className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]"
+									className="grid transition-[grid-template-rows] duration-300 ease-in-out"
 									style={{
 										gridTemplateRows: isOpen ? "1fr" : "0fr",
 									}}

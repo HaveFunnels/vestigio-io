@@ -74,7 +74,7 @@ export default async function ActivatePage({ params }: PageProps) {
 
 	return (
 		<main className="relative min-h-screen overflow-hidden bg-[#070710]">
-			<div className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-[600px] bg-gradient-to-b from-emerald-900/15 via-emerald-900/5 to-transparent" />
+			<div className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-[600px] bg-linear-to-b from-emerald-900/15 via-emerald-900/5 to-transparent" />
 			<div className="pointer-events-none absolute left-1/2 top-0 -z-1 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-emerald-700/10 blur-[120px]" />
 
 			<div className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center px-4 py-12">

@@ -56,7 +56,7 @@ const SolutionLayers = async () => {
 		<section className="relative bg-[#090911] py-16 sm:py-20 lg:py-28">
 			{/* Restrained rose ambient — problem cue, not loud */}
 			<div
-				className="pointer-events-none absolute left-1/2 top-[30%] -z-10 h-[400px] w-[500px] -translate-x-1/2 rounded-full bg-rose-900/[0.05] blur-[100px]"
+				className="pointer-events-none absolute left-1/2 top-[30%] -z-10 h-[400px] w-[500px] -translate-x-1/2 rounded-full bg-rose-900/5 blur-[100px]"
 				aria-hidden
 			/>
 
@@ -99,7 +99,7 @@ const SolutionLayers = async () => {
 					<div className="pl-0">{renderBold(t("ciclo.step1"))}</div>
 					<div className="pl-6 sm:pl-10">{renderBold(t("ciclo.step2"))}</div>
 					<div className="pl-12 sm:pl-20">{renderBold(t("ciclo.step3"))}</div>
-					<div className="pl-[4.5rem] sm:pl-[7.5rem]">{renderBold(t("ciclo.step4"))}</div>
+					<div className="pl-18 sm:pl-30">{renderBold(t("ciclo.step4"))}</div>
 				</div>
 				<p className="mt-6 text-[13px] leading-relaxed text-content-muted sm:text-[14px]">
 					{renderBold(t("ciclo.aside"))}
@@ -123,8 +123,8 @@ const SolutionLayers = async () => {
 								</dd>
 							</div>
 						))}
-						<div className="!mt-5 h-px w-full bg-content-faint/25" />
-						<div className="!mt-5 flex items-center gap-5">
+						<div className="mt-5! h-px w-full bg-content-faint/25" />
+						<div className="mt-5! flex items-center gap-5">
 							<dt className="text-[36px] font-bold leading-none tabular-nums tracking-tighter text-rose-300/90 sm:text-[44px]">
 								1
 							</dt>

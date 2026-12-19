@@ -169,7 +169,7 @@ export default function CompetitorsSection({ envId }: Props) {
 						value={newDomain}
 						onChange={(e) => setNewDomain(e.target.value)}
 						placeholder="dominio.com"
-						className="flex-1 rounded-lg border border-edge bg-surface-inset/40 px-3 py-2 font-mono text-[13px] text-content placeholder:text-content-faint outline-none transition-colors focus:border-edge-focus"
+						className="flex-1 rounded-lg border border-edge bg-surface-inset/40 px-3 py-2 font-mono text-[13px] text-content placeholder:text-content-faint outline-hidden transition-colors focus:border-edge-focus"
 						disabled={submitting}
 					/>
 					<input
@@ -177,7 +177,7 @@ export default function CompetitorsSection({ envId }: Props) {
 						value={newLabel}
 						onChange={(e) => setNewLabel(e.target.value)}
 						placeholder="Rótulo (opcional)"
-						className="flex-1 rounded-lg border border-edge bg-surface-inset/40 px-3 py-2 text-[13px] text-content placeholder:text-content-faint outline-none transition-colors focus:border-edge-focus"
+						className="flex-1 rounded-lg border border-edge bg-surface-inset/40 px-3 py-2 text-[13px] text-content placeholder:text-content-faint outline-hidden transition-colors focus:border-edge-focus"
 						disabled={submitting}
 					/>
 					<button

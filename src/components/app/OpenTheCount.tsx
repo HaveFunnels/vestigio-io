@@ -78,7 +78,7 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 				<div className="mt-2 rounded-mid border border-edge bg-surface-inset p-3">
 					{error && <p className="text-[12px] text-attention">{error}</p>}
 					{!error && !rows && (
-						<div className="h-16 animate-pulse rounded bg-surface-card" />
+						<div className="h-16 animate-pulse rounded-sm bg-surface-card" />
 					)}
 					{rows && (
 						<>

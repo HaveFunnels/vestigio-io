@@ -83,7 +83,7 @@ export default function PreAuditEmptyState({ surface }: Props) {
 			<div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400">
 				<Icon size={24} weight="duotone" />
 			</div>
-			<h2 className="font-[family-name:var(--font-fraunces)] text-[22px] font-medium leading-snug text-content">
+			<h2 className="font-(family-name:--font-fraunces) text-[22px] font-medium leading-snug text-content">
 				{t(`${surface}.title`)}
 			</h2>
 			<p className="mt-2 max-w-md text-[13px] leading-relaxed text-content-muted">

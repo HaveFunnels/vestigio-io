@@ -183,7 +183,7 @@ export default function MethodologyPopover(props: MethodologyPopoverProps) {
 					<div className="mb-2 space-y-1">
 						<div className="flex items-center gap-2">
 							<span
-								className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${chipClass}`}
+								className={`inline-flex items-center rounded-sm border px-1.5 py-0.5 text-[10px] font-medium ${chipClass}`}
 							>
 								{basisInfo.label_pt}
 							</span>
@@ -239,7 +239,7 @@ export default function MethodologyPopover(props: MethodologyPopoverProps) {
 					)}
 
 					{basis === "heuristic" && (
-						<div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/[0.04] px-2.5 py-1.5">
+						<div className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/4 px-2.5 py-1.5">
 							<a
 								href="/app/settings#business-inputs"
 								className="text-[11px] font-medium text-amber-600 hover:underline dark:text-amber-400"

@@ -122,7 +122,7 @@ export default function LeadThankYouPage() {
 	return (
 		<div className="relative min-h-screen overflow-hidden bg-[#070710]">
 			{/* Ambient gradient */}
-			<div className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-[800px] bg-gradient-to-b from-emerald-900/15 via-emerald-900/5 to-transparent" />
+			<div className="pointer-events-none absolute inset-x-0 top-0 -z-1 h-[800px] bg-linear-to-b from-emerald-900/15 via-emerald-900/5 to-transparent" />
 			<div className="pointer-events-none absolute left-1/2 top-0 -z-1 h-[500px] w-[800px] -translate-x-1/2 rounded-full bg-emerald-700/12 blur-[120px]" />
 
 			<header className="border-b border-zinc-900 px-4 py-4">
@@ -174,7 +174,7 @@ export default function LeadThankYouPage() {
 				</section>
 
 				{/* ─── Activation email block ─── */}
-				<section className="mt-10 overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-br from-emerald-950/40 via-zinc-950 to-zinc-950 p-6">
+				<section className="mt-10 overflow-hidden rounded-2xl border border-emerald-500/25 bg-linear-to-br from-emerald-950/40 via-zinc-950 to-zinc-950 p-6">
 					<div className="flex items-start gap-4">
 						<div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/15">
 							<svg

@@ -72,6 +72,7 @@ export default function GroundTruthColumn({
 	const [week, setWeek] = useState(thisMonday());
 	const [booked, setBooked] = useState("");
 	const [showed, setShowed] = useState("");
+	const [revenueBrl, setRevenueBrl] = useState("");
 	const [note, setNote] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [saved, setSaved] = useState(false);
@@ -88,12 +89,19 @@ export default function GroundTruthColumn({
 			const r = await fetch("/api/traffic-ground-truth", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ week, booked, showed, note }),
+				// `revenueBrl` used to be missing from this body. The column
+				// existed in the schema and the API already accepted it, and
+				// the only paying account is an e-commerce store, so the one
+				// customer this feature was built for had literally nowhere
+				// to type their number. That, and not disinterest, is the
+				// best explanation for the table being empty.
+				body: JSON.stringify({ week, booked, showed, revenueBrl, note }),
 			});
 			if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message ?? "erro");
 			setSaved(true);
 			setBooked("");
 			setShowed("");
+			setRevenueBrl("");
 			setNote("");
 			onSaved();
 		} catch {
@@ -123,15 +131,26 @@ export default function GroundTruthColumn({
 	const noun = stitch?.outcomeKind ? OUTCOME_NOUN[stitch.outcomeKind] : null;
 	const filled = stitch?.filledWeeks ?? 0;
 
+	// Which number this business actually has. The screen used to ask
+	// every account for "Agendaram" and "Compareceram", which is a
+	// clinic's week, and the only paying account sells airtight
+	// containers. An account that has already answered in attendances
+	// keeps being asked in attendances; everybody else is asked for
+	// faturamento, which is what the primary user of this product earns
+	// in. A field that does not describe your week is a field you do not
+	// fill, and an unfilled field looks exactly like an uninterested
+	// customer.
+	const serviceAccount = stitch?.outcomeKind === "showed" || stitch?.outcomeKind === "booked";
+
 	return (
 		<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 			<div className="mb-1 text-[14.5px] font-semibold text-content">
 				A parte que a gente não consegue medir
 			</div>
 			<p className="mb-4 text-[12.5px] leading-relaxed text-content-muted">
-				O pixel vê o site. Ele não vê a cadeira, não vê a ligação que fechou e não vê quem
-				marcou e não apareceu. Se você escrever duas células por semana, a gente costura com
-				o que mediu.
+				{serviceAccount
+					? "O pixel vê o site. Ele não vê a ligação que fechou e não vê quem marcou e não apareceu. Se você escrever duas células por semana, a gente costura com o que mediu."
+					: "O pixel vê o site. Ele não vê quanto entrou, não vê o que foi cancelado e não vê o que voltou como devolução. Se você escrever um número por semana, a gente costura com o que mediu."}
 			</p>
 
 			{/* The return, placed above the inputs because that is the
@@ -167,32 +186,49 @@ export default function GroundTruthColumn({
 						type="date"
 						value={week}
 						onChange={(e) => setWeek(e.target.value)}
-						className="w-[9.5rem] rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] text-content"
+						className="w-38 rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] text-content"
 					/>
 				</label>
-				<label className="flex flex-col gap-1">
-					<span className="text-[11px] text-content-muted">Agendaram</span>
-					<input
-						type="number"
-						min={0}
-						inputMode="numeric"
-						value={booked}
-						onChange={(e) => setBooked(e.target.value)}
-						className="w-24 rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] tabular-nums text-content"
-					/>
-				</label>
-				<label className="flex flex-col gap-1">
-					<span className="text-[11px] text-content-muted">Compareceram</span>
-					<input
-						type="number"
-						min={0}
-						inputMode="numeric"
-						value={showed}
-						onChange={(e) => setShowed(e.target.value)}
-						className="w-24 rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] tabular-nums text-content"
-					/>
-				</label>
-				<label className="flex min-w-[12rem] flex-1 flex-col gap-1">
+				{serviceAccount ? (
+					<>
+						<label className="flex flex-col gap-1">
+							<span className="text-[11px] text-content-muted">Agendaram</span>
+							<input
+								type="number"
+								min={0}
+								inputMode="numeric"
+								value={booked}
+								onChange={(e) => setBooked(e.target.value)}
+								className="w-24 rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] tabular-nums text-content"
+							/>
+						</label>
+						<label className="flex flex-col gap-1">
+							<span className="text-[11px] text-content-muted">Compareceram</span>
+							<input
+								type="number"
+								min={0}
+								inputMode="numeric"
+								value={showed}
+								onChange={(e) => setShowed(e.target.value)}
+								className="w-24 rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] tabular-nums text-content"
+							/>
+						</label>
+					</>
+				) : (
+					<label className="flex flex-col gap-1">
+						<span className="text-[11px] text-content-muted">Faturamento da semana</span>
+						<input
+							type="number"
+							min={0}
+							inputMode="numeric"
+							value={revenueBrl}
+							onChange={(e) => setRevenueBrl(e.target.value)}
+							placeholder="18400"
+							className="w-32 rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] tabular-nums text-content placeholder:text-content-faint"
+						/>
+					</label>
+				)}
+				<label className="flex min-w-48 flex-1 flex-col gap-1">
 					<span className="text-[11px] text-content-muted">
 						Algo sobre a semana (opcional)
 					</span>
@@ -207,7 +243,7 @@ export default function GroundTruthColumn({
 				<button
 					type="button"
 					onClick={save}
-					disabled={saving || (!booked && !showed && !note)}
+					disabled={saving || (!booked && !showed && !revenueBrl && !note)}
 					className="rounded-pill bg-accent px-4 py-1.5 text-[13px] font-medium text-white disabled:opacity-40"
 				>
 					{saving ? "salvando" : "salvar a semana"}
@@ -257,10 +293,10 @@ export default function GroundTruthColumn({
 							type="date"
 							value={changeOn}
 							onChange={(e) => setChangeOn(e.target.value)}
-							className="w-[9.5rem] rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] text-content"
+							className="w-38 rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] text-content"
 						/>
 					</label>
-					<label className="flex min-w-[14rem] flex-1 flex-col gap-1">
+					<label className="flex min-w-56 flex-1 flex-col gap-1">
 						<span className="text-[11px] text-content-muted">O que você mexeu</span>
 						<input
 							type="text"

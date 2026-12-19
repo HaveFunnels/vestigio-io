@@ -30,7 +30,7 @@ export default function ActionDrawerContent({ node }: { node: MapNode }) {
             </span>
           )}
           {!!node.metadata.cross_pack && (
-            <span className="inline-flex rounded border border-emerald-500/40 bg-emerald-500/5 px-2 py-0.5 text-xs text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex rounded-sm border border-emerald-500/40 bg-emerald-500/5 px-2 py-0.5 text-xs text-emerald-600 dark:text-emerald-400">
               {t("drawer.crossPack")}
             </span>
           )}

@@ -27,7 +27,7 @@ export default function RootCauseDrawerContent({ node }: { node: MapNode }) {
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {node.severity && <SeverityBadge value={node.severity} />}
           {category && (
-            <span className="rounded border border-edge px-2 py-0.5 text-xs text-content-muted">
+            <span className="rounded-sm border border-edge px-2 py-0.5 text-xs text-content-muted">
               {category}
             </span>
           )}
@@ -93,7 +93,7 @@ export default function RootCauseDrawerContent({ node }: { node: MapNode }) {
             {(node.metadata.affected_packs as string[]).map((pack) => (
               <span
                 key={pack}
-                className="rounded border border-edge px-2 py-0.5 text-xs text-content-muted"
+                className="rounded-sm border border-edge px-2 py-0.5 text-xs text-content-muted"
               >
                 {pack.replace(/_/g, " ")}
               </span>

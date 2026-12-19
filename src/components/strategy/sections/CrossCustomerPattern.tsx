@@ -60,7 +60,7 @@ export default function CrossCustomerPattern({ pattern }: Props) {
 
 			<div
 				data-vsgp-card
-				className="rounded-2xl border border-edge bg-gradient-to-br from-surface-card to-surface-inset/30 p-6"
+				className="rounded-2xl border border-edge bg-linear-to-br from-surface-card to-surface-inset/30 p-6"
 			>
 				<p className="font-serif text-[17px] leading-[1.6] text-content-secondary">
 					Dos{" "}

@@ -178,7 +178,7 @@ const VERDICT: Record<CampaignRow["verdict"], { label: string; cls: string }> = 
 	// nothing.
 	escalar: {
 		label: "põe mais verba",
-		cls: "bg-accent/[0.10] text-accent-text border-accent/25",
+		cls: "bg-accent/10 text-accent-text border-accent/25",
 	},
 	parada: {
 		label: "já parou",
@@ -194,7 +194,7 @@ const VERDICT: Record<CampaignRow["verdict"], { label: string; cls: string }> = 
 	},
 	medicao_suspeita: {
 		label: "medição suspeita",
-		cls: "bg-violet-500/[0.08] text-violet-700 dark:text-violet-300 border-violet-500/20",
+		cls: "bg-violet-500/8 text-violet-700 dark:text-violet-300 border-violet-500/20",
 	},
 	observar: {
 		label: "observar",
@@ -202,7 +202,7 @@ const VERDICT: Record<CampaignRow["verdict"], { label: string; cls: string }> = 
 	},
 	entregando: {
 		label: "entregando",
-		cls: "bg-emerald-500/[0.08] text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
+		cls: "bg-emerald-500/8 text-emerald-700 dark:text-emerald-400 border-emerald-500/20",
 	},
 };
 
@@ -582,7 +582,7 @@ export default function TrafficStatementPage() {
 			    brand. It holds what changed because that is the only
 			    part of this screen that is true only this week. */}
 			{decisionCount > 0 && (
-				<div className="mb-6 overflow-hidden rounded-card bg-gradient-to-br from-[#0A5240] to-[#073A2D] text-[#D3EDE2]">
+				<div className="mb-6 overflow-hidden rounded-card bg-linear-to-br from-[#0A5240] to-[#073A2D] text-[#D3EDE2]">
 					<div className="flex items-center gap-3 px-5 pb-1 pt-5">
 						<span className="grid h-8 w-8 place-items-center rounded-mid bg-white/15 text-white">
 							<IconChange />

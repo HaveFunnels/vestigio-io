@@ -235,10 +235,10 @@ export default function CommandPalette({ enabled = true }: { enabled?: boolean }
     <>
       {/* ── Command Palette Modal ── */}
       {open && (
-        <div className="fixed inset-0 z-[100] flex items-start justify-center px-4 pt-[15vh] sm:px-0 sm:pt-[20vh]">
+        <div className="fixed inset-0 z-100 flex items-start justify-center px-4 pt-[15vh] sm:px-0 sm:pt-[20vh]">
           {/* Backdrop */}
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => {
               setOpen(false);
               setQuery("");
@@ -248,7 +248,7 @@ export default function CommandPalette({ enabled = true }: { enabled?: boolean }
           {/* Modal */}
           <div className="relative w-full max-w-sm overflow-hidden rounded-xl border border-white/10 bg-[#181822] shadow-2xl shadow-black/50 sm:max-w-lg">
             {/* Search input */}
-            <div className="flex items-center gap-3 border-b border-white/[0.06] px-4">
+            <div className="flex items-center gap-3 border-b border-white/6 px-4">
               <svg
                 className="h-4 w-4 shrink-0 text-white/30"
                 fill="none"
@@ -269,9 +269,9 @@ export default function CommandPalette({ enabled = true }: { enabled?: boolean }
                 onChange={(e) => setQuery(e.target.value)}
                 onKeyDown={handlePaletteKeyDown}
                 placeholder="Search pages..."
-                className="flex-1 bg-transparent py-3.5 text-sm text-white placeholder:text-white/30 focus:outline-none"
+                className="flex-1 bg-transparent py-3.5 text-sm text-white placeholder:text-white/30 focus:outline-hidden"
               />
-              <kbd className="hidden rounded border border-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/25 sm:inline-block">
+              <kbd className="hidden rounded-sm border border-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/25 sm:inline-block">
                 ESC
               </kbd>
             </div>
@@ -297,14 +297,14 @@ export default function CommandPalette({ enabled = true }: { enabled?: boolean }
                       className={`flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors ${
                         i === selectedIndex
                           ? "bg-white/5 text-white"
-                          : "text-white/60 hover:bg-white/[0.03]"
+                          : "text-white/60 hover:bg-white/3"
                       }`}
                     >
                       <div
                         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
                           i === selectedIndex
                             ? "bg-white/10 text-white"
-                            : "bg-white/[0.04] text-white/40"
+                            : "bg-white/4 text-white/40"
                         }`}
                       >
                         <svg
@@ -330,7 +330,7 @@ export default function CommandPalette({ enabled = true }: { enabled?: boolean }
                         </p>
                       </div>
                       {i === selectedIndex && (
-                        <kbd className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 text-[10px] text-white/25">
+                        <kbd className="shrink-0 rounded-sm border border-white/10 px-1.5 py-0.5 text-[10px] text-white/25">
                           &crarr;
                         </kbd>
                       )}
@@ -341,18 +341,18 @@ export default function CommandPalette({ enabled = true }: { enabled?: boolean }
             </div>
 
             {/* Footer hints */}
-            <div className="flex items-center gap-4 border-t border-white/[0.06] px-4 py-2">
+            <div className="flex items-center gap-4 border-t border-white/6 px-4 py-2">
               <span className="flex items-center gap-1 text-[10px] text-white/25">
-                <kbd className="rounded border border-white/10 px-1 py-0.5">&uarr;</kbd>
-                <kbd className="rounded border border-white/10 px-1 py-0.5">&darr;</kbd>
+                <kbd className="rounded-sm border border-white/10 px-1 py-0.5">&uarr;</kbd>
+                <kbd className="rounded-sm border border-white/10 px-1 py-0.5">&darr;</kbd>
                 navigate
               </span>
               <span className="flex items-center gap-1 text-[10px] text-white/25">
-                <kbd className="rounded border border-white/10 px-1 py-0.5">&crarr;</kbd>
+                <kbd className="rounded-sm border border-white/10 px-1 py-0.5">&crarr;</kbd>
                 select
               </span>
               <span className="flex items-center gap-1 text-[10px] text-white/25">
-                <kbd className="rounded border border-white/10 px-1 py-0.5">esc</kbd>
+                <kbd className="rounded-sm border border-white/10 px-1 py-0.5">esc</kbd>
                 close
               </span>
             </div>
@@ -362,26 +362,26 @@ export default function CommandPalette({ enabled = true }: { enabled?: boolean }
 
       {/* ── Shortcuts Help Modal ── */}
       {showShortcuts && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center">
+        <div className="fixed inset-0 z-100 flex items-center justify-center">
           <div
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60 backdrop-blur-xs"
             onClick={() => setShowShortcuts(false)}
           />
           <div className="relative w-full max-w-sm overflow-hidden rounded-xl border border-white/10 bg-[#181822] shadow-2xl shadow-black/50">
-            <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-3.5">
+            <div className="flex items-center justify-between border-b border-white/6 px-5 py-3.5">
               <h2 className="text-sm font-semibold text-white">
                 Keyboard Shortcuts
               </h2>
               <button
                 onClick={() => setShowShortcuts(false)}
-                className="rounded p-1 text-white/30 hover:bg-white/[0.06] hover:text-white/60"
+                className="rounded-sm p-1 text-white/30 hover:bg-white/6 hover:text-white/60"
               >
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <div className="divide-y divide-white/[0.04] px-5 py-2">
+            <div className="divide-y divide-white/4 px-5 py-2">
               {SHORTCUTS.map((s, i) => (
                 <div
                   key={i}
@@ -398,7 +398,7 @@ export default function CommandPalette({ enabled = true }: { enabled?: boolean }
                             +
                           </span>
                         )}
-                        <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-white/40">
+                        <kbd className="rounded-sm border border-white/10 bg-white/4 px-1.5 py-0.5 text-[10px] font-medium text-white/40">
                           {k}
                         </kbd>
                       </span>
@@ -407,9 +407,9 @@ export default function CommandPalette({ enabled = true }: { enabled?: boolean }
                 </div>
               ))}
             </div>
-            <div className="border-t border-white/[0.06] px-5 py-2.5 text-center">
+            <div className="border-t border-white/6 px-5 py-2.5 text-center">
               <span className="text-[10px] text-white/20">
-                Press <kbd className="rounded border border-white/10 px-1 py-0.5 text-white/30">ESC</kbd> to close
+                Press <kbd className="rounded-sm border border-white/10 px-1 py-0.5 text-white/30">ESC</kbd> to close
               </span>
             </div>
           </div>

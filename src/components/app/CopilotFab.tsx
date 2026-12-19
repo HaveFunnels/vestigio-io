@@ -114,11 +114,11 @@ export default function CopilotFab() {
 						}
 					}}
 					className="
-						fixed bottom-4 right-4 z-[45]
+						fixed bottom-4 right-4 z-45
 						flex items-center gap-2.5
 						rounded-full pl-3 pr-4 py-2.5
 						text-sm font-medium cursor-pointer
-						bg-black/80 text-white backdrop-blur-sm
+						bg-black/80 text-white backdrop-blur-xs
 						border border-white/10
 						shadow-[0_0_12px_-2px_rgba(255,255,255,0.2),0_0_4px_0px_rgba(255,255,255,0.08)]
 						hover:border-white/20 hover:shadow-[0_0_18px_-2px_rgba(255,255,255,0.3),0_0_6px_0px_rgba(255,255,255,0.1)]

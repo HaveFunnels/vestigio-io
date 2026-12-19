@@ -736,7 +736,7 @@ export default function FindingsPage() {
 			className: "w-24",
 			render: (row) =>
 				row.polarity === "positive" ? (
-					<span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-600 dark:text-emerald-400">
+					<span className="rounded-sm bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-600 dark:text-emerald-400">
 						{tc("healthy")}
 					</span>
 				) : (
@@ -887,8 +887,8 @@ export default function FindingsPage() {
 										key={i}
 										className="rounded-2xl border border-edge bg-surface-card p-5"
 									>
-										<div className="mb-2 h-2.5 w-24 animate-pulse rounded bg-surface-inset" />
-										<div className="h-7 w-20 animate-pulse rounded bg-surface-inset" />
+										<div className="mb-2 h-2.5 w-24 animate-pulse rounded-sm bg-surface-inset" />
+										<div className="h-7 w-20 animate-pulse rounded-sm bg-surface-inset" />
 									</div>
 								))}
 							</div>
@@ -908,11 +908,11 @@ export default function FindingsPage() {
 										<div className="flex items-start justify-between gap-4">
 											<div className="flex-1 space-y-2">
 												<div className="flex items-center gap-2">
-													<div className="h-5 w-16 animate-pulse rounded bg-surface-inset" />
-													<div className="h-5 w-20 animate-pulse rounded bg-surface-inset" />
+													<div className="h-5 w-16 animate-pulse rounded-sm bg-surface-inset" />
+													<div className="h-5 w-20 animate-pulse rounded-sm bg-surface-inset" />
 												</div>
-												<div className="h-5 w-[80%] animate-pulse rounded bg-surface-inset" />
-												<div className="h-3.5 w-[55%] animate-pulse rounded bg-surface-inset" />
+												<div className="h-5 w-[80%] animate-pulse rounded-sm bg-surface-inset" />
+												<div className="h-3.5 w-[55%] animate-pulse rounded-sm bg-surface-inset" />
 											</div>
 											<div className="h-14 w-24 animate-pulse rounded-lg bg-surface-inset" />
 										</div>
@@ -1051,7 +1051,7 @@ export default function FindingsPage() {
 						value={searchQuery}
 						onChange={(e) => setSearchQuery(e.target.value)}
 						placeholder="Buscar por título, URL, causa raiz, pack…"
-						className="w-full rounded-md border border-edge bg-surface-card px-3 py-1.5 pl-8 text-[13px] text-content placeholder-content-faint focus:border-edge-focus focus:outline-none"
+						className="w-full rounded-md border border-edge bg-surface-card px-3 py-1.5 pl-8 text-[13px] text-content placeholder-content-faint focus:border-edge-focus focus:outline-hidden"
 						autoComplete="off"
 						spellCheck={false}
 					/>
@@ -1138,7 +1138,7 @@ export default function FindingsPage() {
 						<select
 							value={lens}
 							onChange={(e) => updateLens(e.currentTarget.value as LensId)}
-							className="appearance-none rounded-md border border-edge bg-surface-card py-1 pl-2.5 pr-7 text-[12px] font-medium text-content outline-none cursor-pointer hover:border-edge-focus"
+							className="appearance-none rounded-md border border-edge bg-surface-card py-1 pl-2.5 pr-7 text-[12px] font-medium text-content outline-hidden cursor-pointer hover:border-edge-focus"
 						>
 							{LENS_ORDER.map((id) => (
 								<option key={id} value={id}>{LENS_LABEL[id]}</option>

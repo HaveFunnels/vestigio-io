@@ -563,7 +563,7 @@ function FindingCard({
 						href={detailUrl}
 						aria-label="Abrir ficha completa do problema"
 						title="Abrir ficha completa"
-						className="flex shrink-0 items-center border-l border-edge px-3 text-content-muted transition-colors hover:bg-surface-card-hover/40 hover:text-content focus-visible:bg-surface-card-hover/40 focus-visible:text-content focus-visible:outline-none"
+						className="flex shrink-0 items-center border-l border-edge px-3 text-content-muted transition-colors hover:bg-surface-card-hover/40 hover:text-content focus-visible:bg-surface-card-hover/40 focus-visible:text-content focus-visible:outline-hidden"
 					>
 						<ExternalLink className="h-3.5 w-3.5" />
 					</Link>

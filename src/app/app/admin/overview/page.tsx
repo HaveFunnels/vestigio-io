@@ -167,11 +167,11 @@ function SkeletonCard() {
     <div className="relative overflow-hidden rounded-lg border border-edge bg-surface-card p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1 space-y-3">
-          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-7 w-24 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-3 w-32 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-3 w-20 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-7 w-24 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-3 w-32 animate-pulse rounded-sm bg-white/6" />
         </div>
-        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/[0.06]" />
+        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
       </div>
     </div>
   );
@@ -181,10 +181,10 @@ function SkeletonRow() {
   return (
     <div className="flex items-center justify-between px-5 py-3">
       <div className="flex-1 space-y-2">
-        <div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" />
-        <div className="h-3 w-24 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-32 animate-pulse rounded-sm bg-white/6" />
+        <div className="h-3 w-24 animate-pulse rounded-sm bg-white/6" />
       </div>
-      <div className="h-5 w-16 animate-pulse rounded bg-white/[0.06]" />
+      <div className="h-5 w-16 animate-pulse rounded-sm bg-white/6" />
     </div>
   );
 }
@@ -690,7 +690,7 @@ export default function AdminOverviewPage() {
                         {row.plan}
                       </span>
                       {(row.is_over_mcp_limit || row.is_over_playwright_limit) && (
-                        <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
+                        <span className="rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
                           {t("over_limit_badge")}
                         </span>
                       )}
@@ -732,12 +732,12 @@ export default function AdminOverviewPage() {
                     <p className="flex items-center gap-2 truncate text-sm font-medium text-content">
                       {org.name}
                       {org.orgType === "demo" && (
-                        <span className="inline-block rounded bg-zinc-500/10 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
+                        <span className="inline-block rounded-sm bg-zinc-500/10 px-1.5 py-0.5 text-[10px] font-medium text-zinc-400">
                           {t("badge_demo")}
                         </span>
                       )}
                       {org.orgType === "trial" && (
-                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
+                        <span className="inline-flex items-center gap-1 rounded-sm bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-400">
                           {t("badge_trial")}
                           {(() => {
                             const days = trialDaysRemaining(org.trialEndsAt);
@@ -866,7 +866,7 @@ export default function AdminOverviewPage() {
                       {g.errorType}
                     </td>
                     <td className="px-5 py-3">
-                      <span className="rounded bg-red-500/10 px-2 py-0.5 text-xs font-medium tabular-nums text-red-400">
+                      <span className="rounded-sm bg-red-500/10 px-2 py-0.5 text-xs font-medium tabular-nums text-red-400">
                         {g.count}
                       </span>
                     </td>

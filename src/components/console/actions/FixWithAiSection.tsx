@@ -155,7 +155,7 @@ export default function FixWithAiSection({
 						<div className="flex items-center gap-1.5">
 							<button
 								onClick={() => setPrompt(null)}
-								className="rounded px-2 py-0.5 text-[10px] text-content-faint hover:text-content-muted transition-colors"
+								className="rounded-sm px-2 py-0.5 text-[10px] text-content-faint hover:text-content-muted transition-colors"
 							>
 								{t("change_tool")}
 							</button>

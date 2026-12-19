@@ -129,14 +129,14 @@ export default function CopilotPanel({
 						animate={{ opacity: 1, y: 0, scale: 1 }}
 						exit={{ opacity: 0, y: 20, scale: 0.9 }}
 						transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-						className="group fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-emerald-500/30 bg-zinc-900/95 px-4 py-3 text-[13px] font-semibold text-zinc-100 shadow-[0_8px_32px_-8px_rgba(16,185,129,0.4)] backdrop-blur transition-all hover:border-emerald-500/60 hover:shadow-[0_8px_40px_-8px_rgba(16,185,129,0.6)] sm:bottom-6 sm:right-6"
+						className="group fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-emerald-500/30 bg-zinc-900/95 px-4 py-3 text-[13px] font-semibold text-zinc-100 shadow-[0_8px_32px_-8px_rgba(16,185,129,0.4)] backdrop-blur-sm transition-all hover:border-emerald-500/60 hover:shadow-[0_8px_40px_-8px_rgba(16,185,129,0.6)] sm:bottom-6 sm:right-6"
 						aria-label={t("mcp_mockup.title")}
 					>
 						<span className="relative flex h-6 w-6 items-center justify-center">
 							<span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/30" />
 							<Sparkles className="relative h-4 w-4 text-emerald-300" />
 						</span>
-						<span className="font-[family-name:var(--font-fraunces)] text-[14px] font-medium tracking-tight">
+						<span className="font-(family-name:--font-fraunces) text-[14px] font-medium tracking-tight">
 							{t("mcp_mockup.title")}
 						</span>
 					</motion.button>
@@ -152,7 +152,7 @@ export default function CopilotPanel({
 						exit={{ opacity: 0 }}
 						transition={{ duration: 0.2 }}
 						onClick={() => setOpen(false)}
-						className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm sm:hidden"
+						className="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs sm:hidden"
 						aria-hidden
 					/>
 				)}
@@ -169,7 +169,7 @@ export default function CopilotPanel({
 						animate={{ x: 0, y: 0 }}
 						exit={isDesktop ? { x: "100%", y: 0 } : { y: "100%", x: 0 }}
 						transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-						className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90vh] flex-col rounded-t-3xl border border-emerald-500/20 bg-zinc-950/95 shadow-[0_-12px_60px_-12px_rgba(0,0,0,0.5)] backdrop-blur sm:inset-x-auto sm:right-0 sm:top-0 sm:h-screen sm:max-h-screen sm:w-[380px] sm:rounded-l-2xl sm:rounded-tr-none sm:border-l sm:border-r-0 sm:border-t-0 sm:border-b-0"
+						className="fixed inset-x-0 bottom-0 z-50 flex max-h-[90vh] flex-col rounded-t-3xl border border-emerald-500/20 bg-zinc-950/95 shadow-[0_-12px_60px_-12px_rgba(0,0,0,0.5)] backdrop-blur-sm sm:inset-x-auto sm:right-0 sm:top-0 sm:h-screen sm:max-h-screen sm:w-[380px] sm:rounded-l-2xl sm:rounded-tr-none sm:border-l sm:border-r-0 sm:border-t-0 sm:border-b-0"
 					>
 						{/* Header */}
 						<div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4">
@@ -233,7 +233,7 @@ export default function CopilotPanel({
 											<span className="inline-flex items-center gap-1.5">
 												<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-zinc-500 [animation-delay:0ms]" />
 												<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-zinc-500 [animation-delay:150ms]" />
-												<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-zinc-500 [animation-delay:300ms]" />
+												<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-zinc-500 auth-delay-300" />
 											</span>
 										) : (
 											<>
@@ -326,7 +326,7 @@ export default function CopilotPanel({
 																		{t("mcp_mockup.rich.row_more")}
 																	</span>
 																	<span
-																		className="select-none font-mono tabular-nums text-zinc-500 blur-[4px]"
+																		className="select-none font-mono tabular-nums text-zinc-500 blur-xs"
 																		aria-hidden
 																	>
 																		R$6.100

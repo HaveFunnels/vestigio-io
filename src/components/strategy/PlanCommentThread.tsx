@@ -119,7 +119,7 @@ export default function PlanCommentThread({
 									value={draft}
 									onChange={(e) => setDraft(e.target.value)}
 									placeholder="Escreva um comentário. Use @vestigio para chamar a IA na thread."
-									className="min-h-[60px] resize-y rounded-md border border-edge bg-surface px-2 py-1.5 text-[13px] text-content placeholder:text-content-faint focus:border-edge-focus focus:outline-none"
+									className="min-h-[60px] resize-y rounded-md border border-edge bg-surface px-2 py-1.5 text-[13px] text-content placeholder:text-content-faint focus:border-edge-focus focus:outline-hidden"
 									maxLength={4000}
 								/>
 								{error && (

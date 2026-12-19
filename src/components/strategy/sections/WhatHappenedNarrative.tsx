@@ -112,7 +112,7 @@ function renderInline(text: string): React.ReactNode[] {
 			parts.push(
 				<code
 					key={key++}
-					className="rounded bg-surface-inset px-1 py-0.5 font-mono text-[0.92em] text-content"
+					className="rounded-sm bg-surface-inset px-1 py-0.5 font-mono text-[0.92em] text-content"
 				>
 					{token.slice(1, -1)}
 				</code>,

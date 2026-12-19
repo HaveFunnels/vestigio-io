@@ -91,7 +91,7 @@ export default function FindingCard({
 
 	return (
 		<div
-			className={`overflow-hidden rounded-2xl border bg-surface-card transition-colors ${borderClass} ${open ? "shadow-sm" : ""}`}
+			className={`overflow-hidden rounded-2xl border bg-surface-card transition-colors ${borderClass} ${open ? "shadow-xs" : ""}`}
 		>
 			<button
 				type="button"

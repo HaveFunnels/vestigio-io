@@ -531,7 +531,7 @@ export default function MiniAuditResultPage() {
 						className={`relative mt-12 flex items-center sm:mt-16 transition-opacity duration-700 ${revealed ? "opacity-100" : "opacity-0"}`}
 					>
 						<div className="h-px flex-1 bg-edge" />
-						<span className="px-4 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-semibold uppercase tracking-[0.22em] text-content-muted">
+						<span className="px-4 font-(family-name:--font-jetbrains-mono) text-[10px] font-semibold uppercase tracking-[0.22em] text-content-muted">
 							{t("unlock_divider")}
 						</span>
 						<div className="h-px flex-1 bg-edge" />
@@ -746,12 +746,12 @@ function ResultHeader({
 					/>
 				</svg>
 				<div
-					className={`absolute inset-0 flex items-center justify-center font-[family-name:var(--font-fraunces)] text-[18px] font-medium leading-none tabular-nums ${scoreTone.value}`}
+					className={`absolute inset-0 flex items-center justify-center font-(family-name:--font-fraunces) text-[18px] font-medium leading-none tabular-nums ${scoreTone.value}`}
 				>
 					{healthScore}
 				</div>
 			</div>
-			<div className="text-center font-[family-name:var(--font-jetbrains-mono)] text-[8px] font-medium uppercase leading-tight tracking-[0.14em] text-content-muted">
+			<div className="text-center font-(family-name:--font-jetbrains-mono) text-[8px] font-medium uppercase leading-tight tracking-[0.14em] text-content-muted">
 				{t("header.score_label")}
 			</div>
 		</div>
@@ -763,13 +763,13 @@ function ResultHeader({
 		// favicon to a rounded square so the brand mark reads as one
 		// shape. object-cover so a non-square favicon fills without
 		// letterbox stripes.
-		<span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-edge shadow-sm sm:h-12 sm:w-12">
+		<span className="inline-flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-edge shadow-xs sm:h-12 sm:w-12">
 			{faviconFailed ? (
 				// Both the page-declared favicon AND Google's favicon
 				// service returned nothing for this host. Render a
 				// letter-mark fallback so we don't ship a broken-image
 				// icon (and don't keep retrying the 404).
-				<span className="flex h-full w-full items-center justify-center bg-surface-inset font-[family-name:var(--font-fraunces)] text-[18px] font-medium text-content-muted">
+				<span className="flex h-full w-full items-center justify-center bg-surface-inset font-(family-name:--font-fraunces) text-[18px] font-medium text-content-muted">
 					{(organizationName || preview.host || "?").charAt(0).toUpperCase()}
 				</span>
 			) : (
@@ -791,7 +791,7 @@ function ResultHeader({
 	);
 
 	const eyebrow = (
-		<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.18em] text-content-muted">
+		<div className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.18em] text-content-muted">
 			{t("header.eyebrow")}
 		</div>
 	);
@@ -803,7 +803,7 @@ function ResultHeader({
 	// title.
 	const titleStacked = (
 		<div className="min-w-0 flex-1">
-			<h1 className="font-[family-name:var(--font-fraunces)] text-[26px] font-medium leading-[1.1] tracking-tight text-content sm:text-[32px]">
+			<h1 className="font-(family-name:--font-fraunces) text-[26px] font-medium leading-[1.1] tracking-tight text-content sm:text-[32px]">
 				{t("header.title_preliminary", { org: organizationName })}
 			</h1>
 			<div className="mt-1 font-mono text-[12px] text-content-muted sm:text-[13px]">
@@ -819,12 +819,12 @@ function ResultHeader({
 	// pattern read as a sales tactic; replaced with value framing.
 	const leakStrip = (
 		<div className="mt-4 flex w-full items-stretch overflow-hidden rounded-xl border border-edge bg-surface-card sm:mt-5">
-			<div className="flex flex-1 items-baseline justify-center gap-1.5 px-4 py-2.5 font-[family-name:var(--font-jetbrains-mono)] text-[12px] tabular-nums">
+			<div className="flex flex-1 items-baseline justify-center gap-1.5 px-4 py-2.5 font-(family-name:--font-jetbrains-mono) text-[12px] tabular-nums">
 				<span className="font-semibold text-content">{negativeCount}</span>
 				<span className="text-content-muted">{t("header.visible_label")}</span>
 			</div>
 			<div className="w-px self-stretch bg-edge" aria-hidden />
-			<div className="flex flex-1 items-center justify-center px-4 py-2.5 font-[family-name:var(--font-jetbrains-mono)] text-[12px]">
+			<div className="flex flex-1 items-center justify-center px-4 py-2.5 font-(family-name:--font-jetbrains-mono) text-[12px]">
 				<span className="text-content-muted">{t("header.full_plan_label")}</span>
 			</div>
 		</div>
@@ -992,14 +992,14 @@ function PlanPreviewSection({
 
 			{/* Header */}
 			<div className="mb-5 flex items-baseline justify-between gap-3">
-				<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
+				<div className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
 					{t("plan_preview.eyebrow")}
 				</div>
 			</div>
 
 			{/* Plan title + month */}
 			<div className="mb-6">
-				<h2 className="font-[family-name:var(--font-fraunces)] text-[26px] font-medium leading-tight text-content sm:text-[30px]">
+				<h2 className="font-(family-name:--font-fraunces) text-[26px] font-medium leading-tight text-content sm:text-[30px]">
 					{t("plan_preview.title", { month: monthLabel, org: organizationName })}
 				</h2>
 			</div>
@@ -1021,7 +1021,7 @@ function PlanPreviewSection({
 					<div className="text-[9px] font-medium uppercase tracking-wider text-content-muted">
 						{t("plan_preview.hero.label_leaks")}
 					</div>
-					<div className="mt-2 font-[family-name:var(--font-fraunces)] text-[28px] font-medium leading-none tabular-nums text-content sm:text-[32px]">
+					<div className="mt-2 font-(family-name:--font-fraunces) text-[28px] font-medium leading-none tabular-nums text-content sm:text-[32px]">
 						{totalLeaks}
 					</div>
 				</div>
@@ -1029,7 +1029,7 @@ function PlanPreviewSection({
 					<div className="text-[9px] font-medium uppercase tracking-wider text-content-muted">
 						{t("plan_preview.hero.label_exposed")}
 					</div>
-					<div className="mt-2 font-[family-name:var(--font-fraunces)] text-[22px] font-medium leading-none tabular-nums text-rose-600 dark:text-rose-300 sm:text-[26px]">
+					<div className="mt-2 font-(family-name:--font-fraunces) text-[22px] font-medium leading-none tabular-nums text-rose-600 dark:text-rose-300 sm:text-[26px]">
 						{exposedMaxCents > 0 ? formatBRL(exposedMaxCents) : "—"}
 					</div>
 				</div>
@@ -1037,7 +1037,7 @@ function PlanPreviewSection({
 					<div className="text-[9px] font-medium uppercase tracking-wider text-content-muted">
 						{t("plan_preview.hero.label_actions")}
 					</div>
-					<div className="mt-2 font-[family-name:var(--font-fraunces)] text-[28px] font-medium leading-none tabular-nums text-emerald-600 dark:text-emerald-300 sm:text-[32px]">
+					<div className="mt-2 font-(family-name:--font-fraunces) text-[28px] font-medium leading-none tabular-nums text-emerald-600 dark:text-emerald-300 sm:text-[32px]">
 						{nextStepCount}
 					</div>
 				</div>
@@ -1056,7 +1056,7 @@ function PlanPreviewSection({
 				<div className="text-[10px] font-medium uppercase tracking-wider text-content-muted">
 					{t("plan_preview.narrative_label")}
 				</div>
-				<p className="mt-2 font-[family-name:var(--font-fraunces)] text-[16px] leading-relaxed text-content-secondary">
+				<p className="mt-2 font-(family-name:--font-fraunces) text-[16px] leading-relaxed text-content-secondary">
 					{narrativeOpening}
 				</p>
 				<div className="mt-4 space-y-1">
@@ -1138,7 +1138,7 @@ function PlanPreviewSection({
 								<div className="select-none truncate text-[14px] font-semibold leading-tight text-content blur-[5px]" aria-hidden>
 									{PLAN_STEP_FAKE[i % PLAN_STEP_FAKE.length].title}
 								</div>
-								<div className="select-none truncate text-[12px] text-content-muted blur-[4px]" aria-hidden>
+								<div className="select-none truncate text-[12px] text-content-muted blur-xs" aria-hidden>
 									{PLAN_STEP_FAKE[i % PLAN_STEP_FAKE.length].hint}
 								</div>
 							</div>
@@ -1158,11 +1158,11 @@ function PlanPreviewSection({
 			    banner above (which uses rose). Only renders when
 			    we have a real impact number to show. */}
 			{exposedMaxCents > 0 && (
-				<div className="mb-6 mt-4 overflow-hidden rounded-2xl border border-emerald-500/30 bg-emerald-50 px-5 py-5 dark:border-emerald-500/30 dark:bg-emerald-500/[0.08] sm:px-6 sm:py-6">
+				<div className="mb-6 mt-4 overflow-hidden rounded-2xl border border-emerald-500/30 bg-emerald-50 px-5 py-5 dark:border-emerald-500/30 dark:bg-emerald-500/8 sm:px-6 sm:py-6">
 					<p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">
 						{t("plan_preview.upside_label")}
 					</p>
-					<p className="mt-2 font-[family-name:var(--font-fraunces)] text-[22px] font-medium leading-tight text-emerald-700 dark:text-emerald-200 sm:text-[28px]">
+					<p className="mt-2 font-(family-name:--font-fraunces) text-[22px] font-medium leading-tight text-emerald-700 dark:text-emerald-200 sm:text-[28px]">
 						{t("plan_preview.upside_text", { amount: formatBRL(exposedMaxCents) })}
 					</p>
 				</div>
@@ -1230,10 +1230,10 @@ function WorkspacesAccordion({
 			{/* Mobile: subtitle drops under title left-aligned. Desktop:
 			    title left, subtitle right, baselines aligned. */}
 			<div className="mb-4 flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-				<h2 className="font-[family-name:var(--font-fraunces)] text-[20px] font-medium leading-tight text-content sm:text-[22px]">
+				<h2 className="font-(family-name:--font-fraunces) text-[20px] font-medium leading-tight text-content sm:text-[22px]">
 					{t("workspaces.title")}
 				</h2>
-				<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] uppercase tracking-[0.15em] text-content-muted">
+				<div className="font-(family-name:--font-jetbrains-mono) text-[10px] uppercase tracking-[0.15em] text-content-muted">
 					{t("workspaces.subtitle")}
 				</div>
 			</div>
@@ -1376,7 +1376,7 @@ function WorkspacesAccordion({
 									style={{
 										backgroundColor: `${logo.tint}1A`, // 10% tint
 										color: logo.tint,
-										// `ring` uses currentColor when no color set,
+										// `ring-3` uses currentColor when no color set,
 										// but tints work better with an explicit
 										// inline ring color so the chip reads as a
 										// halo, not a flat solid.
@@ -1391,7 +1391,7 @@ function WorkspacesAccordion({
 											className="h-6 w-auto"
 										/>
 									) : (
-										<span className="font-[family-name:var(--font-jetbrains-mono)] text-[9px] font-medium uppercase tracking-wider">
+										<span className="font-(family-name:--font-jetbrains-mono) text-[9px] font-medium uppercase tracking-wider">
 											{logo.name.slice(0, 2)}
 										</span>
 									)}
@@ -1464,7 +1464,7 @@ function WorkspaceCard({
 					<div className="text-[14px] font-semibold leading-tight text-content">
 						{title}
 					</div>
-					<div className="mt-0.5 font-[family-name:var(--font-jetbrains-mono)] text-[11px] tabular-nums text-content-muted">
+					<div className="mt-0.5 font-(family-name:--font-jetbrains-mono) text-[11px] tabular-nums text-content-muted">
 						{subtitle}
 					</div>
 				</div>
@@ -1561,7 +1561,7 @@ function WorkspaceShimmerRow({
 				<button
 					type="button"
 					onClick={onClick}
-					className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1 text-left transition-colors hover:bg-amber-50/40 dark:hover:bg-amber-500/[0.05]"
+					className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1 text-left transition-colors hover:bg-amber-50/40 dark:hover:bg-amber-500/5"
 				>
 					{RowContent}
 				</button>
@@ -1601,10 +1601,10 @@ function MapPreviewSection({
 			{/* Mobile: subtitle drops under title left-aligned. Desktop:
 			    title left, count right, baselines aligned. */}
 			<div className="mb-4 flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-				<h2 className="font-[family-name:var(--font-fraunces)] text-[20px] font-medium leading-tight text-content sm:text-[22px]">
+				<h2 className="font-(family-name:--font-fraunces) text-[20px] font-medium leading-tight text-content sm:text-[22px]">
 					{t("map.title", { domain })}
 				</h2>
-				<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] uppercase tracking-[0.15em] text-content-muted">
+				<div className="font-(family-name:--font-jetbrains-mono) text-[10px] uppercase tracking-[0.15em] text-content-muted">
 					{t("map.counts", { nodes: 5, edges: totalCount })}
 				</div>
 			</div>
@@ -1701,7 +1701,7 @@ function CTAFinalSection({
 			// a análise completa" divider sits between this and the leak
 			// list above; it owns the section break now, this just needs
 			// breathing room from the divider line.
-			className={`relative mt-6 overflow-hidden rounded-[2rem] border border-edge bg-surface-card px-7 py-10 transition-opacity duration-700 sm:mt-8 sm:px-12 sm:py-14 ${revealed ? "opacity-100" : "opacity-0"}`}
+			className={`relative mt-6 overflow-hidden rounded-4xl border border-edge bg-surface-card px-7 py-10 transition-opacity duration-700 sm:mt-8 sm:px-12 sm:py-14 ${revealed ? "opacity-100" : "opacity-0"}`}
 		>
 			{/* Subtle dot-grid texture in content color so the
 			    background feels constructed without using brand
@@ -1718,13 +1718,13 @@ function CTAFinalSection({
 
 			<div className="relative">
 				{/* Eyebrow */}
-				<div className="flex items-center gap-2 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-semibold uppercase tracking-[0.22em] text-content-muted">
+				<div className="flex items-center gap-2 font-(family-name:--font-jetbrains-mono) text-[10px] font-semibold uppercase tracking-[0.22em] text-content-muted">
 					<span className="h-px w-6 bg-content-muted/60" />
 					{t("cta_final.eyebrow")}
 				</div>
 
 				{/* Display headline — single tone, Fraunces, no emerald tint */}
-				<h2 className="mt-4 max-w-2xl font-[family-name:var(--font-fraunces)] text-[34px] font-medium leading-[1.05] tracking-tight text-content sm:text-[48px]">
+				<h2 className="mt-4 max-w-2xl font-(family-name:--font-fraunces) text-[34px] font-medium leading-[1.05] tracking-tight text-content sm:text-[48px]">
 					{t("cta_final.headline_l1")}
 					<br />
 					<span className="text-content-secondary">
@@ -1774,7 +1774,7 @@ function CTAFinalSection({
 						type="button"
 						onClick={onCheckout}
 						disabled={launching}
-						className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-content px-8 py-4 font-[family-name:var(--font-fraunces)] text-[17px] font-medium tracking-tight text-surface-card transition-all hover:bg-content-secondary disabled:opacity-60 sm:w-auto sm:px-10"
+						className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-content px-8 py-4 font-(family-name:--font-fraunces) text-[17px] font-medium tracking-tight text-surface-card transition-all hover:bg-content-secondary disabled:opacity-60 sm:w-auto sm:px-10"
 					>
 						<span className="relative">{t("cta_create_account")}</span>
 						<svg className="h-4 w-4 text-emerald-400 transition-transform group-hover:translate-x-0.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -1792,7 +1792,7 @@ function CTAFinalSection({
 						<ShieldCheck size={20} strokeWidth={2} />
 					</div>
 					<div className="min-w-0 flex-1">
-						<div className="font-[family-name:var(--font-fraunces)] text-[16px] font-medium leading-tight text-content">
+						<div className="font-(family-name:--font-fraunces) text-[16px] font-medium leading-tight text-content">
 							{t("cta_final.guarantee_title")}
 						</div>
 						<p className="mt-1 text-[13px] leading-relaxed text-content-muted">
@@ -1848,7 +1848,7 @@ function _PreviewCard({
 
 	return (
 		<div
-			className={`relative overflow-hidden rounded-2xl border border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-900/80 to-zinc-950 p-5 sm:p-6 ${revealed ? "lp-preview-anim" : "opacity-0"}`}
+			className={`relative overflow-hidden rounded-2xl border border-zinc-800 bg-linear-to-br from-zinc-950 via-zinc-900/80 to-zinc-950 p-5 sm:p-6 ${revealed ? "lp-preview-anim" : "opacity-0"}`}
 		>
 			<div className="flex items-start gap-4">
 				{/* Favicon */}
@@ -1888,7 +1888,7 @@ function _PreviewCard({
 						<span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">{t("response")}</span>
 					</div>
 					<div className="mt-0.5 font-mono text-sm tabular-nums text-zinc-300">{preview.response_time_ms}ms</div>
-					<span className={`mt-1 inline-block rounded border px-2 py-0.5 text-[9px] font-medium ${rtBadge.color}`}>{rtBadge.text}</span>
+					<span className={`mt-1 inline-block rounded-sm border px-2 py-0.5 text-[9px] font-medium ${rtBadge.color}`}>{rtBadge.text}</span>
 				</div>
 				<div>
 					<div className="flex items-center gap-1.5">
@@ -1899,7 +1899,7 @@ function _PreviewCard({
 						<span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-600">{t("ssl")}</span>
 					</div>
 					<div className="mt-0.5 font-mono text-sm text-zinc-300">{sslActive ? t("ssl_https") : t("ssl_http")}</div>
-					<span className={`mt-1 inline-block rounded border px-2 py-0.5 text-[9px] font-medium ${sslActive ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400" : "border-red-500/20 bg-red-500/10 text-red-400"}`}>
+					<span className={`mt-1 inline-block rounded-sm border px-2 py-0.5 text-[9px] font-medium ${sslActive ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400" : "border-red-500/20 bg-red-500/10 text-red-400"}`}>
 						{sslActive ? t("ssl_active") : t("ssl_inactive")}
 					</span>
 				</div>
@@ -1912,7 +1912,7 @@ function _PreviewCard({
 					</div>
 					<div className="mt-0.5 font-mono text-sm tabular-nums text-red-300">{totalFindings}</div>
 					{impactLabel && (
-						<span className="mt-1 inline-block rounded border border-red-500/20 bg-red-500/10 px-2 py-0.5 text-[9px] font-medium text-red-400">
+						<span className="mt-1 inline-block rounded-sm border border-red-500/20 bg-red-500/10 px-2 py-0.5 text-[9px] font-medium text-red-400">
 							↓ {impactLabel}
 						</span>
 					)}
@@ -1989,10 +1989,10 @@ function UnifiedLeaksSection({
 			className={`mt-10 transition-opacity duration-700 sm:mt-12 ${revealed ? "opacity-100" : "opacity-0"}`}
 		>
 			<header className="mb-4">
-				<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.18em] text-content-muted">
+				<div className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.18em] text-content-muted">
 					{t("leaks_section.eyebrow")}
 				</div>
-				<h2 className="mt-1 font-[family-name:var(--font-fraunces)] text-[22px] font-medium leading-tight text-content sm:text-[24px]">
+				<h2 className="mt-1 font-(family-name:--font-fraunces) text-[22px] font-medium leading-tight text-content sm:text-[24px]">
 					{t("leaks_section.title", { count: totalCount })}
 				</h2>
 				<p className="mt-1 text-[13px] leading-relaxed text-content-muted">
@@ -2062,7 +2062,7 @@ function FindingCard({
 		<li
 			className={`overflow-hidden rounded-2xl border transition-colors ${
 				isPositive
-					? "border-emerald-500/30 bg-emerald-50 dark:border-emerald-500/20 dark:bg-emerald-500/[0.04]"
+					? "border-emerald-500/30 bg-emerald-50 dark:border-emerald-500/20 dark:bg-emerald-500/4"
 					: "border-edge bg-surface-card hover:border-edge-focus"
 			} ${revealed ? "lp-card-anim" : "opacity-0"}`}
 			style={{ animationDelay: revealed ? `${index * 200}ms` : undefined }}
@@ -2075,7 +2075,7 @@ function FindingCard({
 				<span className={`mt-1 inline-flex h-2 w-2 shrink-0 rounded-full ${severityClass.dot}`} />
 				<div className="min-w-0 flex-1">
 					<div className="flex flex-wrap items-center gap-1.5">
-						<span className={`rounded border px-2 py-0.5 text-[10px] font-medium ${severityClass.label}`}>
+						<span className={`rounded-sm border px-2 py-0.5 text-[10px] font-medium ${severityClass.label}`}>
 							{severityLabel}
 						</span>
 						<span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-content-muted">
@@ -2100,7 +2100,7 @@ function FindingCard({
 									{finding.evidence_refs.map((ref, i) => (
 										<li
 											key={i}
-											className="inline-flex items-center gap-1 rounded border border-edge bg-surface-inset px-2 py-0.5 text-[11px] text-content-secondary"
+											className="inline-flex items-center gap-1 rounded-sm border border-edge bg-surface-inset px-2 py-0.5 text-[11px] text-content-secondary"
 										>
 											<span className="text-content-faint">›</span>
 											<span>{ref}</span>
@@ -2117,7 +2117,7 @@ function FindingCard({
 							)}
 							{/* Como corrigir */}
 							{!isPositive && finding.suggestion && (
-								<div className="rounded-xl border border-emerald-500/30 bg-emerald-50 px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/[0.06]">
+								<div className="rounded-xl border border-emerald-500/30 bg-emerald-50 px-4 py-3 dark:border-emerald-500/20 dark:bg-emerald-500/6">
 									<p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-300">{t("how_to_fix")}</p>
 									<p className="mt-1 text-[13px] leading-relaxed text-content sm:text-sm">{finding.suggestion}</p>
 								</div>
@@ -2150,7 +2150,7 @@ function HomepageScreenshot({
 	const url = preview.screenshotUrl;
 	if (!url) return null;
 	return (
-		<figure className="mt-6 overflow-hidden rounded-2xl border border-edge bg-surface-card shadow-[0_1px_0_0_rgb(255_255_255_/_0.03)_inset]">
+		<figure className="mt-6 overflow-hidden rounded-2xl border border-edge bg-surface-card shadow-[0_1px_0_0_rgb(255_255_255/0.03)_inset]">
 			{/* eslint-disable-next-line @next/next/no-img-element */}
 			<img
 				src={url}
@@ -2189,7 +2189,7 @@ function CostSummaryBanner({
 	);
 	return (
 		<div
-			className={`relative mb-8 mt-6 overflow-hidden rounded-2xl border border-rose-500/30 bg-rose-50 px-5 py-5 transition-opacity duration-1000 delay-500 dark:border-rose-500/30 dark:bg-rose-500/[0.08] sm:mb-10 sm:mt-8 sm:px-6 sm:py-6 ${
+			className={`relative mb-8 mt-6 overflow-hidden rounded-2xl border border-rose-500/30 bg-rose-50 px-5 py-5 transition-opacity duration-1000 delay-500 dark:border-rose-500/30 dark:bg-rose-500/8 sm:mb-10 sm:mt-8 sm:px-6 sm:py-6 ${
 				revealed ? "opacity-100" : "opacity-0"
 			}`}
 		>
@@ -2198,7 +2198,7 @@ function CostSummaryBanner({
 				<p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-rose-700 dark:text-rose-300">
 					{t("exposure_label")}
 				</p>
-				<h3 className="mt-2 font-[family-name:var(--font-fraunces)] text-[24px] font-medium leading-tight text-rose-700 dark:text-rose-200 sm:text-[30px]">
+				<h3 className="mt-2 font-(family-name:--font-fraunces) text-[24px] font-medium leading-tight text-rose-700 dark:text-rose-200 sm:text-[30px]">
 					{t("exposure_text", { amount: formatBRL(midCents) })}
 				</h3>
 			</div>
@@ -2228,7 +2228,7 @@ function _UnlockSection({
 			type="button"
 			onClick={onCheckout}
 			disabled={launching}
-			className="group relative mt-8 flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/30 via-zinc-950 to-zinc-950 p-4 text-left transition-all hover:border-emerald-500/50 hover:shadow-[0_0_40px_rgba(16,185,129,0.15)] disabled:opacity-60 sm:gap-5 sm:p-6"
+			className="group relative mt-8 flex w-full items-center gap-4 overflow-hidden rounded-2xl border border-emerald-500/30 bg-linear-to-br from-emerald-950/30 via-zinc-950 to-zinc-950 p-4 text-left transition-all hover:border-emerald-500/50 hover:shadow-[0_0_40px_rgba(16,185,129,0.15)] disabled:opacity-60 sm:gap-5 sm:p-6"
 		>
 			{/* Trophy icon */}
 			<div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 sm:h-14 sm:w-14">
@@ -2361,10 +2361,10 @@ function FAQSection({
 			className={`mt-12 transition-opacity duration-700 sm:mt-16 ${revealed ? "opacity-100" : "opacity-0"}`}
 		>
 			<header className="mb-6 sm:mb-8">
-				<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.18em] text-content-muted">
+				<div className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.18em] text-content-muted">
 					Antes de entrar
 				</div>
-				<h2 className="mt-1 font-[family-name:var(--font-fraunces)] text-[24px] font-medium leading-tight text-content sm:text-[28px]">
+				<h2 className="mt-1 font-(family-name:--font-fraunces) text-[24px] font-medium leading-tight text-content sm:text-[28px]">
 					Tudo que você quer saber antes do primeiro clique
 				</h2>
 				<p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-content-muted sm:text-[14px]">
@@ -2416,7 +2416,7 @@ function FAQSection({
 										}}
 										className="overflow-hidden"
 									>
-										<div className="border-t border-edge-subtle px-5 pb-5 pt-4 pl-[3.25rem]">
+										<div className="border-t border-edge-subtle px-5 pb-5 pt-4 pl-13">
 											<p className="text-[13px] leading-relaxed text-content-secondary sm:text-[14px]">
 												{item.a}
 											</p>
@@ -2439,7 +2439,7 @@ function FAQSection({
 			<button
 				type="button"
 				onClick={onCheckout}
-				className="group relative mt-6 flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-content px-8 py-4 font-[family-name:var(--font-fraunces)] text-[17px] font-medium tracking-tight text-surface-card transition-all hover:bg-content-secondary sm:mt-8"
+				className="group relative mt-6 flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-content px-8 py-4 font-(family-name:--font-fraunces) text-[17px] font-medium tracking-tight text-surface-card transition-all hover:bg-content-secondary sm:mt-8"
 			>
 				<span className="relative">Criar conta agora</span>
 				<svg
@@ -2537,7 +2537,7 @@ function LockedFindingCard({
 			<button
 				type="button"
 				onClick={onCheckout}
-				className="group flex w-full items-start gap-2.5 overflow-hidden rounded-2xl border border-edge bg-surface-card px-3 py-3 text-left transition-all hover:border-amber-500/40 hover:bg-amber-50/40 dark:hover:bg-amber-500/[0.04] sm:gap-3 sm:px-5 sm:py-4"
+				className="group flex w-full items-start gap-2.5 overflow-hidden rounded-2xl border border-edge bg-surface-card px-3 py-3 text-left transition-all hover:border-amber-500/40 hover:bg-amber-50/40 dark:hover:bg-amber-500/4 sm:gap-3 sm:px-5 sm:py-4"
 			>
 				<Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-content-faint transition-colors group-hover:text-amber-600 dark:group-hover:text-amber-400 sm:h-4 sm:w-4" />
 				<div className="min-w-0 flex-1">
@@ -2685,7 +2685,7 @@ function AuditingState({
 						className="mb-6 hidden dark:block"
 					/>
 					{faviconUrl && (
-						<span className="mb-4 inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-edge bg-surface-card p-2 shadow-sm">
+						<span className="mb-4 inline-flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl border border-edge bg-surface-card p-2 shadow-xs">
 							{/* eslint-disable-next-line @next/next/no-img-element */}
 							<img
 								src={faviconUrl}
@@ -2695,7 +2695,7 @@ function AuditingState({
 							/>
 						</span>
 					)}
-					<h1 className="font-[family-name:var(--font-fraunces)] text-[24px] font-medium leading-tight text-content sm:text-[28px]">
+					<h1 className="font-(family-name:--font-fraunces) text-[24px] font-medium leading-tight text-content sm:text-[28px]">
 						{showButton
 							? t("loading.headline_complete", { domain: lead.domain || t("your_site") })
 							: t("loading.headline", { domain: lead.domain || t("your_site") })}
@@ -2707,7 +2707,7 @@ function AuditingState({
 
 				{/* Active phases (5) — the análise rápida happening now */}
 				<div className="rounded-2xl border border-edge bg-surface-card p-5">
-					<div className="mb-3 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
+					<div className="mb-3 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
 						{t("loading.active_label")}
 					</div>
 					<ul className="space-y-2.5">
@@ -2753,7 +2753,7 @@ function AuditingState({
 				{/* Teaser phases (6) — what unlocks with an account */}
 				<div className="mt-3 rounded-2xl border border-dashed border-edge bg-surface-inset/60 p-5">
 					<div className="mb-3 flex items-baseline justify-between">
-						<div className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
+						<div className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
 							{t("loading.teaser_label")}
 						</div>
 						<div className="text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
@@ -2830,7 +2830,7 @@ function ExpiredState({ lead, onCheckout, launching }: { lead: LeadResponse; onC
 				{faviconUrl && (
 					<div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900">
 						{/* eslint-disable-next-line @next/next/no-img-element */}
-						<img src={faviconUrl} alt="" className="h-8 w-8 rounded object-contain" onError={(e) => { if (googleFavicon && e.currentTarget.src !== googleFavicon) e.currentTarget.src = googleFavicon; }} />
+						<img src={faviconUrl} alt="" className="h-8 w-8 rounded-sm object-contain" onError={(e) => { if (googleFavicon && e.currentTarget.src !== googleFavicon) e.currentTarget.src = googleFavicon; }} />
 					</div>
 				)}
 
@@ -3025,7 +3025,7 @@ function PreviewToggle({
 	const otherTheme = theme === "light" ? "dark" : "light";
 	const themeHref = `?preview=${scenarioId}&theme=${otherTheme}`;
 	return (
-		<div className="fixed bottom-4 right-4 z-[100] flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900/95 px-2.5 py-2 text-[11px] font-medium text-zinc-100 shadow-xl backdrop-blur">
+		<div className="fixed bottom-4 right-4 z-100 flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-900/95 px-2.5 py-2 text-[11px] font-medium text-zinc-100 shadow-xl backdrop-blur-sm">
 			<span className="px-1 text-zinc-400">preview</span>
 			<span className="rounded-full bg-zinc-800 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
 				{scenarioId}

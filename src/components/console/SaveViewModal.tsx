@@ -63,7 +63,7 @@ export default function SaveViewModal({
 		<div className="fixed inset-0 z-50 flex items-center justify-center">
 			{/* Backdrop */}
 			<div
-				className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+				className="absolute inset-0 bg-black/50 backdrop-blur-xs"
 				onClick={onClose}
 			/>
 
@@ -83,7 +83,7 @@ export default function SaveViewModal({
 					onChange={(e) => setName(e.target.value)}
 					placeholder={t("view_name")}
 					autoFocus
-					className="mb-4 w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+					className="mb-4 w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder:text-content-faint focus:border-blue-500 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
 				/>
 
 				{/* Icon picker */}

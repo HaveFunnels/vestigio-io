@@ -191,7 +191,7 @@ export default function FindingDetailPanel({
 				</p>
 				<div className='mt-2 flex flex-wrap items-center gap-2'>
 					{finding.polarity === "positive" ? (
-						<span className='rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-600 dark:text-emerald-400'>
+						<span className='rounded-sm bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-600 dark:text-emerald-400'>
 							{tc("healthy")}
 						</span>
 					) : (
@@ -200,12 +200,12 @@ export default function FindingDetailPanel({
 					<VerificationBadge value={finding.verification_maturity} />
 					{finding.change_class && <ChangeBadge value={finding.change_class} />}
 					<span
-						className={`rounded border px-2 py-0.5 text-xs ${packBadgeStyles[finding.pack] || "border-edge text-content-muted"}`}
+						className={`rounded-sm border px-2 py-0.5 text-xs ${packBadgeStyles[finding.pack] || "border-edge text-content-muted"}`}
 					>
 						{packLabel(finding.pack)}
 					</span>
 					{finding.surface && (
-						<span className='rounded border border-edge px-2 py-0.5 text-xs text-content-muted'>
+						<span className='rounded-sm border border-edge px-2 py-0.5 text-xs text-content-muted'>
 							{humanizeSurfaceLabel(finding.surface)}
 						</span>
 					)}
@@ -282,7 +282,7 @@ export default function FindingDetailPanel({
 							<span className='text-xs font-semibold text-amber-600 dark:text-amber-500'>
 								{td("suppressed")}
 							</span>
-							<span className='rounded border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-600 dark:text-amber-400'>
+							<span className='rounded-sm border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-600 dark:text-amber-400'>
 								{finding.suppression_context.visibility}
 							</span>
 						</div>

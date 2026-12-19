@@ -158,7 +158,7 @@ export default function BehavioralMeasurement({ behavioral }: Props) {
 							</p>
 						)}
 						{behavioral.funnel.biggestDrop && (
-							<div className="mt-3 rounded-lg border border-rose-500/20 bg-rose-500/[0.05] px-3 py-2 text-[12px] leading-relaxed text-content-secondary">
+							<div className="mt-3 rounded-lg border border-rose-500/20 bg-rose-500/5 px-3 py-2 text-[12px] leading-relaxed text-content-secondary">
 								Maior perda de gente:{" "}
 								<span className="font-medium text-content">
 									{behavioral.funnel.biggestDrop.fromLabel} → {behavioral.funnel.biggestDrop.toLabel}
@@ -195,7 +195,7 @@ export default function BehavioralMeasurement({ behavioral }: Props) {
 								{behavioral.friction.duplicateEntities.map((d) => (
 									<div
 										key={d.label}
-										className="rounded-lg border border-amber-500/20 bg-amber-500/[0.05] px-3 py-2"
+										className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2"
 									>
 										<div className="text-[13px] font-medium text-content">{d.label}</div>
 										<div className="mt-0.5 text-[11.5px] text-content-secondary">

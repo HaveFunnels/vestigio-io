@@ -38,7 +38,7 @@
  * INNER ELEMENTS
  *
  * The previous version forced every nested `<section>` to
- * `!bg-transparent` via an arbitrary-variant selector. Removed
+ * `bg-transparent!` via an arbitrary-variant selector. Removed
  * that hack — instead the three wrapped sections (Hero,
  * ProductTour, ClientGallery) have their own `bg-*` classes
  * deleted from their section wrappers in their respective files.
@@ -62,7 +62,7 @@ export default function HomeBigCard({ children }: HomeBigCardProps) {
 				className={[
 					// Visual chrome
 					"relative overflow-hidden",
-					"border border-white/[0.06]",
+					"border border-white/6",
 					"rounded-2xl sm:rounded-3xl",
 					"shadow-[0_40px_120px_-30px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.03)]",
 					// The actual gradient — dark top, abrupt mid-band, white

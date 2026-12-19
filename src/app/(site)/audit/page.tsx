@@ -331,7 +331,7 @@ export default function LpAuditPage() {
 								<button
 									type="button"
 									onClick={f.resetFromStorage}
-									className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.1em] text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400"
+									className="shrink-0 text-[11px] font-semibold uppercase tracking-widest text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-400"
 								>
 									Começar do zero
 								</button>
@@ -383,7 +383,7 @@ export default function LpAuditPage() {
 							<label className="mt-1 block">
 								<div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-content-faint">
 									<span>Email <span className="text-content-faint">(opcional)</span></span>
-									<span className="text-[10px] uppercase tracking-[0.1em]">Pra não perder o resultado</span>
+									<span className="text-[10px] uppercase tracking-widest">Pra não perder o resultado</span>
 								</div>
 								<input
 									type="email"
@@ -391,7 +391,7 @@ export default function LpAuditPage() {
 									onChange={(e) => f.update("email", e.target.value)}
 									placeholder={inferEmailPlaceholder(f.form.domain)}
 									autoComplete="email"
-									className="shiny-input w-full rounded-xl bg-surface-card px-3.5 py-2.5 text-[13px] text-content placeholder:text-content-faint outline-none"
+									className="shiny-input w-full rounded-xl bg-surface-card px-3.5 py-2.5 text-[13px] text-content placeholder:text-content-faint outline-hidden"
 								/>
 							</label>
 						</TextInputStep>

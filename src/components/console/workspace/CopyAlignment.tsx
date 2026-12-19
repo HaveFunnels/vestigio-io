@@ -170,7 +170,7 @@ export default function CopyAlignment({ findings }: Props) {
 		<div className="space-y-4">
 			{/* ── Copy Health Strip ── */}
 			<div className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
-				<h3 className="mb-3 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+				<h3 className="mb-3 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 					{t("copy_health")}
 				</h3>
 				<div className="grid grid-cols-3 gap-4">
@@ -180,11 +180,11 @@ export default function CopyAlignment({ findings }: Props) {
 							{t("grade_labels.overall")}
 						</div>
 						<div
-							className={`mt-1 font-[family-name:var(--font-jetbrains-mono)] text-[28px] font-bold ${gradeColor(overallGrade)}`}
+							className={`mt-1 font-(family-name:--font-jetbrains-mono) text-[28px] font-bold ${gradeColor(overallGrade)}`}
 						>
 							{overallGrade}
 						</div>
-						<div className="font-[family-name:var(--font-jetbrains-mono)] text-[13px] tabular-nums text-zinc-500">
+						<div className="font-(family-name:--font-jetbrains-mono) text-[13px] tabular-nums text-zinc-500">
 							{overallScore}/100
 						</div>
 					</div>
@@ -193,7 +193,7 @@ export default function CopyAlignment({ findings }: Props) {
 						<div className="text-[10px] font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
 							{t("pages_analyzed")}
 						</div>
-						<div className="mt-1 font-[family-name:var(--font-jetbrains-mono)] text-[28px] font-bold tabular-nums text-zinc-700 dark:text-zinc-200">
+						<div className="mt-1 font-(family-name:--font-jetbrains-mono) text-[28px] font-bold tabular-nums text-zinc-700 dark:text-zinc-200">
 							{pagesAnalysed}
 						</div>
 					</div>
@@ -218,7 +218,7 @@ export default function CopyAlignment({ findings }: Props) {
 				{/* Left: CRO Dimension Scores (60%) */}
 				<div className="lg:col-span-3">
 					<div className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
-						<h3 className="mb-4 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+						<h3 className="mb-4 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 							{t("dimensions_heading")}
 						</h3>
 						<div className="space-y-3">
@@ -227,15 +227,15 @@ export default function CopyAlignment({ findings }: Props) {
 									<span className="w-28 shrink-0 text-[12px] text-zinc-600 dark:text-zinc-400">
 										{dim.label}
 									</span>
-									<div className="h-[6px] flex-1 rounded-sm bg-zinc-100 dark:bg-white/[0.04]">
+									<div className="h-[6px] flex-1 rounded-xs bg-zinc-100 dark:bg-white/4">
 										<div
-											className={`h-full rounded-sm transition-all ${barColor(dim.score)}`}
+											className={`h-full rounded-xs transition-all ${barColor(dim.score)}`}
 											style={{
 												width: `${Math.min(100, Math.max(2, dim.score))}%`,
 											}}
 										/>
 									</div>
-									<span className="w-8 text-right font-[family-name:var(--font-jetbrains-mono)] text-[11px] tabular-nums text-zinc-500">
+									<span className="w-8 text-right font-(family-name:--font-jetbrains-mono) text-[11px] tabular-nums text-zinc-500">
 										{dim.score}
 									</span>
 								</div>
@@ -248,7 +248,7 @@ export default function CopyAlignment({ findings }: Props) {
 				<div className="space-y-4 lg:col-span-2">
 					{/* Top Issues */}
 					<div className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
-						<h3 className="mb-3 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+						<h3 className="mb-3 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 							{t("top_issues")}
 						</h3>
 						{issuesByRootCause.length > 0 ? (
@@ -279,7 +279,7 @@ export default function CopyAlignment({ findings }: Props) {
 
 					{/* Strengths */}
 					<div className="rounded-2xl border border-edge bg-surface-card p-5 shadow-lg">
-						<h3 className="mb-3 font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
+						<h3 className="mb-3 font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-zinc-500 dark:text-zinc-400">
 							{t("strengths")}
 						</h3>
 						{positiveFindings.length > 0 ? (

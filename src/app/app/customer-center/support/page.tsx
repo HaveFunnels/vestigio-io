@@ -156,7 +156,7 @@ export default function SupportPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder={t("form.subject_placeholder")}
-                className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                 required
                 maxLength={200}
               />
@@ -181,7 +181,7 @@ export default function SupportPage() {
               onChange={(e) => setMessage(e.target.value)}
               placeholder={t("form.message_placeholder")}
               rows={5}
-              className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30 resize-none"
+              className="w-full rounded-md border border-edge bg-surface-inset px-3 py-2 text-sm text-content-secondary placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30 resize-none"
               required
               maxLength={5000}
             />
@@ -204,8 +204,8 @@ export default function SupportPage() {
         <div className="space-y-3">
           {[...Array(3)].map((_, i) => (
             <div key={i} className="rounded-lg border border-edge bg-surface-card p-4">
-              <div className="h-4 w-2/3 animate-pulse rounded bg-surface-inset" />
-              <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-surface-inset" />
+              <div className="h-4 w-2/3 animate-pulse rounded-sm bg-surface-inset" />
+              <div className="mt-2 h-3 w-1/3 animate-pulse rounded-sm bg-surface-inset" />
             </div>
           ))}
         </div>
@@ -228,12 +228,12 @@ export default function SupportPage() {
             <button
               key={ticket.id}
               onClick={() => router.push(`/app/customer-center/support/${ticket.id}`)}
-              className="flex w-full items-center gap-4 rounded-lg border border-edge bg-surface-card p-4 text-left transition-all hover:border-accent/20 hover:shadow-sm"
+              className="flex w-full items-center gap-4 rounded-lg border border-edge bg-surface-card p-4 text-left transition-all hover:border-accent/20 hover:shadow-xs"
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-content-secondary truncate">{ticket.subject}</span>
-                  <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${statusStyles[ticket.status] || statusStyles.open}`}>
+                  <span className={`shrink-0 rounded-sm border px-1.5 py-0.5 text-[10px] font-semibold ${statusStyles[ticket.status] || statusStyles.open}`}>
                     {t(`statuses.${ticket.status}`)}
                   </span>
                 </div>

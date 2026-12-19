@@ -54,7 +54,7 @@ export default function MonthlyThesis({ thesis, monthLabel }: Props) {
 		>
 			<div
 				data-vsgp-card
-				className="relative overflow-hidden rounded-2xl border border-edge bg-gradient-to-br from-surface-card via-surface-card to-surface-inset/30 p-7 sm:p-9"
+				className="relative overflow-hidden rounded-2xl border border-edge bg-linear-to-br from-surface-card via-surface-card to-surface-inset/30 p-7 sm:p-9"
 			>
 				{/* Decorative quote glyph — pure ornament, anchored top-left. */}
 				<div

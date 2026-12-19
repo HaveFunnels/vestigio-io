@@ -227,7 +227,7 @@ function Input({
 				onChange={(e) => onChange(e.target.value)}
 				placeholder={placeholder}
 				disabled={disabled}
-				className={`h-10 w-full rounded-lg border border-edge bg-surface-input text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent/30 disabled:opacity-50 ${
+				className={`h-10 w-full rounded-lg border border-edge bg-surface-input text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent focus:ring-1 focus:ring-accent/30 disabled:opacity-50 ${
 					prefix ? "pl-7" : "pl-3"
 				} ${suffix ? "pr-7" : "pr-3"}`}
 			/>
@@ -361,7 +361,7 @@ function Modal({
 
 	return (
 		<div
-			className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
+			className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-xs"
 			onClick={onClose}
 		>
 			<div
@@ -508,7 +508,7 @@ function AddEnvironmentPanel({
 							required
 							minLength={3}
 							autoFocus
-							className="h-10 w-full rounded-lg border border-edge bg-surface-input px-3 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent/30"
+							className="h-10 w-full rounded-lg border border-edge bg-surface-input px-3 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent focus:ring-1 focus:ring-accent/30"
 						/>
 					</div>
 					<p className="text-xs text-content-muted">
@@ -683,7 +683,7 @@ function EnvironmentRow({
 						onChange={(e) => setDraft(e.target.value)}
 						placeholder="https://example.com/br"
 						disabled={saving}
-						className="h-9 flex-1 rounded-lg border border-edge bg-surface-card px-3 text-xs text-content placeholder-content-faint outline-none transition-colors focus:border-accent focus:ring-1 focus:ring-accent/30 disabled:opacity-50"
+						className="h-9 flex-1 rounded-lg border border-edge bg-surface-card px-3 text-xs text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent focus:ring-1 focus:ring-accent/30 disabled:opacity-50"
 					/>
 					<button
 						type="button"

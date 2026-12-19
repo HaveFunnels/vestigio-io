@@ -43,7 +43,7 @@ export default function ActionNode({ data }: { data: any }) {
 			<Handle
 				type='target'
 				position={Position.Left}
-				className='!bg-emerald-500'
+				className='bg-emerald-500!'
 			/>
 			<div className='text-xs text-emerald-600 dark:text-emerald-400'>
 				{t("nodeTypes.action")}
@@ -59,7 +59,7 @@ export default function ActionNode({ data }: { data: any }) {
 			<Handle
 				type='source'
 				position={Position.Right}
-				className='!bg-emerald-500'
+				className='bg-emerald-500!'
 			/>
 		</motion.div>
 	);

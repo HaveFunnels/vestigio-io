@@ -59,7 +59,7 @@ export default function CustomSelect({
 				className={cn(
 					"inline-flex items-center justify-between rounded-md border border-edge bg-surface-inset font-medium text-content-secondary transition-colors",
 					"hover:bg-surface-card-hover hover:text-content",
-					"focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500",
+					"focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500",
 					disabled && "pointer-events-none opacity-50",
 					sizeClasses,
 					className,

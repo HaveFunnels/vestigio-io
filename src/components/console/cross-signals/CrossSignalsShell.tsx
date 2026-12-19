@@ -206,7 +206,7 @@ export default function CrossSignalsShell({ chains, currency = "USD" }: Props) {
 					value={search}
 					onChange={(e) => setSearch(e.target.value)}
 					placeholder={t("search_placeholder")}
-					className="flex-1 rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-xs text-content placeholder:text-content-faint/50 focus:border-indigo-500/50 focus:outline-none"
+					className="flex-1 rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-xs text-content placeholder:text-content-faint/50 focus:border-indigo-500/50 focus:outline-hidden"
 				/>
 			</div>
 

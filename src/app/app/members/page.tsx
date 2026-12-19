@@ -269,7 +269,7 @@ export default function MembersPage() {
                           <button
                             onClick={() => handleRemoveMember(member.id)}
                             disabled={actionLoading === member.id}
-                            className="rounded px-2 py-1 text-xs text-red-400 transition-colors hover:bg-red-500/10 disabled:opacity-50"
+                            className="rounded-sm px-2 py-1 text-xs text-red-400 transition-colors hover:bg-red-500/10 disabled:opacity-50"
                           >
                             {t("remove")}
                           </button>
@@ -328,7 +328,7 @@ export default function MembersPage() {
                       <button
                         onClick={() => handleRevokeInvite(invite.id)}
                         disabled={actionLoading === invite.id}
-                        className="rounded px-2 py-1 text-xs text-red-400 transition-colors hover:bg-red-500/10 disabled:opacity-50"
+                        className="rounded-sm px-2 py-1 text-xs text-red-400 transition-colors hover:bg-red-500/10 disabled:opacity-50"
                       >
                         {t("revoke")}
                       </button>

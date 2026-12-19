@@ -94,7 +94,7 @@ export default function InviteMemberModal({ isOpen, onClose, onInvited }: Invite
           <h2 className="text-lg font-semibold text-content">{t("title")}</h2>
           <button
             onClick={onClose}
-            className="rounded p-1 text-content-muted transition-colors hover:text-content"
+            className="rounded-sm p-1 text-content-muted transition-colors hover:text-content"
             aria-label="Close"
           >
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
@@ -115,7 +115,7 @@ export default function InviteMemberModal({ isOpen, onClose, onInvited }: Invite
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="colleague@company.com"
-              className="w-full rounded-md border border-edge bg-surface px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="w-full rounded-md border border-edge bg-surface px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
             />
           </div>
 
@@ -127,7 +127,7 @@ export default function InviteMemberModal({ isOpen, onClose, onInvited }: Invite
               id="invite-role"
               value={role}
               onChange={(e) => setRole(e.target.value as "admin" | "member" | "viewer")}
-              className="w-full rounded-md border border-edge bg-surface px-3 py-2 text-sm text-content focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+              className="w-full rounded-md border border-edge bg-surface px-3 py-2 text-sm text-content focus:border-emerald-500 focus:outline-hidden focus:ring-1 focus:ring-emerald-500"
             >
               <option value="admin">{t("role_admin")}</option>
               <option value="member">{t("role_member")}</option>

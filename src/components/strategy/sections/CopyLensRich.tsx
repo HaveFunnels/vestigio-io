@@ -263,7 +263,7 @@ export default function CopyLensRich({ month, envId }: Props) {
 								}}
 								className={`flex min-w-[120px] flex-col items-center gap-1.5 rounded-xl border px-4 py-2.5 transition-all ${
 									isActive
-										? "border-content/40 bg-surface-card shadow-sm"
+										? "border-content/40 bg-surface-card shadow-xs"
 										: "border-edge bg-surface-card/50 hover:border-edge-focus hover:bg-surface-card-hover"
 								}`}
 							>

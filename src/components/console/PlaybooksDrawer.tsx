@@ -135,7 +135,7 @@ export default function PlaybooksDrawer({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t("search_placeholder")}
-            className="w-full rounded-md border border-edge bg-surface-card px-3 py-1.5 text-xs text-content-secondary placeholder-content-faint outline-none focus:border-edge"
+            className="w-full rounded-md border border-edge bg-surface-card px-3 py-1.5 text-xs text-content-secondary placeholder-content-faint outline-hidden focus:border-edge"
           />
         </div>
 
@@ -212,7 +212,7 @@ export default function PlaybooksDrawer({
                 >
                   <div className="flex items-center gap-2">
                     {/* Category icon */}
-                    <div className={`rounded p-1 ${colors.bg}`}>
+                    <div className={`rounded-sm p-1 ${colors.bg}`}>
                       <svg className={`h-3.5 w-3.5 ${colors.text}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                         <path strokeLinecap="round" strokeLinejoin="round" d={ICON_PATHS[catMeta?.icon || "badge"] || ICON_PATHS.badge} />
                       </svg>
@@ -221,7 +221,7 @@ export default function PlaybooksDrawer({
                     <h3 className="flex-1 text-sm font-medium text-content-secondary">{pb.title}</h3>
 
                     {planLocked && (
-                      <span className="shrink-0 rounded border border-amber-700/50 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-medium text-amber-400">
+                      <span className="shrink-0 rounded-sm border border-amber-700/50 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-medium text-amber-400">
                         {pb.min_plan === "pro" ? "Pro+" : pb.min_plan === "max" ? "Max" : pb.min_plan}
                       </span>
                     )}
@@ -240,7 +240,7 @@ export default function PlaybooksDrawer({
                   <p className="mt-1 text-xs text-content-muted line-clamp-2">{pb.description}</p>
 
                   <div className="mt-1.5 flex items-center gap-2">
-                    <span className={`rounded border px-1.5 py-0.5 text-[9px] font-medium ${colors.badge}`}>
+                    <span className={`rounded-sm border px-1.5 py-0.5 text-[9px] font-medium ${colors.badge}`}>
                       {catMeta?.label || pb.category}
                     </span>
                     <span className={`text-[10px] ${canAfford ? "text-content-faint" : "text-red-400"}`}>

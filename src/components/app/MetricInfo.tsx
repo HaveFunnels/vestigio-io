@@ -39,7 +39,7 @@ export default function MetricInfo({ children, align = "left", label }: Props) {
 				onClick={() => setOpen((v) => !v)}
 				aria-label={label ?? "Como este número é contado"}
 				aria-expanded={open}
-				className="flex h-[15px] w-[15px] items-center justify-center rounded-full border border-edge text-[9px] font-semibold text-content-faint transition-colors hover:border-edge-focus hover:text-content-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
+				className="flex h-[15px] w-[15px] items-center justify-center rounded-full border border-edge text-[9px] font-semibold text-content-faint transition-colors hover:border-edge-focus hover:text-content-muted focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
 			>
 				?
 			</button>

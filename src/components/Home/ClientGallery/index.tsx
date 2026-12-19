@@ -64,7 +64,7 @@ const ClientGallery = async () => {
 					the edge logos in the carousel; desktop keeps the
 					original 8%.
 				*/}
-				<div className='relative w-full [mask-image:linear-gradient(to_right,transparent_0,black_4%,black_96%,transparent_100%)] sm:[mask-image:linear-gradient(to_right,transparent_0,black_8%,black_92%,transparent_100%)]'>
+				<div className='relative w-full mask-[linear-gradient(to_right,transparent_0,black_4%,black_96%,transparent_100%)] sm:mask-[linear-gradient(to_right,transparent_0,black_8%,black_92%,transparent_100%)]'>
 					<div className='vclient-track flex w-max items-center gap-x-12 sm:gap-x-16'>
 						{loopLogos.map((logo, i) => (
 							<img

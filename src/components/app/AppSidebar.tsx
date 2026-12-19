@@ -595,7 +595,7 @@ export default function AppSidebar({
 					className={cn(
 						"absolute left-0 top-0 z-30 flex h-full flex-col",
 						"bg-surface-shell",
-						"transition-[width] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+						"transition-[width] duration-300 ease-in-out",
 						isExpanded ? "w-56 shadow-2xl ring-1 ring-edge/40" : "w-14"
 					)}
 				>
@@ -612,7 +612,7 @@ export default function AppSidebar({
 			>
 				<div
 					className={cn(
-						"absolute inset-0 bg-surface-overlay/60 backdrop-blur-sm transition-opacity duration-300",
+						"absolute inset-0 bg-surface-overlay/60 backdrop-blur-xs transition-opacity duration-300",
 						mobileOpen ? "opacity-100" : "opacity-0"
 					)}
 					onClick={() => setMobileOpen(false)}
@@ -620,7 +620,7 @@ export default function AppSidebar({
 				<div
 					className={cn(
 						"absolute inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-2xl bg-surface-shell ring-1 ring-edge/40",
-						"transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]",
+						"transition-transform duration-300 ease-in-out",
 						mobileOpen ? "translate-y-0" : "translate-y-full"
 					)}
 				>

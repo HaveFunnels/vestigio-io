@@ -152,10 +152,10 @@ function SkeletonCard() {
     <div className="relative overflow-hidden rounded-lg border border-edge bg-surface-card p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1 space-y-3">
-          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-7 w-24 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-3 w-20 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-7 w-24 animate-pulse rounded-sm bg-white/6" />
         </div>
-        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/[0.06]" />
+        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
       </div>
     </div>
   );
@@ -164,15 +164,15 @@ function SkeletonCard() {
 function SkeletonRow() {
   return (
     <tr>
-      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-24 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-40 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-5 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-5 w-14 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-5 w-18 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
-      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded bg-white/[0.06]" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-24 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-32 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-40 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-5 w-16 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-5 w-14 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-5 w-18 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" /></td>
+      <td className="px-5 py-3"><div className="h-4 w-16 animate-pulse rounded-sm bg-white/6" /></td>
     </tr>
   );
 }
@@ -362,9 +362,9 @@ export default function AdminSupportTicketsPage() {
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-semibold text-content">{t("title")}</h1>
           <div className="flex items-center gap-2 text-xs text-content-faint">
-            <span className="rounded bg-blue-500/10 px-2 py-0.5 text-blue-400">{t("open_count", { count: openCount })}</span>
-            <span className="rounded bg-amber-500/10 px-2 py-0.5 text-amber-400">{t("in_progress_count", { count: inProgressCount })}</span>
-            <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-emerald-400">{t("resolved_count", { count: resolvedCount })}</span>
+            <span className="rounded-sm bg-blue-500/10 px-2 py-0.5 text-blue-400">{t("open_count", { count: openCount })}</span>
+            <span className="rounded-sm bg-amber-500/10 px-2 py-0.5 text-amber-400">{t("in_progress_count", { count: inProgressCount })}</span>
+            <span className="rounded-sm bg-emerald-500/10 px-2 py-0.5 text-emerald-400">{t("resolved_count", { count: resolvedCount })}</span>
           </div>
         </div>
         <p className="mt-1 text-sm text-content-muted">
@@ -479,17 +479,17 @@ export default function AdminSupportTicketsPage() {
                         {ticket.subject}
                       </td>
                       <td className="px-5 py-3">
-                        <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-medium ${CATEGORY_COLORS[ticket.category] || CATEGORY_COLORS.general}`}>
+                        <span className={`inline-block rounded-sm px-2 py-0.5 text-[11px] font-medium ${CATEGORY_COLORS[ticket.category] || CATEGORY_COLORS.general}`}>
                           {ticket.category}
                         </span>
                       </td>
                       <td className="px-5 py-3">
-                        <span className={`inline-block rounded border px-2 py-0.5 text-[11px] font-medium ${PRIORITY_COLORS[ticket.priority] || PRIORITY_COLORS.normal}`}>
+                        <span className={`inline-block rounded-sm border px-2 py-0.5 text-[11px] font-medium ${PRIORITY_COLORS[ticket.priority] || PRIORITY_COLORS.normal}`}>
                           {ticket.priority}
                         </span>
                       </td>
                       <td className="px-5 py-3">
-                        <span className={`inline-block rounded px-2 py-0.5 text-[11px] font-medium ${STATUS_COLORS[ticket.status] || STATUS_COLORS.open}`}>
+                        <span className={`inline-block rounded-sm px-2 py-0.5 text-[11px] font-medium ${STATUS_COLORS[ticket.status] || STATUS_COLORS.open}`}>
                           {formatStatus(ticket.status)}
                         </span>
                       </td>
@@ -598,7 +598,7 @@ export default function AdminSupportTicketsPage() {
                 {selectedTicket.status !== "spam" && (
                   <button
                     onClick={handleMarkSpam}
-                    className="mt-3 flex items-center gap-1.5 rounded px-2.5 py-1.5 text-xs text-red-400 transition-colors hover:bg-red-500/10"
+                    className="mt-3 flex items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-xs text-red-400 transition-colors hover:bg-red-500/10"
                   >
                     {icons.noSymbol}
                     <span>{t("mark_spam")}</span>
@@ -616,9 +616,9 @@ export default function AdminSupportTicketsPage() {
                     <div className="space-y-3">
                       {Array.from({ length: 2 }).map((_, i) => (
                         <div key={i} className="space-y-2 rounded-lg border border-edge bg-surface-inset p-3">
-                          <div className="h-3 w-24 animate-pulse rounded bg-white/[0.06]" />
-                          <div className="h-3 w-full animate-pulse rounded bg-white/[0.06]" />
-                          <div className="h-3 w-3/4 animate-pulse rounded bg-white/[0.06]" />
+                          <div className="h-3 w-24 animate-pulse rounded-sm bg-white/6" />
+                          <div className="h-3 w-full animate-pulse rounded-sm bg-white/6" />
+                          <div className="h-3 w-3/4 animate-pulse rounded-sm bg-white/6" />
                         </div>
                       ))}
                     </div>
@@ -658,7 +658,7 @@ export default function AdminSupportTicketsPage() {
                   onChange={(e) => setReplyText(e.target.value)}
                   placeholder={t("reply_placeholder")}
                   rows={3}
-                  className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-none transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
+                  className="w-full rounded-lg border border-edge bg-surface-inset px-3 py-2 text-sm text-content placeholder-content-faint outline-hidden transition-colors focus:border-accent/40 focus:ring-1 focus:ring-accent/20"
                 />
                 <div className="mt-2 flex justify-end">
                   <button

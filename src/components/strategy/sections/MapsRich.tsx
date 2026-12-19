@@ -254,7 +254,7 @@ export default function MapsRich({ maps, month }: Props) {
 						{Array.from({ length: 4 }).map((_, i) => (
 							<div
 								key={i}
-								className="aspect-[3/4] animate-pulse rounded-2xl bg-surface-card"
+								className="aspect-3/4 animate-pulse rounded-2xl bg-surface-card"
 							/>
 						))}
 					</div>
@@ -284,7 +284,7 @@ export default function MapsRich({ maps, month }: Props) {
 									className="group flex flex-col overflow-hidden rounded-2xl border border-edge bg-surface-card transition-all hover:-translate-y-0.5 hover:border-edge-focus hover:shadow-lg hover:shadow-black/5"
 								>
 									<div
-										className={`aspect-[16/10] w-full overflow-hidden bg-gradient-to-b ${meta.accent} bg-surface-inset/60`}
+										className={`aspect-16/10 w-full overflow-hidden bg-linear-to-b ${meta.accent} bg-surface-inset/60`}
 									>
 										<MapThumb mapDef={m} />
 									</div>
@@ -392,7 +392,7 @@ export default function MapsRich({ maps, month }: Props) {
 															{rt.count}
 														</span>
 													</div>
-													<div className="h-1 w-full overflow-hidden rounded bg-surface-inset/60">
+													<div className="h-1 w-full overflow-hidden rounded-sm bg-surface-inset/60">
 														<div
 															className="h-full bg-content/40"
 															style={{ width: `${widthPct}%` }}

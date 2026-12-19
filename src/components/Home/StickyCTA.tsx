@@ -77,7 +77,7 @@ export default function StickyCTA({ primaryCtaHref = "/audit" }: StickyCTAProps)
 
 	return (
 		<div
-			className={`pointer-events-none fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[560px] transition-all duration-500 ease-out sm:inset-x-4 sm:bottom-5 ${
+			className={`pointer-events-none fixed inset-x-3 bottom-3 z-60 mx-auto max-w-[560px] transition-all duration-500 ease-out sm:inset-x-4 sm:bottom-5 ${
 				visible
 					? "translate-y-0 opacity-100"
 					: "translate-y-[120%] opacity-0"
@@ -103,7 +103,7 @@ export default function StickyCTA({ primaryCtaHref = "/audit" }: StickyCTAProps)
 
 			    Desktop layout unchanged: sm:flex restores the single row,
 			    sm:static returns the X to the inline position next to the
-			    button, and !w-auto sm:shrink-0 reverts the CTA to
+			    button, and w-auto! sm:shrink-0 reverts the CTA to
 			    content-sized so it sits naturally beside the truncated
 			    hook line. */}
 			<div className="pointer-events-auto relative rounded-2xl border border-edge bg-surface-card/95 px-3 py-2.5 pr-9 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.6),0_0_0_1px_rgba(255,255,255,0.04)] backdrop-blur-md sm:flex sm:items-center sm:gap-3 sm:px-4 sm:py-3 sm:pr-4">
@@ -120,30 +120,30 @@ export default function StickyCTA({ primaryCtaHref = "/audit" }: StickyCTAProps)
 				    padding so the bar stays compact. data-vtg-cta tags it
 				    for the delegated funnel telemetry.
 
-				    Mobile: !w-full makes the button span the whole card
+				    Mobile: w-full! makes the button span the whole card
 				    body (big tap target, the entire bottom row is the
-				    primary action). !text-center centers the label
+				    primary action). text-center! centers the label
 				    "Quero saber agora" inside it — without this override
 				    .shiny-cta defaults to text-align: left, which on a
 				    289px+ wide button looks like the text "fell out" of
 				    the center.
 
-				    Desktop: sm:!w-auto + sm:shrink-0 revert to
+				    Desktop: sm:w-auto! + sm:shrink-0 revert to
 				    content-sized so the button sits next to the
 				    truncated hook line in the row. */}
 				{/* !block is load-bearing: .shiny-cta renders as <a> which
 				    defaults to display: inline, and inline elements
-				    ignore `width: 100%`. Without !block the !w-full has
+				    ignore `width: 100%`. Without !block the w-full! has
 				    no effect and the button falls back to content-width
 				    (~100px), then sits at the left of the card. Block
-				    + !w-full + !text-center gets the intended full-width
+				    + w-full! + text-center! gets the intended full-width
 				    centered-label CTA on mobile. Desktop is unaffected
-				    because sm:!w-auto reverts to content-sized inside the
+				    because sm:w-auto! reverts to content-sized inside the
 				    sm:flex row. */}
 				<ShinyButton
 					href={primaryCtaHref}
 					data-vtg-cta="sticky-cta"
-					className="!block !min-h-0 !w-full !rounded-xl !px-3.5 !py-2 !text-center !text-[11px] sm:!w-auto sm:shrink-0 sm:!px-4 sm:!text-xs"
+					className="block! min-h-0! w-full! rounded-xl! px-3.5! py-2! text-center! text-[11px]! sm:w-auto! sm:shrink-0 sm:px-4! sm:text-xs!"
 				>
 					{t("cta")}
 				</ShinyButton>
@@ -156,7 +156,7 @@ export default function StickyCTA({ primaryCtaHref = "/audit" }: StickyCTAProps)
 				<button
 					type="button"
 					onClick={handleDismiss}
-					className="absolute right-2 top-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-content-faint transition-colors hover:bg-white/[0.06] hover:text-content sm:static sm:right-auto sm:top-auto"
+					className="absolute right-2 top-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-content-faint transition-colors hover:bg-white/6 hover:text-content sm:static sm:right-auto sm:top-auto"
 					aria-label={t("dismiss")}
 				>
 					<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.5" className="h-3 w-3">

@@ -25,7 +25,7 @@ export default function CategoryNode({ data }: { data: any }) {
 			<Handle
 				type='source'
 				position={Position.Right}
-				className='!bg-blue-500'
+				className='bg-blue-500!'
 			/>
 		</motion.div>
 	);

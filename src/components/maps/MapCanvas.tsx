@@ -57,7 +57,7 @@ function NodeTooltip({ tooltip }: { tooltip: TooltipState }) {
 
 	return (
 		<div
-			className='pointer-events-none fixed z-[60] rounded-lg border border-edge bg-surface-card px-4 py-3 shadow-xl'
+			className='pointer-events-none fixed z-60 rounded-lg border border-edge bg-surface-card px-4 py-3 shadow-xl'
 			style={{ left: tooltip.x + 12, top: tooltip.y - 8, maxWidth: 300 }}
 		>
 			<div className='text-sm font-medium text-content'>{node.label}</div>
@@ -676,10 +676,10 @@ function MapCanvasInner({ mapDef }: { mapDef: MapDefinition }) {
 								{isMobile ? (
 									<Controls
 										showInteractive={false}
-										className='!border-edge !bg-surface-card !shadow-lg [&>button:hover]:!bg-surface-card-hover [&>button]:!h-7 [&>button]:!w-7 [&>button]:!border-edge [&>button]:!bg-surface-inset [&>button]:!text-content-muted'
+										className='border-edge! bg-surface-card! shadow-lg! [&>button:hover]:bg-surface-card-hover! [&>button]:h-7! [&>button]:w-7! [&>button]:border-edge! [&>button]:bg-surface-inset! [&>button]:text-content-muted!'
 									/>
 								) : (
-									<Controls className='!border-edge !bg-surface-card !shadow-lg [&>button:hover]:!bg-surface-card-hover [&>button]:!border-edge [&>button]:!bg-surface-inset [&>button]:!text-content-muted' />
+									<Controls className='border-edge! bg-surface-card! shadow-lg! [&>button:hover]:bg-surface-card-hover! [&>button]:border-edge! [&>button]:bg-surface-inset! [&>button]:text-content-muted!' />
 								)}
 								{!isMobile && (
 									<MiniMap
@@ -691,7 +691,7 @@ function MapCanvasInner({ mapDef }: { mapDef: MapDefinition }) {
 										}}
 										nodeBorderRadius={4}
 										maskColor='rgba(0,0,0,0.7)'
-										className='!rounded-lg !border-edge !bg-surface-card !p-1'
+										className='rounded-lg! border-edge! bg-surface-card! p-1!'
 									/>
 								)}
 							</ReactFlow>

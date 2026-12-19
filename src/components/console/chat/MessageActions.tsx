@@ -84,7 +84,7 @@ export function MessageActions({
         <textarea
           value={editText}
           onChange={(e) => setEditText(e.target.value)}
-          className="w-full rounded-md border border-edge bg-surface-card px-3 py-2 text-sm text-content outline-none focus:border-emerald-600"
+          className="w-full rounded-md border border-edge bg-surface-card px-3 py-2 text-sm text-content outline-hidden focus:border-emerald-600"
           rows={3}
           autoFocus
         />
@@ -100,7 +100,7 @@ export function MessageActions({
     <div>
       <div className="flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
         {/* Copy */}
-        <button onClick={handleCopy} className="rounded p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted" title={t("copy")}>
+        <button onClick={handleCopy} className="rounded-sm p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted" title={t("copy")}>
           {copied ? (
             <svg className="h-3.5 w-3.5 text-emerald-500" viewBox="0 0 16 16" fill="none"><path d="M13.25 4.75L6 12 2.75 8.75" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
           ) : (
@@ -110,14 +110,14 @@ export function MessageActions({
 
         {/* Edit (user only) */}
         {role === "user" && onEdit && (
-          <button onClick={() => setEditing(true)} className="rounded p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted" title={t("edit_resend")}>
+          <button onClick={() => setEditing(true)} className="rounded-sm p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted" title={t("edit_resend")}>
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none"><path d="M11.5 1.5l3 3-9 9H2.5v-3l9-9z" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         )}
 
         {/* Retry (assistant only) — re-runs the LAST user message */}
         {role === "assistant" && onRetry && (
-          <button onClick={onRetry} className="rounded p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted" title={t("retry_last")}>
+          <button onClick={onRetry} className="rounded-sm p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted" title={t("retry_last")}>
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none"><path d="M2 8a6 6 0 0110.47-4M14 8a6 6 0 01-10.47 4" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" /><path d="M12 1v3h-3M4 15v-3h3" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </button>
         )}
@@ -129,7 +129,7 @@ export function MessageActions({
         {role === "assistant" && onRegenerate && (
           <button
             onClick={() => onRegenerate(messageId)}
-            className="rounded p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted"
+            className="rounded-sm p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted"
             title={t("regenerate")}
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none">
@@ -145,7 +145,7 @@ export function MessageActions({
         {onFork && (
           <button
             onClick={() => onFork(messageId)}
-            className="rounded p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted"
+            className="rounded-sm p-1 text-content-faint hover:bg-surface-card-hover hover:text-content-muted"
             title={t("fork")}
           >
             <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none">
@@ -163,7 +163,7 @@ export function MessageActions({
             <div className="mx-0.5 h-3 w-px bg-surface-inset" />
             <button
               onClick={() => handleFeedbackClick("positive")}
-              className={`rounded p-1 ${feedback === "positive" ? "text-emerald-500" : "text-content-faint hover:bg-surface-card-hover hover:text-content-muted"}`}
+              className={`rounded-sm p-1 ${feedback === "positive" ? "text-emerald-500" : "text-content-faint hover:bg-surface-card-hover hover:text-content-muted"}`}
               title={t("good_response")}
             >
               <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill={feedback === "positive" ? "currentColor" : "none"}>
@@ -172,7 +172,7 @@ export function MessageActions({
             </button>
             <button
               onClick={() => handleFeedbackClick("negative")}
-              className={`rounded p-1 ${feedback === "negative" ? "text-red-500" : "text-content-faint hover:bg-surface-card-hover hover:text-content-muted"}`}
+              className={`rounded-sm p-1 ${feedback === "negative" ? "text-red-500" : "text-content-faint hover:bg-surface-card-hover hover:text-content-muted"}`}
               title={t("poor_response")}
             >
               <svg className="h-3.5 w-3.5 rotate-180" viewBox="0 0 16 16" fill={feedback === "negative" ? "currentColor" : "none"}>
@@ -195,7 +195,7 @@ export function MessageActions({
               value={comment}
               onChange={(e) => setComment(e.target.value.slice(0, 500))}
               placeholder={feedback === "positive" ? t("positive_placeholder") : t("negative_placeholder")}
-              className="mt-1.5 w-full resize-none rounded-md border border-edge bg-surface px-2.5 py-1.5 text-xs text-content-secondary placeholder-content-faint outline-none focus:border-edge"
+              className="mt-1.5 w-full resize-none rounded-md border border-edge bg-surface px-2.5 py-1.5 text-xs text-content-secondary placeholder-content-faint outline-hidden focus:border-edge"
               rows={2}
               autoFocus
             />

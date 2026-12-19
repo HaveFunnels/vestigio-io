@@ -94,7 +94,7 @@ export default function ActionCard({
 			// Card chrome aligned with /app/library/strategy tiles:
 			// rounded-2xl + hover:border-edge-focus + transition-all dão
 			// a mesma "presence" do plan's HeroMetrics/BuyerSegments.
-			className={`overflow-hidden rounded-2xl border bg-surface-card transition-all hover:border-edge-focus ${borderClass} ${open ? "shadow-sm" : ""}`}
+			className={`overflow-hidden rounded-2xl border bg-surface-card transition-all hover:border-edge-focus ${borderClass} ${open ? "shadow-xs" : ""}`}
 		>
 			<button
 				type="button"

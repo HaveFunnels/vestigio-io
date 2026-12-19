@@ -26,7 +26,7 @@ export default function DataStatsCard({ data }: { data: DataStats }) {
 
 					<p
 						className={`flex items-center gap-1.5 font-satoshi text-sm font-medium ${
-							data.isIncrease ? "text-[#00BC55]" : "text-red"
+							data.isIncrease ? "text-green" : "text-red"
 						}`}
 					>
 						{data.percents}

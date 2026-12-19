@@ -83,7 +83,7 @@ export default function NextActionStrip({ findings }: Props) {
 			<section className="relative overflow-hidden rounded-2xl border border-edge bg-surface-card p-4 shadow-lg">
 				<div className="flex items-center gap-3">
 					<span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
-					<span className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
+					<span className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
 						{t("label")}
 					</span>
 				</div>
@@ -98,13 +98,13 @@ export default function NextActionStrip({ findings }: Props) {
 	return (
 		<section className="relative overflow-hidden rounded-2xl border border-edge bg-surface-card p-4 shadow-lg">
 			{/* Subtle emerald gradient — "do this next" framing */}
-			<div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-emerald-500/[0.06] via-transparent to-transparent" />
+			<div className="pointer-events-none absolute inset-0 rounded-2xl bg-linear-to-br from-emerald-500/6 via-transparent to-transparent" />
 
 			<div className="relative flex items-start justify-between gap-4">
 				<div className="min-w-0 flex-1">
 					<div className="flex items-center gap-2">
 						<span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
-						<span className="font-[family-name:var(--font-jetbrains-mono)] text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
+						<span className="font-(family-name:--font-jetbrains-mono) text-[10px] font-medium uppercase tracking-[0.15em] text-content-muted">
 							{t("label")}
 						</span>
 						<span className="text-[10px] text-content-faint"></span>

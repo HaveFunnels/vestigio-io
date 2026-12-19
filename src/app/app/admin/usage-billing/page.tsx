@@ -83,7 +83,7 @@ function OrgTypeBadge({ orgType, trialEndsAt }: { orgType: string; trialEndsAt?:
   const t = useTranslations("console.admin.usage_billing");
   if (orgType === "demo") {
     return (
-      <span className="ml-2 rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-zinc-500/15 text-zinc-400">
+      <span className="ml-2 rounded-sm px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide bg-zinc-500/15 text-zinc-400">
         {t("badge_demo")}
       </span>
     );
@@ -320,7 +320,7 @@ export default function AdminUsageBillingPage() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+              className="rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
             />
           )}
           {tab === "tokens" && (
@@ -328,7 +328,7 @@ export default function AdminUsageBillingPage() {
               type="month"
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              className="rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+              className="rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
             />
           )}
         </div>
@@ -480,11 +480,11 @@ export default function AdminUsageBillingPage() {
                         </td>
                         <td className="px-5 py-3">
                           {row.is_over_mcp_limit || row.is_over_playwright_limit ? (
-                            <span className="rounded bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-400">
+                            <span className="rounded-sm bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-400">
                               {t("status_over_limit")}
                             </span>
                           ) : (
-                            <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">
+                            <span className="rounded-sm bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-400">
                               {t("status_ok")}
                             </span>
                           )}
@@ -630,7 +630,7 @@ export default function AdminUsageBillingPage() {
                         <td className="px-5 py-3">
                           <div className="flex flex-wrap gap-1">
                             {Object.entries(org.byModel || {}).map(([model, data]: [string, any]) => (
-                              <span key={model} className="rounded bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-content-muted">
+                              <span key={model} className="rounded-sm bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-content-muted">
                                 {model.replace(/_/g, " ")}: {cents(data.cost)}
                               </span>
                             ))}

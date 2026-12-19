@@ -100,7 +100,7 @@ function renderInline(text: string) {
 			parts.push(
 				<code
 					key={key++}
-					className="rounded bg-surface-inset px-1 py-0.5 font-mono text-[0.92em]"
+					className="rounded-sm bg-surface-inset px-1 py-0.5 font-mono text-[0.92em]"
 				>
 					{token.slice(1, -1)}
 				</code>,
@@ -522,7 +522,7 @@ function StepCard({
 										setEditingTitle(false);
 									}
 								}}
-								className="w-full rounded-md border border-edge bg-surface-card px-2 py-1 text-[18px] font-semibold leading-tight text-content outline-none focus:border-edge-focus"
+								className="w-full rounded-md border border-edge bg-surface-card px-2 py-1 text-[18px] font-semibold leading-tight text-content outline-hidden focus:border-edge-focus"
 								maxLength={240}
 							/>
 						) : (
@@ -696,7 +696,7 @@ function StepCard({
 							</div>
 							<BasisChip basis="measured" />
 						</div>
-						<div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.05] px-4 py-3 text-[13.5px] leading-[1.55] text-content-secondary">
+						<div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-[13.5px] leading-[1.55] text-content-secondary">
 							{step.measuredVerification}
 						</div>
 					</div>
@@ -857,7 +857,7 @@ function StepCard({
 							type="date"
 							value={dueAt ? dueAt.toISOString().slice(0, 10) : ""}
 							onChange={(e) => handleDueChange(e.currentTarget.value || null)}
-							className="bg-transparent font-mono text-[11px] tabular-nums text-content-muted outline-none [color-scheme:dark] hover:text-content"
+							className="bg-transparent font-mono text-[11px] tabular-nums text-content-muted outline-hidden scheme-dark hover:text-content"
 						/>
 					</label>
 
@@ -1214,7 +1214,7 @@ export default function NextSteps({
 						Lente operacional: os mesmos passos do plano, reagrupados por
 						página pra você distribuir entre times. A análise estratégica
 						(tese, tema dominante, causa raiz) vive nas seções acima. Passos com badge{" "}
-						<span className="rounded bg-surface-card px-1 py-0.5 font-mono text-[10.5px] text-content">
+						<span className="rounded-sm bg-surface-card px-1 py-0.5 font-mono text-[10.5px] text-content">
 							afeta também
 						</span>{" "}
 						cruzam mais de uma página. Atacar isolado normalmente vira retrabalho.

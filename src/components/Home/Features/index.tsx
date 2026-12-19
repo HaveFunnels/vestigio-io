@@ -52,7 +52,7 @@ const Features = async () => {
 		<section className="relative overflow-hidden bg-[#090911] py-16 sm:py-20 lg:py-24">
 			{/* Soft ambient glow — restrained emerald, single source */}
 			<div
-				className="pointer-events-none absolute left-1/2 top-0 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-emerald-900/[0.05] blur-[120px]"
+				className="pointer-events-none absolute left-1/2 top-0 h-[400px] w-[700px] -translate-x-1/2 rounded-full bg-emerald-900/5 blur-[120px]"
 				aria-hidden
 			/>
 

@@ -60,7 +60,7 @@ export default function EditorialOpening({ thesis, monthLabel, envDomain }: Prop
 					<div className="mb-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-content-faint">
 						A descoberta de {monthLabel}
 					</div>
-					<h2 className="font-serif text-[28px] font-medium leading-[1.25] tracking-tight text-content-secondary sm:text-[34px] sm:leading-[1.22]">
+					<h2 className="font-serif text-[28px] font-medium leading-tight tracking-tight text-content-secondary sm:text-[34px] sm:leading-[1.22]">
 						{renderBold(thesis)}
 					</h2>
 					<div className="mt-5 flex items-center gap-2 text-[11px] text-content-faint">
@@ -81,7 +81,7 @@ export default function EditorialOpening({ thesis, monthLabel, envDomain }: Prop
 							onError={() => setCoverFailed(true)}
 							className="block max-h-[300px] w-full object-cover object-top"
 						/>
-						<figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent px-4 pb-2.5 pt-8 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/85">
+						<figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/70 to-transparent px-4 pb-2.5 pt-8 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/85">
 							Seu site, visto pela Vestigio
 						</figcaption>
 					</figure>

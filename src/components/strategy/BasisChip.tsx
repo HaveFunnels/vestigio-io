@@ -45,7 +45,7 @@ export default function BasisChip({
 	return (
 		<span
 			title={s.title}
-			className={`inline-flex shrink-0 cursor-default select-none items-center rounded-full border px-1.5 py-[1px] font-sans text-[9px] font-semibold uppercase tracking-[0.1em] ${s.cls} ${className}`}
+			className={`inline-flex shrink-0 cursor-default select-none items-center rounded-full border px-1.5 py-px font-sans text-[9px] font-semibold uppercase tracking-widest ${s.cls} ${className}`}
 		>
 			{s.label}
 		</span>

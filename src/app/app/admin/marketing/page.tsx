@@ -130,11 +130,11 @@ function SkeletonCard() {
     <div className="relative overflow-hidden rounded-lg border border-edge bg-surface-card p-5">
       <div className="flex items-start justify-between">
         <div className="flex-1 space-y-3">
-          <div className="h-3 w-20 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-7 w-24 animate-pulse rounded bg-white/[0.06]" />
-          <div className="h-3 w-32 animate-pulse rounded bg-white/[0.06]" />
+          <div className="h-3 w-20 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-7 w-24 animate-pulse rounded-sm bg-white/6" />
+          <div className="h-3 w-32 animate-pulse rounded-sm bg-white/6" />
         </div>
-        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/[0.06]" />
+        <div className="h-10 w-10 animate-pulse rounded-lg bg-white/6" />
       </div>
     </div>
   );
@@ -144,10 +144,10 @@ function SkeletonRow() {
   return (
     <div className="flex items-center justify-between px-5 py-3">
       <div className="flex-1 space-y-2">
-        <div className="h-4 w-32 animate-pulse rounded bg-white/[0.06]" />
-        <div className="h-3 w-24 animate-pulse rounded bg-white/[0.06]" />
+        <div className="h-4 w-32 animate-pulse rounded-sm bg-white/6" />
+        <div className="h-3 w-24 animate-pulse rounded-sm bg-white/6" />
       </div>
-      <div className="h-5 w-16 animate-pulse rounded bg-white/[0.06]" />
+      <div className="h-5 w-16 animate-pulse rounded-sm bg-white/6" />
     </div>
   );
 }
@@ -915,14 +915,14 @@ export default function AdminMarketingPage() {
                   type="date"
                   value={customFrom}
                   onChange={(e) => setCustomFrom(e.target.value)}
-                  className="rounded-lg border border-edge bg-surface-card px-2.5 py-1.5 text-xs text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="rounded-lg border border-edge bg-surface-card px-2.5 py-1.5 text-xs text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                 />
                 <span className="text-xs text-content-faint">to</span>
                 <input
                   type="date"
                   value={customTo}
                   onChange={(e) => setCustomTo(e.target.value)}
-                  className="rounded-lg border border-edge bg-surface-card px-2.5 py-1.5 text-xs text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                  className="rounded-lg border border-edge bg-surface-card px-2.5 py-1.5 text-xs text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                 />
                 <button
                   onClick={() => {
@@ -1028,7 +1028,7 @@ export default function AdminMarketingPage() {
               )}
             </div>
             {loading ? (
-              <div className="h-[200px] animate-pulse rounded-lg bg-white/[0.04]" />
+              <div className="h-[200px] animate-pulse rounded-lg bg-white/4" />
             ) : (
               <Sparkline data={stats?.pageViewsOverTime || []} />
             )}
@@ -1109,7 +1109,7 @@ export default function AdminMarketingPage() {
               Device Breakdown
             </h2>
             {loading ? (
-              <div className="h-8 animate-pulse rounded bg-white/[0.06]" />
+              <div className="h-8 animate-pulse rounded-sm bg-white/6" />
             ) : deviceTotal === 0 ? (
               <p className="text-sm text-content-faint">No device data yet.</p>
             ) : (
@@ -1226,7 +1226,7 @@ export default function AdminMarketingPage() {
             {loading ? (
               <div className="space-y-4">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-12 animate-pulse rounded bg-white/[0.06]" />
+                  <div key={i} className="h-12 animate-pulse rounded-sm bg-white/6" />
                 ))}
               </div>
             ) : (
@@ -1275,7 +1275,7 @@ export default function AdminMarketingPage() {
                             onChange={(e) =>
                               updateGoalTarget(goal.key, Math.max(1, parseInt(e.target.value) || 1))
                             }
-                            className="w-16 rounded border border-edge bg-surface-inset px-1.5 py-0.5 text-right text-xs tabular-nums text-content focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                            className="w-16 rounded-sm border border-edge bg-surface-inset px-1.5 py-0.5 text-right text-xs tabular-nums text-content focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                           />
                         </div>
                       </div>
@@ -1367,7 +1367,7 @@ export default function AdminMarketingPage() {
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div key={i} className="flex flex-col items-center">
                     <div
-                      className="h-12 animate-pulse rounded-lg bg-white/[0.06]"
+                      className="h-12 animate-pulse rounded-lg bg-white/6"
                       style={{ width: `${100 - i * 15}%` }}
                     />
                   </div>
@@ -1418,14 +1418,14 @@ export default function AdminMarketingPage() {
                         )}
                         {/* Funnel bar */}
                         <div
-                          className="relative flex h-12 items-center justify-center rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 transition-all duration-500"
+                          className="relative flex h-12 items-center justify-center rounded-lg bg-linear-to-r from-emerald-500 to-emerald-600 transition-all duration-500"
                           style={{ width: `${widthPct}%`, minWidth: "120px" }}
                         >
                           <div className="flex items-center gap-2 px-4">
                             <span className="text-sm font-semibold text-white">
                               {step.label}
                             </span>
-                            <span className="rounded bg-white/20 px-1.5 py-0.5 text-xs font-bold tabular-nums text-white">
+                            <span className="rounded-sm bg-white/20 px-1.5 py-0.5 text-xs font-bold tabular-nums text-white">
                               {formatNum(step.value)}
                             </span>
                           </div>
@@ -1472,7 +1472,7 @@ export default function AdminMarketingPage() {
                             {r.referrer}
                           </p>
                         </div>
-                        <span className="ml-4 shrink-0 rounded bg-accent-subtle-bg/10 px-2 py-0.5 text-xs font-medium tabular-nums text-accent-text">
+                        <span className="ml-4 shrink-0 rounded-sm bg-accent-subtle-bg/10 px-2 py-0.5 text-xs font-medium tabular-nums text-accent-text">
                           {formatNum(r.views)} views
                         </span>
                       </div>
@@ -1560,7 +1560,7 @@ export default function AdminMarketingPage() {
                                   value={campaignSpend[s.source] || ""}
                                   onChange={(e) => updateCampaignSpend(s.source, e.target.value)}
                                   placeholder="0"
-                                  className="w-20 rounded border border-edge bg-surface-inset px-2 py-1 text-right text-xs tabular-nums text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                                  className="w-20 rounded-sm border border-edge bg-surface-inset px-2 py-1 text-right text-xs tabular-nums text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                                 />
                               </div>
                             </td>
@@ -1627,7 +1627,7 @@ export default function AdminMarketingPage() {
                       value={newTestName}
                       onChange={(e) => setNewTestName(e.target.value)}
                       placeholder="e.g. Hero CTA color test"
-                      className="w-full rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                      className="w-full rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                     />
                   </div>
                   <div className="flex-1">
@@ -1639,7 +1639,7 @@ export default function AdminMarketingPage() {
                       value={newTestDesc}
                       onChange={(e) => setNewTestDesc(e.target.value)}
                       placeholder="Optional description"
-                      className="w-full rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                      className="w-full rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                     />
                   </div>
                   <button
@@ -1680,7 +1680,7 @@ export default function AdminMarketingPage() {
                         {test.status === "draft" && (
                           <button
                             onClick={() => updateTestStatus(test.id, "running")}
-                            className="rounded bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-400 hover:bg-emerald-500/20"
+                            className="rounded-sm bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-400 hover:bg-emerald-500/20"
                           >
                             Start
                           </button>
@@ -1689,13 +1689,13 @@ export default function AdminMarketingPage() {
                           <>
                             <button
                               onClick={() => updateTestStatus(test.id, "paused")}
-                              className="rounded bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-400 hover:bg-amber-500/20"
+                              className="rounded-sm bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-400 hover:bg-amber-500/20"
                             >
                               Pause
                             </button>
                             <button
                               onClick={() => updateTestStatus(test.id, "completed")}
-                              className="rounded bg-blue-500/10 px-2 py-1 text-[10px] font-medium text-blue-400 hover:bg-blue-500/20"
+                              className="rounded-sm bg-blue-500/10 px-2 py-1 text-[10px] font-medium text-blue-400 hover:bg-blue-500/20"
                             >
                               Complete
                             </button>
@@ -1704,7 +1704,7 @@ export default function AdminMarketingPage() {
                         {test.status === "paused" && (
                           <button
                             onClick={() => updateTestStatus(test.id, "running")}
-                            className="rounded bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-400 hover:bg-emerald-500/20"
+                            className="rounded-sm bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-400 hover:bg-emerald-500/20"
                           >
                             Resume
                           </button>
@@ -1792,7 +1792,7 @@ export default function AdminMarketingPage() {
                         </p>
                         <StatusBadge status={v.status} />
                         {v.isDefault && (
-                          <span className="rounded bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-400">
+                          <span className="rounded-sm bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-medium text-blue-400">
                             default
                           </span>
                         )}
@@ -1807,13 +1807,13 @@ export default function AdminMarketingPage() {
                         href={`/?variant=${v.slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded bg-accent-subtle-bg/10 px-2.5 py-1 text-[10px] font-medium text-accent-text transition-colors hover:bg-accent-subtle-bg/20"
+                        className="rounded-sm bg-accent-subtle-bg/10 px-2.5 py-1 text-[10px] font-medium text-accent-text transition-colors hover:bg-accent-subtle-bg/20"
                       >
                         Preview
                       </a>
                       <button
                         onClick={() => copyVariantLink(v.slug, v.id)}
-                        className="rounded bg-surface-inset px-2.5 py-1 text-[10px] font-medium text-content-muted transition-colors hover:bg-surface-inset/80 hover:text-content"
+                        className="rounded-sm bg-surface-inset px-2.5 py-1 text-[10px] font-medium text-content-muted transition-colors hover:bg-surface-inset/80 hover:text-content"
                       >
                         {copiedVariantId === v.id ? "Copied!" : "Copy Link"}
                       </button>
@@ -1858,7 +1858,7 @@ export default function AdminMarketingPage() {
                       value={newPixelName}
                       onChange={(e) => setNewPixelName(e.target.value)}
                       placeholder="e.g. Facebook Pixel"
-                      className="w-full rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                      className="w-full rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                     />
                   </div>
                   <div>
@@ -1887,7 +1887,7 @@ export default function AdminMarketingPage() {
                       value={newPixelId}
                       onChange={(e) => setNewPixelId(e.target.value)}
                       placeholder="e.g. G-XXXXXXXXXX"
-                      className="w-full rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-none focus:ring-1 focus:ring-accent/30"
+                      className="w-full rounded-lg border border-edge bg-surface-card px-3 py-1.5 text-sm text-content placeholder:text-content-faint focus:border-accent/50 focus:outline-hidden focus:ring-1 focus:ring-accent/30"
                     />
                   </div>
                   <button
@@ -1918,7 +1918,7 @@ export default function AdminMarketingPage() {
                         <p className="text-sm font-medium text-content">
                           {px.name}
                         </p>
-                        <span className="rounded bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-content-muted">
+                        <span className="rounded-sm bg-surface-inset px-1.5 py-0.5 text-[10px] font-medium text-content-muted">
                           {px.type}
                         </span>
                       </div>
@@ -1991,14 +1991,14 @@ export default function AdminMarketingPage() {
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                                 </svg>
                               )}
-                              <span className="rounded bg-surface-inset px-2 py-0.5 font-mono text-xs text-content">
+                              <span className="rounded-sm bg-surface-inset px-2 py-0.5 font-mono text-xs text-content">
                                 {step}
                               </span>
                             </span>
                           ))}
                         </div>
                       </div>
-                      <span className="ml-4 shrink-0 rounded bg-accent-subtle-bg/10 px-2 py-0.5 text-xs font-medium tabular-nums text-accent-text">
+                      <span className="ml-4 shrink-0 rounded-sm bg-accent-subtle-bg/10 px-2 py-0.5 text-xs font-medium tabular-nums text-accent-text">
                         {formatNum(j.count)} sessions
                       </span>
                     </div>

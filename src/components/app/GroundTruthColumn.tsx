@@ -64,9 +64,14 @@ function thisMonday(): string {
 
 export default function GroundTruthColumn({
 	stitch,
+	conversionModel,
 	onSaved,
 }: {
 	stitch: StitchData | null;
+	/** BusinessProfile.conversionModel: checkout | whatsapp | form |
+	 *  external. The engine has branched on this since it was written;
+	 *  this surface is the last one that did not. */
+	conversionModel: string | null;
 	onSaved: () => void;
 }) {
 	const [week, setWeek] = useState(thisMonday());
@@ -131,16 +136,32 @@ export default function GroundTruthColumn({
 	const noun = stitch?.outcomeKind ? OUTCOME_NOUN[stitch.outcomeKind] : null;
 	const filled = stitch?.filledWeeks ?? 0;
 
-	// Which number this business actually has. The screen used to ask
-	// every account for "Agendaram" and "Compareceram", which is a
-	// clinic's week, and the only paying account sells airtight
-	// containers. An account that has already answered in attendances
-	// keeps being asked in attendances; everybody else is asked for
-	// faturamento, which is what the primary user of this product earns
-	// in. A field that does not describe your week is a field you do not
-	// fill, and an unfilled field looks exactly like an uninterested
-	// customer.
-	const serviceAccount = stitch?.outcomeKind === "showed" || stitch?.outcomeKind === "booked";
+	// Which number this business actually has.
+	//
+	// This screen used to ask every account for "Agendaram" and
+	// "Compareceram", which is a clinic's week, and the only paying
+	// account sells airtight containers: it had nowhere to type its
+	// number, which explains an empty table far better than any theory
+	// about engagement.
+	//
+	// The first repair read `stitch.outcomeKind`, which is derived from
+	// what the account has ALREADY answered, and that was the same bug
+	// pointed the other way: a service business that has answered
+	// nothing yet would be asked for faturamento. An account with no
+	// history is precisely the account this matters for.
+	//
+	// So it reads the same field the engine reads. A store earns in
+	// completed purchases; everyone else earns in conversations that
+	// started, which is the distinction `conversionModel` exists to
+	// carry. Prior answers still win when they exist, because an account
+	// already keeping a column should not be asked to switch units.
+	const answeredAs = stitch?.outcomeKind;
+	const serviceAccount =
+		answeredAs === "showed" || answeredAs === "booked"
+			? true
+			: answeredAs === "revenue"
+				? false
+				: conversionModel !== null && conversionModel !== "checkout";
 
 	return (
 		<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">

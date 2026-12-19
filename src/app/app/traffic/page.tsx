@@ -395,6 +395,7 @@ export default function TrafficStatementPage() {
 	const [series, setSeries] = useState<TrafficSeries | null>(null);
 	const [scoreboard, setScoreboard] = useState<ScoreboardData | null>(null);
 	const [stitch, setStitch] = useState<StitchData | null>(null);
+	const [conversionModel, setConversionModel] = useState<string | null>(null);
 	/** Bumped when the operator saves a week or logs a change, so the
 	 *  stitch they just fed comes back stitched. */
 	const [nonce, setNonce] = useState(0);
@@ -430,6 +431,7 @@ export default function TrafficStatementPage() {
 					setSeries(body.series ?? null);
 					setScoreboard(body.scoreboard ?? null);
 					setStitch(body.stitch ?? null);
+					setConversionModel(body.conversionModel ?? null);
 				} else setError(body.reason ?? "sem dados");
 			})
 			.catch(() => alive && setError("falha ao carregar"))
@@ -1088,7 +1090,11 @@ export default function TrafficStatementPage() {
 			    costura." A form that takes two numbers and returns
 			    nothing is data entry, and nobody does data entry for a
 			    vendor twice. */}
-			<GroundTruthColumn stitch={stitch} onSaved={() => setNonce((k) => k + 1)} />
+			<GroundTruthColumn
+				stitch={stitch}
+				conversionModel={conversionModel}
+				onSaved={() => setNonce((k) => k + 1)}
+			/>
 
 			{/* Contact, for the businesses that close off the site. The
 			    esthetician had exactly one question, "quantas mensagens

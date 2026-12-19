@@ -308,6 +308,14 @@ export async function GET(request: Request) {
 		}
 
 		return NextResponse.json({
+			// Shipped so the human column can ask the right question.
+			// The engine has branched on this since it was written ("a
+			// service business is not judged on reaching a checkout it
+			// does not have"), but the one surface that asks the operator
+			// for a number had no access to it, so it guessed from
+			// whatever the account had already answered. An account that
+			// has answered nothing yet is exactly the case that matters.
+			conversionModel: profile?.conversionModel ?? null,
 			statement,
 			platformConversations,
 			series,

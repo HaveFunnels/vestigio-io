@@ -36,6 +36,8 @@ interface AppSidebarProps {
 	envId?: string;
 	/** Rodapé da barra lateral no computador (tema, conta). */
 	footer?: ReactNode;
+	/** Topo da folha "Mais" do celular (seletor de ambiente). */
+	mobileTop?: ReactNode;
 }
 
 export function Glyph({ d, size = 20 }: { d: string; size?: number }) {
@@ -126,6 +128,7 @@ export default function AppSidebar({
 	setMobileOpen,
 	envId,
 	footer,
+	mobileTop,
 }: AppSidebarProps) {
 	const pathname = usePathname();
 	const flags = useFeatureFlags();
@@ -315,6 +318,7 @@ export default function AppSidebar({
 						className="flex-1 overflow-y-auto px-4 pt-1"
 						style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom, 1.5rem))" }}
 					>
+						{mobileTop}
 						<div className="grid grid-cols-3 gap-1">
 							{mobileItems.flatMap((item) => {
 								if (item.children) {

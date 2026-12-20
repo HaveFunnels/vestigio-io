@@ -31,6 +31,11 @@ export interface NavItem {
 	 * the prior multi-entry-point design that testers found confusing.
 	 */
 	secondary?: boolean;
+	/**
+	 * Sistema visual do console (2026-12-19): rótulo curto para a aba de
+	 * vidro do celular (quatro abas em 390px). Sem ele, usa labelKey.
+	 */
+	shortLabelKey?: string;
 }
 
 // Wave 22.8 IA reform (June 2026, multi-skill audit) — sidenav reduces
@@ -68,6 +73,7 @@ export const productNav: NavItem[] = [
 		id: "traffic",
 		href: "/app/traffic",
 		labelKey: "traffic",
+		shortLabelKey: "traffic_short",
 		// Heroicons "receipt-percent" — a peça é um extrato, algo que se
 		// reconcilia, não um painel que se contempla.
 		icon: "M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0111.186 0c1.1.128 1.907 1.077 1.907 2.185zM9.75 9h.008v.008H9.75V9zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm4.125 4.5h.008v.008h-.008V13.5zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z",
@@ -83,6 +89,7 @@ export const productNav: NavItem[] = [
 		id: "workspaces",
 		href: "/app/workspaces",
 		labelKey: "workspaces",
+		shortLabelKey: "workspaces_short",
 		// Heroicons "adjustments-horizontal" — configuration metaphor,
 		// distinct from the document (Plan) and lightning bolt (Actions)
 		// icons used by the other primaries.

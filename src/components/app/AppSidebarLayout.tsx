@@ -16,7 +16,7 @@ import { useCopilot } from "./CopilotProvider";
 import NotificationBell from "./NotificationBell";
 import { PlanProvider } from "@/hooks/usePlan";
 import NpsPulse from "./NpsPulse";
-import { adminNav, bottomNav, orgDropdownNav, productNav, type NavItem } from "./sidebar-nav-data";
+import { adminNav, orgDropdownNav, productNav, type NavItem } from "./sidebar-nav-data";
 import { useFeatureFlags } from "@/components/BrandingProvider";
 import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
@@ -495,7 +495,7 @@ function MobileDock({
 
 	const rooms: NavItem[] = isAdmin
 		? [adminNav[0]]
-		: [...productNav.filter((i) => i.href && !(i.id === "chat" && !flags.ai_chat_enabled)), ...bottomNav].slice(0, 4);
+		: productNav.filter((i) => i.href && !(i.id === "chat" && !flags.ai_chat_enabled)).slice(0, 4);
 	const current = rooms.find((r) => isNavItemActive(r, pathname))?.id ?? "";
 
 	const MORE = "M5 12h.01M12 12h.01M19 12h.01";
@@ -505,7 +505,7 @@ function MobileDock({
 			label: (
 				<span className="tab-label">
 					<span className="tab-icon"><Glyph size={22} d={r.icon} /></span>
-					<span>{t(r.labelKey)}</span>
+					<span>{t(r.shortLabelKey ?? r.labelKey)}</span>
 				</span>
 			),
 		})),
@@ -667,6 +667,14 @@ export default function AppSidebarLayout({
 					setMobileOpen={setMobileOpen}
 					envId={orgCtx.envId}
 					footer={sidebarFooter}
+					mobileTop={
+						!isAdmin ? (
+							<div className="mb-3 flex flex-col gap-1.5 px-1">
+								<span className="label">{t("environment")}</span>
+								<EnvironmentSwitcher orgCtx={orgCtx} onSwitchStart={(id) => setSwitchingTo(id)} />
+							</div>
+						) : null
+					}
 				/>
 
 				<div className="shell-main">
@@ -711,17 +719,11 @@ export default function AppSidebarLayout({
 									<kbd className="hidden font-geist-mono text-[10px] sm:inline">&#8984;K</kbd>
 								</GlassButton>
 							)}
-							{!isAdmin && (
-								<div className="lg:hidden">
-									<EnvironmentSwitcher orgCtx={orgCtx} onSwitchStart={(id) => setSwitchingTo(id)} />
-								</div>
-							)}
 							<GlassButton size="sm" asChild className="uppercase tracking-wider max-sm:!hidden">
 								<Link href="/app/billing">{plan}</Link>
 							</GlassButton>
 							<div className="flex items-center gap-1.5 lg:hidden">
 								{!isAdmin && <NotificationBell />}
-								<ThemeToggle />
 								<UserMenu />
 							</div>
 						</div>

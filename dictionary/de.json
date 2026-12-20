@@ -2858,7 +2858,10 @@
 			"open_assistant": "Assistent öffnen",
 			"fold_assistant": "Assistent einklappen",
 			"ask_assistant": "Vestigio AI fragen",
-			"theme_toggle": "Zwischen hellem und dunklem Modus wechseln"
+			"theme_toggle": "Zwischen hellem und dunklem Modus wechseln",
+			"traffic_short": "Traffic",
+			"workspaces_short": "Bereiche",
+			"environment": "Umgebung"
 		},
 		"organization_selector": {
 			"no_organization": "Keine Organisation"

@@ -4237,7 +4237,10 @@
 			"open_assistant": "Open assistant",
 			"fold_assistant": "Collapse assistant",
 			"ask_assistant": "Ask Vestigio AI",
-			"theme_toggle": "Switch between light and dark mode"
+			"theme_toggle": "Switch between light and dark mode",
+			"traffic_short": "Traffic",
+			"workspaces_short": "Areas",
+			"environment": "Environment"
 		},
 		"settings": {
 			"title": "Settings",

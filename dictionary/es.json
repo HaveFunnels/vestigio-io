@@ -3895,7 +3895,10 @@
 			"open_assistant": "Abrir asistente",
 			"fold_assistant": "Plegar asistente",
 			"ask_assistant": "Pregunta a Vestigio AI",
-			"theme_toggle": "Cambiar entre modo claro y oscuro"
+			"theme_toggle": "Cambiar entre modo claro y oscuro",
+			"traffic_short": "Tráfico",
+			"workspaces_short": "Áreas",
+			"environment": "Entorno"
 		},
 		"settings": {
 			"title": "Configuración",

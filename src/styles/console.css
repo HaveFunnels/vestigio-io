@@ -600,8 +600,25 @@ button.composer-mini {
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  max-width: 100%;
   font-size: 11px;
   line-height: 1.2;
+}
+/* Cinco abas em 390px: o rótulo corta com reticências em vez de invadir
+   a aba vizinha ("Áreas monitoradas", "Central do Cliente"). */
+.tabbar .tab-label {
+  min-width: 0;
+}
+.tabbar .tab-label > :not(.tab-icon) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tabbar > button > * {
+  min-width: 0;
+  max-width: 100%;
 }
 .tab-icon {
   position: relative;

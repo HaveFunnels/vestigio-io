@@ -505,7 +505,7 @@ function MobileDock({
 			label: (
 				<span className="tab-label">
 					<span className="tab-icon"><Glyph size={22} d={r.icon} /></span>
-					{t(r.labelKey)}
+					<span>{t(r.labelKey)}</span>
 				</span>
 			),
 		})),
@@ -514,7 +514,7 @@ function MobileDock({
 			label: (
 				<span className="tab-label">
 					<span className="tab-icon"><Glyph size={22} d={MORE} /></span>
-					{t("more")}
+					<span>{t("more")}</span>
 				</span>
 			),
 		},

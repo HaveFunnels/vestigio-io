@@ -20,6 +20,28 @@ const nextConfig = {
 	// per the optimizePackageImports allowlist — see Wave 18z (docs/ROADMAP.md)
 	// for the ~80-100MB image-size win this targets.
 	experimental: {
+		// Turbopack ignora o bloco `webpack` abaixo. Em `next dev --turbopack` a
+		// mesma cadeia ("use client" page → console-data → mcp-client → McpServer
+		// → workers/verification → playwright) chegava ao bundle do navegador e
+		// parava em "Unknown module type" (um .ttf dentro de playwright-core) e
+		// "Can't resolve 'tls'". O mesmo contorno, na linguagem do Turbopack: no
+		// alvo browser, playwright, playwright-core e os built-ins do Node (com e
+		// sem o esquema `node:`) apontam para o shim vazio. O servidor não muda.
+		//
+		// Fica em experimental.turbo, e não na chave `turbopack`, de propósito:
+		// o plugin do next-intl 3.x grava o alias dele em experimental.turbo, e
+		// uma chave `turbopack` de nível superior faz o Next ignorar esse bloco
+		// inteiro (o sintoma era "Couldn't find next-intl config file").
+		turbo: {
+			resolveAlias: Object.fromEntries(
+				[
+					'playwright', 'playwright-core',
+					'fs', 'child_process', 'http2', 'net', 'tls', 'dns', 'readline', 'inspector', 'worker_threads', 'vm',
+					'node:crypto', 'node:path', 'node:fs', 'node:dns/promises', 'node:worker_threads', 'node:https',
+					'node:http', 'node:dns', 'node:vm', 'node:util', 'node:url', 'node:os', 'node:net',
+				].map((id) => [id, { browser: './scripts/webpack-node-scheme-shim.js' }]),
+			),
+		},
 		optimizePackageImports: [
 			"@phosphor-icons/react",
 			"lucide-react",

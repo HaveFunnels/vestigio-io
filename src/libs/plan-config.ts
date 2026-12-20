@@ -96,12 +96,12 @@ export const PLAN_CADENCE: Record<string, CycleCadence> = {
   pro: {
     hotMs: 60 * 60 * 1000,      // 1h
     warmMs: 4 * 60 * 60 * 1000, // 4h
-    coldMs: 3 * 24 * 60 * 60 * 1000, // 3 days
+    coldMs: 7 * 24 * 60 * 60 * 1000, // 1 week
   },
   max: {
     hotMs: 15 * 60 * 1000,      // 15min
     warmMs: 60 * 60 * 1000,     // 1h
-    coldMs: 24 * 60 * 60 * 1000, // 1 day
+    coldMs: 7 * 24 * 60 * 60 * 1000, // 1 week
   },
 };
 

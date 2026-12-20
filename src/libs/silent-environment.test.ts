@@ -51,20 +51,25 @@ describe("classifyEnvironmentSilence", () => {
 	});
 
 	it("flags an unpaused env the scheduler has stopped feeding", () => {
-		// Max guarantees a cold cycle daily, so two days of total
-		// silence is not "between cycles".
+		// Max runs hot/warm cycles continuously, so two days of total
+		// silence is not "between cycles" — it is broken.
 		const f = classifyEnvironmentSilence(env({ lastCycleAt: hoursAgo(60) }), NOW);
 		expect(f?.kind).toBe("silent");
 		expect(f?.hoursSinceLastCycle).toBe(60);
 		expect(f?.thresholdHours).toBe(48);
 	});
 
-	it("gives each plan its own bar instead of one global number", () => {
-		// 60h of silence is broken for Max (48h bar) and perfectly
-		// normal for Starter, whose cold cycle is weekly.
+	it("measures fast-cadence plans against a floor and cold-only plans against cold", () => {
+		// 60h of total silence is broken for any plan that runs
+		// hot/warm cycles (48h floor) — Max and Pro alike — and still
+		// normal for Starter, whose only cadence is a weekly cold.
 		expect(classifyEnvironmentSilence(env({ plan: "max", lastCycleAt: hoursAgo(60) }), NOW)).not.toBeNull();
-		expect(classifyEnvironmentSilence(env({ plan: "pro", lastCycleAt: hoursAgo(60) }), NOW)).toBeNull();
+		expect(classifyEnvironmentSilence(env({ plan: "pro", lastCycleAt: hoursAgo(60) }), NOW)).not.toBeNull();
 		expect(classifyEnvironmentSilence(env({ plan: "vestigio", lastCycleAt: hoursAgo(60) }), NOW)).toBeNull();
+		// Starter's bar is two weekly cold intervals (336h), so even a
+		// week of silence is still "between cycles" for it.
+		expect(classifyEnvironmentSilence(env({ plan: "vestigio", lastCycleAt: hoursAgo(300) }), NOW)).toBeNull();
+		expect(classifyEnvironmentSilence(env({ plan: "vestigio", lastCycleAt: hoursAgo(340) }), NOW)).not.toBeNull();
 	});
 
 	it("does not fire while an env is simply between cycles", () => {

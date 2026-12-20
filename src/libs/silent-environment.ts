@@ -33,15 +33,23 @@
 import { getCadenceForPlan } from "@/libs/plan-config";
 
 /**
- * How many cold-cycle intervals of total silence before an
- * environment counts as broken rather than merely between cycles.
+ * Total silence (no cycle of ANY type) past which an environment is
+ * broken rather than merely between cycles.
  *
- * Cold is the slowest cadence a plan guarantees, so it is the only
- * one whose absence is unambiguous: a Max env missing its 15-minute
- * hot cycles might be queue backpressure, but a Max env with no
- * cycle of ANY type for two days is not working. Two gives one full
- * interval of grace.
+ * Two shapes, because cold is now a weekly structural refresh rather
+ * than a daily heartbeat:
+ *
+ *   - A plan that runs hot/warm cycles produces something hourly-ish,
+ *     so ANY such plan going fully silent for SILENCE_FLOOR_MS is the
+ *     October incident by another name, regardless of tier. (This used
+ *     to ride on coldMs, which was daily on Max; at weekly cold that
+ *     bar would be 14 days — far too slow to catch a dead paying env.)
+ *   - A cold-only plan (Starter: hot=warm=0) legitimately produces
+ *     nothing between its weekly colds, so its only unambiguous signal
+ *     is the cold interval itself. SILENCE_COLD_INTERVALS=2 gives one
+ *     full interval of grace.
  */
+export const SILENCE_FLOOR_MS = 2 * 24 * 60 * 60 * 1000; // 2 days
 export const SILENCE_COLD_INTERVALS = 2;
 
 export type SilenceKind = "silent" | "unexpectedly_paused";
@@ -84,7 +92,13 @@ export function classifyEnvironmentSilence(
 	if (env.orgType === "demo") return null;
 
 	const cadence = getCadenceForPlan(env.plan || "vestigio");
-	const thresholdMs = cadence.coldMs * SILENCE_COLD_INTERVALS;
+	// Plans with hot/warm cycles are measured against a fixed total-
+	// silence floor; cold-only plans against their cold interval. See
+	// SILENCE_FLOOR_MS.
+	const hasFastCadence = cadence.hotMs > 0 || cadence.warmMs > 0;
+	const thresholdMs = hasFastCadence
+		? SILENCE_FLOOR_MS
+		: cadence.coldMs * SILENCE_COLD_INTERVALS;
 	const thresholdHours = Math.round(thresholdMs / 3_600_000);
 
 	if (env.continuousPaused) {

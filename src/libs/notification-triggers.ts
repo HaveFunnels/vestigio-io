@@ -1,6 +1,7 @@
 import { prisma } from "@/libs/prismaDb";
 import { notifyOrganization, notifyUser } from "@/libs/notifications";
 import { renderSmsFromTemplate, renderEmailFromTemplate, rawHtml } from "@/libs/notification-templates";
+import { areOldEngineEmailsEnabled } from "@/libs/old-engine-emails";
 
 // ──────────────────────────────────────────────
 // Notification triggers — high-level events that fan out
@@ -56,6 +57,7 @@ export async function triggerIncidentNotifications(args: {
 	domain: string;
 	findings: FindingLike[];
 }): Promise<void> {
+	if (!areOldEngineEmailsEnabled()) return;
 	const critical = args.findings.filter(
 		(f) => f.severity === "critical" || f.change_class === "new_issue",
 	);
@@ -117,6 +119,7 @@ export async function triggerRegressionNotifications(args: {
 	domain: string;
 	regressions: FindingLike[];
 }): Promise<void> {
+	if (!areOldEngineEmailsEnabled()) return;
 	if (args.regressions.length === 0) return;
 
 	const membership = await prisma.membership.findFirst({

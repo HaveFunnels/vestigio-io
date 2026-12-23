@@ -14,6 +14,7 @@
 // ──────────────────────────────────────────────
 
 import { prisma } from "./prismaDb";
+import { areOldEngineEmailsEnabled } from "./old-engine-emails";
 import { computeValueCaught } from "../../packages/value-caught";
 
 interface RunResult {
@@ -26,6 +27,10 @@ interface RunResult {
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 export async function runMonthlyValueCaughtPass(now: Date = new Date()): Promise<RunResult> {
+  if (!areOldEngineEmailsEnabled()) {
+    return { envsEvaluated: 0, reportsSent: 0, skipped: 0, errors: 0 };
+  }
+
   // Compute the prior month window.
   const windowEnd = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
   const windowStart = new Date(windowEnd.getFullYear(), windowEnd.getMonth() - 1, 1, 0, 0, 0, 0);

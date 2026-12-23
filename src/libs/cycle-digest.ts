@@ -10,6 +10,7 @@
 
 import { PrismaClient } from "@prisma/client";
 import { notifyOrganization } from "./notifications";
+import { areOldEngineEmailsEnabled } from "./old-engine-emails";
 
 const prisma = new PrismaClient();
 
@@ -123,6 +124,8 @@ function buildDigestText(data: DigestData): string {
  * Called by the daily cron in instrumentation-node.ts.
  */
 export async function sendDailyDigests(): Promise<{ sent: number; skipped: number }> {
+	if (!areOldEngineEmailsEnabled()) return { sent: 0, skipped: 0 };
+
 	let sent = 0;
 	let skipped = 0;
 

@@ -319,12 +319,6 @@ function NotificationSettings() {
 						onChange={(v) => togglePref("alertOnPageDown", v)}
 					/>
 					<ToggleRow
-						label={t("event_incident")}
-						description={t("event_incident_desc")}
-						enabled={prefs.alertOnIncident}
-						onChange={(v) => togglePref("alertOnIncident", v)}
-					/>
-					<ToggleRow
 						label={t("event_regression")}
 						description={t("event_regression_desc")}
 						enabled={prefs.alertOnRegression}
@@ -347,18 +341,6 @@ function NotificationSettings() {
 						description={t("event_product_updates_desc")}
 						enabled={prefs.productUpdates}
 						onChange={(v) => togglePref("productUpdates", v)}
-					/>
-					<ToggleRow
-						label={t("event_verified_resolved")}
-						description={t("event_verified_resolved_desc")}
-						enabled={prefs.alertOnVerifiedResolved}
-						onChange={(v) => togglePref("alertOnVerifiedResolved", v)}
-					/>
-					<ToggleRow
-						label={t("event_digest")}
-						description={t("event_digest_desc")}
-						enabled={prefs.alertOnDigest}
-						onChange={(v) => togglePref("alertOnDigest", v)}
 					/>
 				</div>
 			</div>

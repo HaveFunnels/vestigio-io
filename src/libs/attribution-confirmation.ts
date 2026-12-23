@@ -30,6 +30,7 @@
 
 import { prisma } from "./prismaDb";
 import { notifyOrganization, renderBrandedEmail } from "./notifications";
+import { areOldEngineEmailsEnabled } from "./old-engine-emails";
 
 // Inlined here so we don't have to widen notification-triggers.ts'
 // export surface — these are one-liner helpers used in both files.
@@ -259,6 +260,9 @@ async function fireCelebration(args: {
 	title: string;
 	recoveredCents: number;
 }): Promise<void> {
+	// The stamp is already committed; only the email is off.
+	if (!areOldEngineEmailsEnabled()) return;
+
 	const subject = `Confirmed: your fix on ${truncate(args.title, 60)} recovered ${formatUsd(args.recoveredCents)}/mo`;
 	const intro = `<strong>${escapeHtml(args.title)}</strong> is confirmed resolved on <strong>${escapeHtml(args.domain)}</strong>.<br/><br/>Our latest audit no longer detects this issue — the remediation you marked as done took. Attributed recovery: <strong>${formatUsd(args.recoveredCents)}/month</strong>.`;
 	const html = renderBrandedEmail({

@@ -24,6 +24,7 @@ import {
   getCriticalPaths as getPagePriorityCriticalPaths,
   isHighValuePath,
   isErrorOrSystemPath,
+  isPrivateRecordPath,
   isCommercialCriticalUrl,
   CHECKOUT_SUBDOMAIN_REGEX,
   getCheckoutSubdomainProbes,
@@ -704,6 +705,14 @@ export async function runStagedPipeline(
     }
   }
 
+  // One person's order, invoice or reset link is never crawled, whatever
+  // surfaced it. Runs after every candidate source has been merged.
+  const beforePrivateFilter = candidates.length;
+  candidates = candidates.filter((c) => !isPrivateRecordPath(c.url));
+  if (candidates.length < beforePrivateFilter) {
+    console.log(`[staged-pipeline] dropped ${beforePrivateFilter - candidates.length} private record pages`);
+  }
+
   // Apply user-configured exclusion globs early so the rest of the
   // pipeline (url_filter, page caps, coverage marking) never sees the
   // excluded URLs. We retain the homepage even if it matches — without
@@ -989,6 +998,7 @@ export async function runStagedPipeline(
             if (coverage.has(link.href) || coverage.has(key)) continue;
             if (candidates.some((c) => normalizeUrlForDedup(c.url) === key)) continue;
             if (isErrorOrSystemPath(link.href)) continue;
+            if (isPrivateRecordPath(link.href)) continue;
             // Drop obvious asset paths.
             const linkPath = safePathname(link.href);
             if (/\.(css|js|png|jpg|jpeg|gif|svg|ico|woff2?|ttf|eot|pdf|zip|xml|json)$/i.test(linkPath)) continue;

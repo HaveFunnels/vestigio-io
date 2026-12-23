@@ -1,4 +1,4 @@
-import { getRedis } from "../../src/libs/redis";
+import { getRedis, getRedisAsync } from "../../src/libs/redis";
 
 // ──────────────────────────────────────────────
 // Audit Cycle Queue  (Wave 5 Fase 1A)
@@ -108,7 +108,9 @@ function isRedisAvailable(): boolean {
 export async function enqueueAuditCycle(
 	input: EnqueueInput,
 ): Promise<boolean> {
-	const redis = getRedis();
+	// Async on purpose: the producer side must not depend on someone
+	// else having connected first.
+	const redis = await getRedisAsync();
 	if (!redis) return false;
 
 	const priority: CyclePriority = input.priority ?? "cold";

@@ -101,7 +101,17 @@ export async function registerNodeInstrumentation(): Promise<void> {
 	// process Promise.then(), leader election always returns true on every
 	// replica → N-fold heal/inactivity-pause work. Discovered by Fase 1
 	// audit agent (issue C1).
-	const { initRedis } = await import("@/libs/redis");
+	//
+	// It regressed exactly that way on 2026-06-19: a debug-log sweep
+	// deleted the call along with the console.warn inside its catch and
+	// left the import behind. check-invariants now asserts the call.
+	const { initRedis, isRedisConfigured } = await import("@/libs/redis");
+	const redisConnected = await initRedis().catch(() => false);
+	if (redisConnected) {
+		console.log("✓ Redis connected: audits dispatch to the worker");
+	} else if (isRedisConfigured()) {
+		console.error("[instrumentation] REDIS_URL is set but Redis did not connect at boot");
+	}
 
 	// Wave 5 Fase 2 fix (#15): legacy backfill. Pre-Fase-2 envs don't
 	// have Environment.activated=true even though they have completed

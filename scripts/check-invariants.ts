@@ -34,6 +34,31 @@ function walkDir(dir: string, predicate: (filePath: string) => boolean, out: str
 
 const INVARIANTS: Invariant[] = [
   {
+    name: "production audits run on the worker, never in the web server",
+    check: () => {
+      // On 2026-06-19 a log cleanup deleted the initRedis() call and
+      // left its import. The web process then had no Redis for six
+      // months, so every scheduled audit ran inside it, and on
+      // 2026-12-22 those audits began freezing the site hourly.
+      const boot = fs.readFileSync(path.join(ROOT, "src", "instrumentation-node.ts"), "utf8");
+      if (!/await initRedis\(\)/.test(boot)) {
+        return "src/instrumentation-node.ts imports initRedis but never awaits it";
+      }
+      // Any file that can start an audit after a failed enqueue has to
+      // ask the policy first.
+      const offenders = [path.join(ROOT, "src"), path.join(ROOT, "apps")]
+        .flatMap((r) => walkDir(r, (f) => /\.tsx?$/.test(f) && !f.includes(".test.")))
+        .filter((f) => {
+          const src = fs.readFileSync(f, "utf8");
+          return /enqueueAuditCycle\(/.test(src) && /runAuditCycle\(/.test(src) && !/inProcessFallbackAllowed\(\)/.test(src);
+        })
+        .map((f) => path.relative(ROOT, f));
+      return offenders.length > 0
+        ? `in-process audit fallback without inProcessFallbackAllowed(): ${offenders.join(", ")}`
+        : null;
+    },
+  },
+  {
     name: "no em-dash or interpunct in customer-visible prose",
     check: () => {
       // House style, stated more than once: no em-dashes. The LLM

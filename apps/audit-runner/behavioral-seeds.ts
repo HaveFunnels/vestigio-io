@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { isSameDomain } from "../../workers/ingestion/parser";
+import { isPrivateRecordPath } from "../../packages/page-priority";
 
 // ──────────────────────────────────────────────
 // Pixel-discovered crawl seeds
@@ -102,6 +103,9 @@ function cleanSeedUrl(raw: string | null, rootDomain: string): string | null {
 		return null;
 	}
 	if (!isSameDomain(parsed.hostname, rootDomain)) return null;
+	// The pipeline drops these too; rejecting here keeps one buyer's
+	// order page from using up a seed slot.
+	if (isPrivateRecordPath(parsed.href)) return null;
 	return `${parsed.origin}${parsed.pathname}`.replace(/\/$/, "") || parsed.origin;
 }
 

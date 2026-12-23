@@ -44,6 +44,7 @@ import { pollStripeData } from "../../workers/stripe/poller";
 import { decryptConfig } from "@/libs/integration-crypto";
 import type { IntegrationSnapshot } from "../../packages/integrations/types";
 import type { Evidence } from "../../packages/domain";
+import { inProcessFallbackAllowed } from "@/libs/audit-dispatch";
 import { triggerIncidentNotifications, triggerRegressionNotifications } from "@/libs/notification-triggers";
 import { analyzeAdMessageMatch } from "../../workers/ingestion/enrichment/ad-message-match";
 import { currencyFromLocale } from "../../packages/impact";
@@ -2980,8 +2981,9 @@ export async function healStuckCycles(): Promise<number> {
  * Wave 5 Fase 1A: prefers the Redis queue (re-enqueues at "cold"
  * priority — orphan recovery isn't latency-sensitive) so the dedicated
  * worker service picks it up. Falls back to in-process dispatch when
- * Redis isn't configured, preserving the original behavior for Redis-
- * less deploys.
+ * Redis isn't configured, but only where inProcessFallbackAllowed():
+ * this pass also runs in the web process, and in production an audit
+ * must never run there.
  */
 export async function redispatchOrphanedPending(): Promise<number> {
 	const cutoff = new Date(Date.now() - ORPHANED_PENDING_AFTER_MS);
@@ -3026,6 +3028,8 @@ export async function redispatchOrphanedPending(): Promise<number> {
 		}
 		if (enqueued) {
 			console.warn(`[audit-runner heal] re-enqueued orphan cycle ${o.id} → queue`);
+		} else if (!inProcessFallbackAllowed()) {
+			console.error(`[audit-runner heal] could not enqueue orphan cycle ${o.id}, will retry next pass`);
 		} else {
 			console.warn(`[audit-runner heal] re-dispatching orphan cycle ${o.id} in-process`);
 			runAuditCycle(o.id).catch((err) => {

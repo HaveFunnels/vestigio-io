@@ -158,14 +158,21 @@ export async function resumeIfPaused(envId: string): Promise<boolean> {
 			priority: "cold",
 		});
 		if (!enqueued) {
-			import("../../apps/audit-runner/run-cycle")
-				.then((m) => m.runAuditCycle(cycle.id))
-				.catch((err) => {
-					console.error(
-						`[env-activity.resume] audit dispatch failed for cycle ${cycle.id}:`,
-						err,
-					);
-				});
+			const { inProcessFallbackAllowed } = await import("./audit-dispatch");
+			if (inProcessFallbackAllowed()) {
+				import("../../apps/audit-runner/run-cycle")
+					.then((m) => m.runAuditCycle(cycle.id))
+					.catch((err) => {
+						console.error(
+							`[env-activity.resume] audit dispatch failed for cycle ${cycle.id}:`,
+							err,
+						);
+					});
+			} else {
+				console.error(
+					`[env-activity.resume] could not enqueue cycle=${cycle.id}, left pending for the heal pass`,
+				);
+			}
 		}
 
 		return true;

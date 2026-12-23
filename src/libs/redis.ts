@@ -7,14 +7,46 @@
 //
 // Graceful: returns null if REDIS_URL is not set
 // or if the connection fails. Callers must always
-// handle the null case and fall back to in-memory.
+// handle the null case.
 //
-// Never throws. Never crashes the app.
+// Never throws. Never crashes the app. But it does say so: a
+// configured Redis that cannot be reached is logged, because for six
+// months of 2026 the web process ran without a connection, every
+// audit silently fell back to running inside the web server, and no
+// line anywhere mentioned Redis.
 // ──────────────────────────────────────────────
 
-let redis: any = null;
-let connectionFailed = false;
-let initPromise: Promise<any> | null = null;
+interface RedisState {
+  client: any;
+  initPromise: Promise<any> | null;
+  /** Epoch ms of the last failed connect; 0 when none. */
+  failedAt: number;
+  lastErrorLogAt: number;
+}
+
+// Held on globalThis, not in module scope. Next bundles this module
+// into more than one chunk (instrumentation and route handlers are
+// separate layers), so a module-level singleton connected at boot is
+// invisible to the API routes.
+const globalForRedis = globalThis as unknown as { __vestigioRedis?: RedisState };
+const state: RedisState = (globalForRedis.__vestigioRedis ??= {
+  client: null,
+  initPromise: null,
+  failedAt: 0,
+  lastErrorLogAt: 0,
+});
+
+/** After a failed connect, wait this long before trying again. A
+ *  failure used to be permanent for the life of the process. */
+const RECONNECT_COOLDOWN_MS = 10_000;
+const ERROR_LOG_INTERVAL_MS = 60_000;
+
+function logRedisError(message: string): void {
+  const now = Date.now();
+  if (now - state.lastErrorLogAt < ERROR_LOG_INTERVAL_MS) return;
+  state.lastErrorLogAt = now;
+  console.error(`[Redis] ${message}`);
+}
 
 async function createRedisClient(): Promise<any> {
   const url = process.env.REDIS_URL;
@@ -24,10 +56,13 @@ async function createRedisClient(): Promise<any> {
     const { default: Redis } = await import("ioredis");
     const client = new Redis(url, {
       maxRetriesPerRequest: 3,
+      connectTimeout: 5_000,
       lazyConnect: true,
+      // Never give up: commands still fail fast through
+      // maxRetriesPerRequest, but the client has to come back on its
+      // own once Redis does.
       retryStrategy(times: number) {
-        if (times > 5) return null;
-        return Math.min(times * 200, 2000);
+        return Math.min(times * 200, 5_000);
       },
       reconnectOnError(err: Error) {
         const targetErrors = ["READONLY", "ECONNRESET", "ETIMEDOUT"];
@@ -35,29 +70,21 @@ async function createRedisClient(): Promise<any> {
       },
     });
 
-    client.on("error", (err: Error) => {
-    });
+    client.on("error", (err: Error) => logRedisError(err.message));
 
-    client.on("connect", () => {
-      connectionFailed = false;
-    });
-
-    client.on("close", () => {
-    });
-
-    await client.connect().catch((err: Error) => {
-      connectionFailed = true;
+    try {
+      await client.connect();
+    } catch (err) {
       client.disconnect();
-      return null;
-    });
-
-    if (connectionFailed) return null;
+      throw err;
+    }
+    state.failedAt = 0;
     return client;
   } catch (err) {
-    console.warn(
-      `[Redis] Initialization error: ${err instanceof Error ? err.message : "unknown"}`,
+    logRedisError(
+      `connect failed: ${err instanceof Error ? err.message : "unknown"}`,
     );
-    connectionFailed = true;
+    state.failedAt = Date.now();
     return null;
   }
 }
@@ -67,16 +94,18 @@ async function createRedisClient(): Promise<any> {
  * First call initializes the connection asynchronously.
  */
 export async function getRedisAsync(): Promise<any> {
-  if (redis) return redis;
-  if (connectionFailed) return null;
-
-  if (!initPromise) {
-    initPromise = createRedisClient().then((client) => {
-      redis = client;
-      return client;
-    });
+  if (state.client) return state.client;
+  if (state.initPromise) return state.initPromise;
+  if (state.failedAt && Date.now() - state.failedAt < RECONNECT_COOLDOWN_MS) {
+    return null;
   }
-  return initPromise;
+
+  state.initPromise = createRedisClient().then((client) => {
+    state.client = client;
+    state.initPromise = null;
+    return client;
+  });
+  return state.initPromise;
 }
 
 /**
@@ -84,22 +113,22 @@ export async function getRedisAsync(): Promise<any> {
  * Use getRedisAsync() when possible.
  */
 export function getRedis(): any {
-  return redis;
+  return state.client;
 }
 
 /**
- * Initialize Redis (call once at startup).
+ * Initialize Redis (call once at startup). Returns whether it connected.
  */
-export async function initRedis(): Promise<void> {
-  await getRedisAsync();
+export async function initRedis(): Promise<boolean> {
+  return !!(await getRedisAsync());
 }
 
 /**
  * Check if Redis is available and connected.
  */
 export function isRedisAvailable(): boolean {
-  if (!redis) return false;
-  return redis.status === "ready" || redis.status === "connect";
+  if (!state.client) return false;
+  return state.client.status === "ready" || state.client.status === "connect";
 }
 
 /**
@@ -131,12 +160,12 @@ export async function safeRedisCall<T>(
  * Disconnect Redis client.
  */
 export function disconnectRedis(): void {
-  if (redis) {
-    redis.disconnect();
-    redis = null;
+  if (state.client) {
+    state.client.disconnect();
+    state.client = null;
   }
-  initPromise = null;
-  connectionFailed = false;
+  state.initPromise = null;
+  state.failedAt = 0;
 }
 
 export function resetRedisState(): void {

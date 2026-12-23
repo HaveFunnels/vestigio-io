@@ -239,10 +239,19 @@ export async function runSchedulerPass(): Promise<SchedulerResult> {
 				priority: due,
 			});
 			if (!enqueued) {
-				// Redis not configured — fall back to the legacy in-process
-				// dispatch so the cycle still runs. Without REDIS_URL the
-				// worker service isn't drained either; this is the same
-				// fallback used by webhooks.
+				const { inProcessFallbackAllowed } = await import(
+					"../../src/libs/audit-dispatch"
+				);
+				if (!inProcessFallbackAllowed()) {
+					// The row stays pending; redispatchOrphanedPending
+					// re-enqueues it once Redis is back. Running it here
+					// would put a full audit inside the web server, which
+					// took the site down every hour on 2026-12-22.
+					console.error(
+						`[audit-scheduler] could not enqueue ${due} cycle=${cycle.id}, left pending for the heal pass`
+					);
+					continue;
+				}
 				import("./run-cycle")
 					.then((m) => m.runAuditCycle(cycle.id))
 					.catch((err) => {

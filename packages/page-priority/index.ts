@@ -214,6 +214,47 @@ export function isErrorOrSystemPath(url: string): boolean {
 	return ERROR_PATH_REGEX.test(path);
 }
 
+/**
+ * A page that belongs to one person: an order, an invoice, a password
+ * reset, an invite. The crawl must never fetch these.
+ *
+ * They reach the candidate list through the pixel, which reports every
+ * URL a visitor opened. On casamontelle that put 27 buyers' order pages
+ * into the page inventory in one week of December 2026. They carry one
+ * customer's data and say nothing about how the site sells.
+ *
+ * Requires a record word followed by an identifier, so the index pages
+ * (/orders, /pedido, /checkout) stay crawlable. The identifier must
+ * contain a digit or be long and opaque; "/pedidos/como-funciona" is a
+ * help page, not a record.
+ */
+const RECORD_WORD_REGEX =
+	/^(orders?|order-status|order-received|order-confirmation|pedidos?|compras?|purchases?|invoices?|faturas?|boletos?|receipts?|recibos?|bookings?|reservas?|appointments?|agendamentos?|checkouts|reset-password|password-reset|redefinir-senha|invites?|convites?|unsubscribe|descadastro|verify-email)$/i;
+
+function looksLikeRecordId(segment: string): boolean {
+	if (/^\d{3,}$/.test(segment)) return true;
+	if (/^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(segment)) return true;
+	// Opaque token: no word separators beyond one prefix, with digits.
+	return /^(?:[a-z]{1,4}[-_])?[a-z0-9]{6,}$/i.test(segment) && /\d/.test(segment);
+}
+
+export function isPrivateRecordPath(url: string): boolean {
+	let path: string;
+	try {
+		path = new URL(url).pathname;
+	} catch {
+		path = url.split(/[?#]/)[0];
+	}
+	const segments = path.split("/").filter(Boolean);
+	return segments.some(
+		(s, i) =>
+			i + 1 < segments.length &&
+			RECORD_WORD_REGEX.test(s) &&
+			// Two segments, for Shopify's /checkouts/cn/<token>.
+			segments.slice(i + 1, i + 3).some(looksLikeRecordId),
+	);
+}
+
 // ──────────────────────────────────────────────
 // Internal — path catalogs
 // ──────────────────────────────────────────────

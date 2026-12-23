@@ -186,6 +186,9 @@ export async function capturePage(
 				await page.evaluate(`window.scrollTo(0, ${Math.round(PHONE.height * y)})`);
 				await page.waitForTimeout(500);
 			}
+			// Buy bars that follow the scroll take a moment to fade out, and
+			// nobody arriving sees them.
+			await page.waitForTimeout(1_500);
 			// Read last, so the facts describe the page in the picture.
 			const read = (await page.evaluate(READ_PAGE)) as PageRead;
 			const height = Math.max(

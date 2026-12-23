@@ -64,6 +64,8 @@ const VERDICT_LABEL: Record<string, string> = {
 	cortar: "cortar",
 	corrigir: "corrigir a página",
 	medicao_suspeita: "medição suspeita",
+	anuncio_errado: "trocar os anúncios",
+	desligar: "desligar o posicionamento",
 };
 
 /** Said plainly. "Melhorou" on its own does not say melhorou for whom,
@@ -231,7 +233,7 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 						<thead className="sticky top-0 bg-surface-inset">
 							<tr className="text-left text-content-muted">
 								<th className="px-3 py-2 font-medium">Quando</th>
-								<th className="px-3 py-2 font-medium">Campanha</th>
+								<th className="px-3 py-2 font-medium">Onde</th>
 								<th className="px-3 py-2 font-medium">A gente disse</th>
 								<th className="px-3 py-2 text-right font-medium">Perda na hora</th>
 								<th className="px-3 py-2 text-right font-medium">Depois</th>

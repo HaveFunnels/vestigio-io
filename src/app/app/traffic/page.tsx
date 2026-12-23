@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import PageHeader from "@/components/console/PageHeader";
 import CampaignPill from "@/components/app/CampaignPill";
 import MetricInfo from "@/components/app/MetricInfo";
@@ -23,6 +23,20 @@ import {
 	IconWhatsapp,
 	IconWorse,
 } from "@/components/app/traffic-icons";
+import VerdictFix, {
+	FixResults,
+	type CapturedPage,
+	type FixActions,
+	type MarkedFix,
+} from "@/components/app/VerdictFix";
+import {
+	adIsTheTarget,
+	campaignFix,
+	pageFix,
+	placementFix,
+	placementName,
+	splitDecisions,
+} from "../../../../packages/strategy-plan/sections/traffic-fix-steps";
 import { useActiveEnvId } from "@/components/app/McpDataProvider";
 import { useTrack } from "@/hooks/useProductTrack";
 
@@ -400,6 +414,9 @@ export default function TrafficStatementPage() {
 	/** Bumped when the operator saves a week or logs a change, so the
 	 *  stitch they just fed comes back stitched. */
 	const [nonce, setNonce] = useState(0);
+	const [captured, setCaptured] = useState<CapturedPage[]>([]);
+	const [fixes, setFixes] = useState<MarkedFix[]>([]);
+	const [allCampaigns, setAllCampaigns] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
@@ -457,6 +474,62 @@ export default function TrafficStatementPage() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [envId, nonce]);
 
+	// Pictures and marked fixes arrive on their own, after the numbers.
+	// Missing ones cost the panel its picture, never the statement.
+	const loadFixes = useCallback(async () => {
+		const body = await fetch("/api/traffic-fixes")
+			.then((r) => (r.ok ? r.json() : null))
+			.catch(() => null);
+		return body as { pages: CapturedPage[]; fixes: MarkedFix[] } | null;
+	}, []);
+	useEffect(() => {
+		let alive = true;
+		setCaptured([]);
+		setFixes([]);
+		loadFixes().then((body) => {
+			if (!alive || !body) return;
+			setCaptured(body.pages);
+			setFixes(body.fixes);
+		});
+		return () => {
+			alive = false;
+		};
+	}, [envId, loadFixes]);
+
+	const fixActions: FixActions = {
+		mark: async (dimension, key, happenedOn) => {
+			const res = await fetch("/api/traffic-fixes", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ dimension, key, happenedOn }),
+			}).catch(() => null);
+			if (!res?.ok) return false;
+			track("traffic.fix_marked_done", { dimension });
+			const body = await loadFixes();
+			if (body) setFixes(body.fixes);
+			// It saved either way. Failing to read it back is not "não salvou".
+			return true;
+		},
+		undo: async (id) => {
+			const res = await fetch(`/api/traffic-fixes?id=${encodeURIComponent(id)}`, {
+				method: "DELETE",
+			}).catch(() => null);
+			if (!res?.ok) return false;
+			track("traffic.fix_undone", {});
+			setFixes((list) => list.filter((f) => f.id !== id));
+			return true;
+		},
+		copied: (dimension, label) => track("traffic.fix_text_copied", { dimension, label }),
+	};
+	/** The page works for the other campaigns, so the ad is what to change. */
+	const adAtFaultFor = (path: string | null) =>
+		adIsTheTarget(data?.landingPages.find((p) => p.path === path));
+	const pageAt = (path: string | null) => captured.find((p) => p.path === path) ?? null;
+	/** Still waiting for its before and after. Once that is out and the
+	 *  verdict still stands, the button comes back. */
+	const waiting = (dimension: string, key: string) =>
+		fixes.find((f) => f.dimension === dimension && f.key === key && f.result === null) ?? null;
+
 	if (loading) {
 		// Shimmer, never a spinner. House rule.
 		return (
@@ -496,22 +569,13 @@ export default function TrafficStatementPage() {
 	// campaigns it flagged are small and the waste is concentrated in one
 	// page that no verdict could reach. The same card drawing from both
 	// dimensions points at 76,8%, with one line instead of eight.
-	const pagesNeedingDecision = data.landingPages
-		.filter((g) => g.verdict === "corrigir" || g.verdict === "anuncio_errado")
-		.sort((a, b) => b.arrivedBlind - a.arrivedBlind);
-
+	//
 	// A campaign landing on a flagged page is already inside that page's
 	// number. Listing it again would double count the waste and, worse,
 	// would invite two investigations of one cause, which is the defect
 	// the shared-path grouping was added to prevent in the first place.
-	const flaggedPaths = new Set(pagesNeedingDecision.map((g) => g.path));
-	const campaignsNeedingDecision = data.campaigns.filter(
-		(c) =>
-			(c.verdict === "cortar" ||
-				c.verdict === "corrigir" ||
-				c.verdict === "medicao_suspeita") &&
-			!(c.topLandingPath && flaggedPaths.has(c.topLandingPath)),
-	);
+	const { pages: pagesNeedingDecision, campaigns: campaignsNeedingDecision } =
+		splitDecisions(data);
 	// The account itself, when it is bad everywhere and so nothing
 	// individual stands out. Both other rulers are relative, which is
 	// what keeps them from producing noise and also what made the
@@ -702,7 +766,7 @@ export default function TrafficStatementPage() {
 					    for campaigns. */}
 					{pagesNeedingDecision.length > 0 && (
 						<ul className="mt-4 divide-y divide-white/[0.14] border-y border-white/[0.14]">
-							{pagesNeedingDecision.map((g) => (
+							{pagesNeedingDecision.map((g, i) => (
 								<li key={g.path} className="px-5 py-3.5">
 									<div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
 										<span className="rounded-pill bg-white/15 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-white">
@@ -763,6 +827,22 @@ export default function TrafficStatementPage() {
 											</span>
 										)}
 									</div>
+									<VerdictFix
+										dimension="page"
+										itemKey={g.path}
+										fix={pageFix({
+											verdict: g.verdict,
+											facts: pageAt(g.path)?.facts ?? null,
+											copy: pageAt(g.path)?.copy ?? null,
+											medianLoadMs: g.medianLoadMs,
+											campaigns: data.campaigns.filter((c) => c.topLandingPath === g.path),
+											elsewhereMedianPct: g.elsewhereMedianPct,
+										})}
+										shot={pageAt(g.path)?.shot}
+										marked={waiting("page", g.path)}
+										actions={fixActions}
+										startOpen={i === 0}
+									/>
 								</li>
 							))}
 						</ul>
@@ -794,8 +874,9 @@ export default function TrafficStatementPage() {
 					    reason the empty state below says so out loud rather
 					    than rendering nothing. */}
 					<ul className="flex flex-col gap-2.5 px-5 pb-5 pt-3">
-						{campaignsNeedingDecision.slice(0, 5).map((c) => {
+						{campaignsNeedingDecision.slice(0, allCampaigns ? undefined : 5).map((c) => {
 							const mv = moveOf.get(`campaign:${c.displayName}`);
+							const adAtFault = adAtFaultFor(c.topLandingPath);
 							return (
 								<li
 									key={c.platformId ?? c.name}
@@ -840,7 +921,9 @@ export default function TrafficStatementPage() {
 													{n(c.pauseCost)}{" "}
 													{c.pauseCost === 1 ? c.pauseCostUnit.slice(0, -1) : c.pauseCostUnit}
 												</strong>
-												, então o alvo é a página onde ela cai, não o anúncio.
+												{adAtFault
+													? ". As outras campanhas convertem na mesma página, então o alvo é o anúncio dela, não a página."
+													: ", então o alvo é a página onde ela cai, não o anúncio."}
 											</>
 										) : (
 											<>
@@ -852,14 +935,43 @@ export default function TrafficStatementPage() {
 											</>
 										)}
 									</p>
+									<VerdictFix
+										dimension="campaign"
+										itemKey={c.platformId ?? c.name}
+										fix={campaignFix({
+											verdict: c.verdict,
+											displayName: c.displayName,
+											topLandingPath: c.topLandingPath,
+											pauseCost: c.pauseCost,
+											pauseCostUnit:
+												c.pauseCost === 1 ? c.pauseCostUnit.slice(0, -1) : c.pauseCostUnit,
+											facts: pageAt(c.topLandingPath)?.facts ?? null,
+											copy: pageAt(c.topLandingPath)?.copy ?? null,
+											adAtFault,
+											siblings: data.campaigns.filter(
+												(o) => o.topLandingPath === c.topLandingPath,
+											),
+										})}
+										shot={c.verdict === "corrigir" && !adAtFault ? pageAt(c.topLandingPath)?.shot : null}
+										marked={waiting("campaign", c.platformId ?? c.name)}
+										actions={fixActions}
+									/>
 								</li>
 							);
 						})}
 					</ul>
 					{campaignsNeedingDecision.length > 5 && (
 						<div className="border-t border-white/[0.14] px-5 py-2.5 text-[11.5px] text-[#9ECFBC]">
-							Outras {campaignsNeedingDecision.length - 5} campanhas pedem decisão e estão
-							na tabela abaixo.
+							<button
+								type="button"
+								onClick={() => setAllCampaigns(!allCampaigns)}
+								aria-expanded={allCampaigns}
+								className="underline decoration-dotted underline-offset-2"
+							>
+								{allCampaigns
+									? "mostrar só as 5 primeiras"
+									: `mostrar mais ${campaignsNeedingDecision.length - 5} que pedem decisão`}
+							</button>
 						</div>
 					)}
 					{campaignsNeedingDecision.length === 0 && pagesNeedingDecision.length > 0 && (
@@ -896,6 +1008,7 @@ export default function TrafficStatementPage() {
 			    week even when the customer's site does not, because it
 			    is measuring us rather than their store. That is the
 			    month-two problem solving itself. */}
+			<FixResults fixes={fixes} />
 			{scoreboard && <Scoreboard data={scoreboard} />}
 
 			{/* Where inside Meta the click came from.
@@ -910,32 +1023,41 @@ export default function TrafficStatementPage() {
 				const bad = data.placements
 					.filter((p) => p.verdict === "desligar")
 					.sort((a, b) => b.pointsAboveBest - a.pointsAboveBest);
-				const worst = bad[0];
-				if (!worst) return null;
+				if (bad.length === 0) return null;
 				const best = [...data.placements].sort(
 					(a, b) => a.arrivedBlindPct - b.arrivedBlindPct,
 				)[0];
 				return (
-					<div className="mb-6 rounded-card border border-attention/20 bg-attention/5 px-5 py-4">
-						<p className="text-[15px] leading-relaxed text-content">
-							Em <strong>{worst.name}</strong>,{" "}
-							<strong className="text-attention">
-								{pct(worst.arrivedBlindPct)}%
-							</strong>{" "}
-							dos acessos pagos não deixam rastro nenhum
-							{best && best.name !== worst.name && (
-								<>
-									, contra {pct(best.arrivedBlindPct)}% em{" "}
-									<strong>{best.name}</strong>
-								</>
-							)}
-							. Desligue esse posicionamento.
-						</p>
-						<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
-							{n(worst.sessions)} acessos medidos, {worst.purchases === 0 ? "nenhuma compra" : `${n(worst.purchases)} ${worst.purchases === 1 ? "compra" : "compras"}`}
-							. O gerenciador não mostra isso porque, quando ninguém deixa rastro, não
-							dispara evento nenhum para ele contar.
-						</p>
+					<div className="mb-6 divide-y divide-attention/20 rounded-card border border-attention/20 bg-attention/5 px-5">
+						{bad.map((p) => (
+							<div key={p.name} className="py-4">
+								<p className="text-[15px] leading-relaxed text-content">
+									Em <strong>{placementName(p.name)}</strong>,{" "}
+									<strong className="text-attention">{pct(p.arrivedBlindPct)}%</strong> dos
+									acessos pagos não deixam rastro nenhum
+									{best && best.name !== p.name && (
+										<>
+											, contra {pct(best.arrivedBlindPct)}% em{" "}
+											<strong>{placementName(best.name)}</strong>
+										</>
+									)}
+									. Desligue esse posicionamento.
+								</p>
+								<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
+									{n(p.sessions)} acessos medidos, {p.purchases === 0 ? "nenhuma compra" : `${n(p.purchases)} ${p.purchases === 1 ? "compra" : "compras"}`}
+									. O gerenciador não mostra isso porque, quando ninguém deixa rastro, não
+									dispara evento nenhum para ele contar.
+								</p>
+								<VerdictFix
+									dimension="placement"
+									itemKey={p.name}
+									fix={placementFix(p.name)}
+									marked={waiting("placement", p.name)}
+									actions={fixActions}
+									tone="light"
+								/>
+							</div>
+						))}
 					</div>
 				);
 			})()}
@@ -1004,8 +1126,8 @@ export default function TrafficStatementPage() {
 										{pct(series.driftPoints)} pontos
 									</strong>{" "}
 									em {series.account.length} semanas, desde {series.since}. Isso não
-									aparece no aviso semanal: a subida vem em passos pequenos demais para
-									cruzar limite.
+									aparece no aviso semanal: a {series.driftPoints > 0 ? "subida" : "queda"} vem
+									em passos pequenos demais para cruzar limite.
 									{/* The sentence that was wrong until now, and it was
 									    wrong in the direction that costs the operator
 									    work. Measured on the live account: of 34,5 points
@@ -1017,7 +1139,7 @@ export default function TrafficStatementPage() {
 									{series.drift?.usable && (
 										<>
 											{" "}
-											Mas quase tudo isso é{" "}
+											{series.driftPoints > 0 ? "Mas quase" : "Quase"} tudo isso é{" "}
 											{Math.abs(series.drift.mixPoints) >
 											Math.abs(series.drift.behaviourPoints) ? (
 												<>
@@ -1025,8 +1147,19 @@ export default function TrafficStatementPage() {
 													{pct(series.drift.mixPoints)} pontos vêm de você ter
 													passado a comprar outras campanhas, e só{" "}
 													{pct(series.drift.behaviourPoints)} de as campanhas em si
-													terem piorado. As suas páginas não degradaram. A verba
-													mudou de lugar.
+													terem {series.driftPoints > 0 ? "piorado" : "melhorado"}. As
+													suas páginas{" "}
+													{series.driftPoints > 0 ? "não degradaram" : "continuam iguais"}. A
+													verba mudou de lugar.
+												</>
+											) : series.driftPoints < 0 ? (
+												<>
+													<strong className="text-accent-text">
+														melhora de verdade
+													</strong>
+													: {pct(series.drift.behaviourPoints)} pontos vêm de as
+													mesmas campanhas renderem melhor do que rendiam, e só{" "}
+													{pct(series.drift.mixPoints)} de mudança de mix.
 												</>
 											) : (
 												<>
@@ -1227,7 +1360,7 @@ export default function TrafficStatementPage() {
 												perdem no mesmo lugar, o alvo é a página.
 											</div>
 										)}
-										{agree !== null && agree <= 0.4 && pg.campaignsAboveMedian > 0 && (
+										{adIsTheTarget(pg) && (
 											<div className="mt-1 text-[11px] text-content-secondary">
 												Só {pg.campaignsAboveMedian} das {pg.campaignsJudged} campanhas
 												perdem acima do padrão. As outras convertem aqui, então o alvo
@@ -1508,14 +1641,21 @@ export default function TrafficStatementPage() {
 					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconFix /></span><span className="text-[14px] font-semibold text-content">Por que corrigir e não cortar</span></div>
 					<p className="text-[14px] leading-relaxed text-content">
 						{fixRows.length === 1 ? "Essa campanha" : `Essas ${fixRows.length} campanhas`}{" "}
-						perde muita gente na entrada, mas ainda{" "}
+						{fixRows.length === 1 ? "perde" : "perdem"} muita gente na entrada, mas ainda{" "}
 						{fixRows.length === 1 ? "produz" : "produzem"}{" "}
 						<strong>
 							{n(fixRows.reduce((x, c) => x + c.pauseCostPurchases, 0))} compras
 						</strong>{" "}
 						de {n(data.totals.purchases)} do total das {data.totals.campaignsAboveFloor}{" "}
-						campanhas medidas. Pausar resolve o desperdício e joga a venda fora junto. O
-						alvo é a página onde elas caem.
+						campanhas medidas. Pausar resolve o desperdício e joga a venda fora junto.{" "}
+						{fixRows.every((c) => adAtFaultFor(c.topLandingPath))
+							? "O alvo é o anúncio, porque a página funciona para as outras campanhas."
+							: fixRows.some((c) => adAtFaultFor(c.topLandingPath))
+								? `O alvo é a página onde elas caem, menos em ${fixRows
+										.filter((c) => adAtFaultFor(c.topLandingPath))
+										.map((c) => c.displayName)
+										.join(", ")}, onde é o anúncio.`
+								: `O alvo é a página onde ${fixRows.length === 1 ? "ela cai" : "elas caem"}.`}
 					</p>
 				</div>
 			)}

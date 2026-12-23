@@ -441,6 +441,7 @@ export default function AdminOverviewPage() {
   const [usageTotals, setUsageTotals] = useState<UsageTotals | null>(null);
   const [usageOrgs, setUsageOrgs] = useState<OrgUsageRow[]>([]);
   const [errorSummary, setErrorSummary] = useState<ErrorSummary | null>(null);
+  const [verdictActions, setVerdictActions] = useState<{ recommended: number; acted: number; since: string } | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -451,9 +452,10 @@ export default function AdminOverviewPage() {
       fetch("/api/admin/organizations").then((r) => r.ok ? r.json() : null),
       fetch("/api/admin/usage").then((r) => r.ok ? r.json() : null),
       fetch("/api/admin/errors?limit=1&resolved=false").then((r) => r.ok ? r.json() : null),
+      fetch("/api/admin/metrics/verdict-actions").then((r) => r.ok ? r.json() : null),
     ]);
 
-    const [orgResult, usageResult, errorResult] = results;
+    const [orgResult, usageResult, errorResult, verdictResult] = results;
 
     if (orgResult.status === "fulfilled" && orgResult.value) {
       setOrgs(orgResult.value.organizations || []);
@@ -467,6 +469,10 @@ export default function AdminOverviewPage() {
         total: errorResult.value.total || 0,
         groupedByType: errorResult.value.groupedByType || [],
       });
+    }
+
+    if (verdictResult.status === "fulfilled" && verdictResult.value) {
+      setVerdictActions(verdictResult.value);
     }
 
     setLastUpdated(new Date());
@@ -579,6 +585,25 @@ export default function AdminOverviewPage() {
 
       {/* ── Row 2: Secondary KPIs ── */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <StatCard
+          label={t("stat_verdict_actions")}
+          value={
+            verdictActions && verdictActions.recommended > 0
+              ? `${Math.round((100 * verdictActions.acted) / verdictActions.recommended)}%`
+              : "0"
+          }
+          sub={
+            verdictActions
+              ? t("verdict_actions_count", {
+                  acted: verdictActions.acted,
+                  recommended: verdictActions.recommended,
+                })
+              : t("verdict_actions_unavailable")
+          }
+          icon={icons.checkBadge}
+          accent
+          loading={loading}
+        />
         <StatCard
           label={t("stat_trial_accounts")}
           value={String(trialOrgs)}

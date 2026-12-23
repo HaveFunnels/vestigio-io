@@ -252,6 +252,15 @@ export const PURPOSE_REGISTRY: PurposeRegistryEntry[] = [
 		status: "active",
 	},
 
+	// ── Traffic statement ──
+	{
+		purpose: "paid_page_copy",
+		produces: "Replacement headline, supporting line and button for paid landing pages that do worse than the account.",
+		consumerPaths: ["src/app/api/traffic-fixes/route.ts", "packages/strategy-plan/sections/traffic-fix-steps.ts"],
+		outputs: ["headline", "subheadline", "button"],
+		status: "active",
+	},
+
 	// ── Chat pipeline (MCP) ──
 	{
 		purpose: "input_guard",

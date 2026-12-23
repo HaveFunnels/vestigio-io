@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { RULER_VERSION, marginOfError, type TrafficStatement } from "./traffic-statement";
+import { splitDecisions } from "./traffic-fix-steps";
 
 // ──────────────────────────────────────────────
 // The scoreboard of our own recommendations.
@@ -82,7 +83,7 @@ export const OUTCOME_MATERIAL_POINTS = 5;
 
 /** Sessions falling below this share of the original means the traffic
  *  stopped. It does NOT mean the operator acted: see judge(). */
-const PAUSED_SHARE = 0.2;
+export const PAUSED_SHARE = 0.2;
 
 /**
  * Measured base rate of campaigns disappearing on their own, with no
@@ -168,7 +169,11 @@ export async function recordVerdicts(
 		blockReason: string | null;
 		falseZeroRiskPct: number | null;
 		leakStep: string | null;
+		/** The flagged page that already carries this campaign, so the
+		 *  screen shows the page and not the campaign. */
+		foldedIntoPage: string | null;
 	};
+	const { foldedInto } = splitDecisions(statement);
 	const rows: Row[] = [
 		...statement.campaigns
 			.filter((c) => SCORED.has(c.verdict))
@@ -186,6 +191,7 @@ export async function recordVerdicts(
 				blockReason: c.cutUnsafeReason,
 				falseZeroRiskPct: c.falseZeroRiskPct,
 				leakStep: c.leakStep,
+				foldedIntoPage: foldedInto(c),
 			})),
 		...statement.landingPages
 			.filter((g) => SCORED.has(g.verdict))
@@ -207,6 +213,7 @@ export async function recordVerdicts(
 				blockReason: null,
 				falseZeroRiskPct: null,
 				leakStep: null,
+				foldedIntoPage: null,
 			})),
 		...statement.placements
 			.filter((pl) => SCORED.has(pl.verdict))
@@ -229,6 +236,7 @@ export async function recordVerdicts(
 				blockReason: null,
 				falseZeroRiskPct: null,
 				leakStep: null,
+				foldedIntoPage: null,
 			})),
 	];
 	if (rows.length === 0) return 0;
@@ -246,8 +254,8 @@ export async function recordVerdicts(
 			 ("id","envId","dimension","key","label","verdict","issuedAt",
 			  "blindPct","blindPctLow","marginPoints","sessions",
 			  "pauseCost","pauseCostUnit","rulerVersion",
-			  "blockReason","falseZeroRiskPct","leakStep")
-			 VALUES ($1,$2,$14,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$15,$16,$17)
+			  "blockReason","falseZeroRiskPct","leakStep","foldedIntoPage")
+			 VALUES ($1,$2,$14,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$15,$16,$17,$18)
 			 ON CONFLICT ("envId","dimension","key","issuedAt") DO UPDATE SET
 			   "label" = EXCLUDED."label",
 			   "verdict" = EXCLUDED."verdict",
@@ -260,7 +268,8 @@ export async function recordVerdicts(
 			   "rulerVersion" = EXCLUDED."rulerVersion",
 			   "blockReason" = EXCLUDED."blockReason",
 			   "falseZeroRiskPct" = EXCLUDED."falseZeroRiskPct",
-			   "leakStep" = EXCLUDED."leakStep"`,
+			   "leakStep" = EXCLUDED."leakStep",
+			   "foldedIntoPage" = EXCLUDED."foldedIntoPage"`,
 			id,
 			environmentId,
 			key,
@@ -278,6 +287,7 @@ export async function recordVerdicts(
 			c.blockReason,
 			c.falseZeroRiskPct,
 			c.leakStep,
+			c.foldedIntoPage,
 		);
 		written++;
 	}
@@ -376,6 +386,9 @@ export function judge(args: {
 		return { outcome: "sumiu", acted: args.loggedChange ? true : null, moneyFell };
 	}
 
+	// They said they did it and we can still see it, so adherence is known
+	// here too. It never touches the outcome: the rate moved or it did not.
+	const acted = args.loggedChange ? true : null;
 	const delta = args.laterPct - args.claimedPct;
 
 	// Regression to the mean, which this design invites by construction:
@@ -395,15 +408,15 @@ export function judge(args: {
 		marginOfError(args.claimedPct, args.originalSessions) +
 		marginOfError(args.laterPct, args.laterSessions);
 	const floor = Math.max(OUTCOME_MATERIAL_POINTS, combined);
-	if (Math.abs(delta) < floor) return { outcome: "igual", acted: null, moneyFell };
+	if (Math.abs(delta) < floor) return { outcome: "igual", acted, moneyFell };
 
 	// And the veto: our own number improving while the business earned
 	// less is not a win. Calling it one is the single sentence that
 	// would prove to the operator that we optimise a metric which is
 	// not theirs.
-	if (delta < 0 && moneyFell) return { outcome: "igual", acted: null, moneyFell };
+	if (delta < 0 && moneyFell) return { outcome: "igual", acted, moneyFell };
 
-	return { outcome: delta < 0 ? "melhorou" : "piorou", acted: null, moneyFell };
+	return { outcome: delta < 0 ? "melhorou" : "piorou", acted, moneyFell };
 }
 
 export interface ScoreboardRow {
@@ -546,13 +559,24 @@ export async function scoreVerdicts(
 		const labelMatch = v.label && v.label.trim().length >= 3 ? v.label.trim() : v.key;
 		const logged = await prisma.$queryRawUnsafe<{ n: bigint }[]>(
 			`SELECT COUNT(*)::bigint AS n FROM "TrafficChange"
-			 WHERE "envId" = $1 AND "happenedOn" >= $2
-			   AND ("what" ILIKE '%' || $3 || '%' OR COALESCE("scope",'') ILIKE '%' || $3 || '%'
-			     OR "what" ILIKE '%' || $4 || '%' OR COALESCE("scope",'') ILIKE '%' || $4 || '%')`,
+			 WHERE "envId" = $1
+			   AND (
+			     -- Marked with the button: it names the recommendation, so
+			     -- nothing is guessed. A day of slack because issuedAt is a
+			     -- UTC day and the person's evening may still be the one
+			     -- before it.
+			     ("verdictDimension" = $5 AND "verdictKey" = $3
+			       AND "happenedOn" >= $2::timestamp - interval '1 day')
+			     OR
+			     ("verdictKey" IS NULL AND "happenedOn" >= $2
+			       AND ("what" ILIKE '%' || $3 || '%' OR COALESCE("scope",'') ILIKE '%' || $3 || '%'
+			         OR "what" ILIKE '%' || $4 || '%' OR COALESCE("scope",'') ILIKE '%' || $4 || '%'))
+			   )`,
 			environmentId,
 			v.issuedAt,
 			v.key,
 			labelMatch,
+			v.dimension,
 		);
 		const loggedChange = Number(logged[0]?.n ?? 0) > 0;
 

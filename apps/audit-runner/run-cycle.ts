@@ -2301,6 +2301,27 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 				console.warn(`[audit-runner ${cycleId}] surface screenshot capture failed:`, err instanceof Error ? err.message : err);
 			}
 
+			// The paid landing pages as a phone sees them, for the traffic
+			// statement: the picture, the measured problems and the text to
+			// paste. Weekly is enough, so cold only.
+			if (cycleMode === "cold") {
+				try {
+					const { capturePaidPages } = await import(
+						"../../workers/verification/paid-page-capture"
+					);
+					const paid = await capturePaidPages(prisma, {
+						organizationId: cycle.organizationId,
+						environmentId: env.id,
+						cycleId,
+					});
+					console.log(
+						`[audit-runner ${cycleId}] paid pages: ${paid.captured} captured, ${paid.written} with copy, ${paid.skipped.length} skipped`,
+					);
+				} catch (err) {
+					console.warn(`[audit-runner ${cycleId}] paid page capture failed:`, err instanceof Error ? err.message : err);
+				}
+			}
+
 			// Wave 15.3 — denormalize sessionCount30d via single GROUP BY on
 			// RawBehavioralEvent, then bulk update. Same idea: replace the
 			// per-request scan in /api/inventory with one query at audit

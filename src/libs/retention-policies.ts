@@ -96,6 +96,14 @@ export const RETENTION_POLICIES: RetentionPolicy[] = [
 		r2KeyField: "r2Key",
 	},
 	{
+		model: "PaidPageCapture",
+		field: "capturedAt",
+		days: 120,
+		reason:
+			"At most 8 pages per weekly cold cycle, so ~140 rows and images per environment over the window. Longer than SurfaceScreenshot's 30 days because the before picture has to survive until the after one exists: a recommendation can wait weeks for someone to act on it, and the comparison only reads 21 days after that.",
+		r2KeyField: "r2Key",
+	},
+	{
 		model: "PageProbe",
 		field: "observedAt",
 		days: 30,

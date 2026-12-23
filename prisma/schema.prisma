@@ -399,6 +399,7 @@ model Environment {
   trafficVerdicts        TrafficVerdict[]
   trafficGroundTruth     TrafficGroundTruth[]
   trafficChanges         TrafficChange[]
+  paidPageCaptures       PaidPageCapture[]
   userActions            UserAction[]
   opportunityTrackings   OpportunityTracking[]
   savedViews             SavedView[]
@@ -1491,6 +1492,10 @@ model TrafficVerdict {
   /// The rung the verdict was about: chegada, acao, checkout,
   /// pagamento.
   leakStep         String?
+  /// The flagged page this campaign lands on, when there is one. The
+  /// screen then shows the page and not the campaign, so nobody was asked
+  /// to act on this row and it must not count as advice left unfollowed.
+  foldedIntoPage   String?
 
   /// cortar | corrigir | medicao_suspeita. Only verdicts that ask for
   /// an action are recorded: "observar" and "entregando" are not
@@ -1612,12 +1617,57 @@ model TrafficChange {
   /// being written.
   scope String?
 
+  /// The recommendation this change answers, when it came from the
+  /// "fiz isso" button instead of the free-text log. Same dimension and
+  /// key as TrafficVerdict and TrafficDailyRollup, so the before and
+  /// after read the same rows the verdict was made from. Null for
+  /// everything typed by hand.
+  verdictDimension String?
+  verdictKey       String?
+  /// What we had recommended when they marked it, frozen: the verdict on
+  /// the same thing may read differently a month later.
+  verdict          String?
+
   who       String?
   createdAt DateTime @default(now())
 
   environment Environment @relation(fields: [envId], references: [id], onDelete: Cascade)
 
   @@index([envId, happenedOn])
+  @@index([envId, verdictDimension, verdictKey])
+}
+
+/// A paid landing page as someone arriving from an ad sees it: on a
+/// phone, on the first screen. Kept as a history rather than upserted,
+/// because the point is to put the page from before a fix beside the
+/// page from after it. SurfaceScreenshot is the desktop, whole-site
+/// equivalent and is keyed by audit cycle, which cannot answer "how did
+/// this page look the day before you changed it".
+model PaidPageCapture {
+  id    String @id @default(cuid())
+  envId String
+
+  /// Landing pathname, the same key page verdicts use.
+  path   String
+  url    String
+  r2Key  String
+  width  Int
+  height Int
+
+  /// What was measured on the page (PageFacts in traffic-fix-steps.ts).
+  factsJson Json
+  /// Replacement copy written from those facts, or null when none was
+  /// generated or it failed its checks.
+  copyJson  Json?
+  /// Hash of the text the copy was written from, so an unchanged page
+  /// reuses it instead of paying for it again.
+  textHash  String
+
+  capturedAt DateTime @default(now())
+
+  environment Environment @relation(fields: [envId], references: [id], onDelete: Cascade)
+
+  @@index([envId, path, capturedAt])
 }
 
 model CustomMap {

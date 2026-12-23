@@ -26,16 +26,9 @@
    linha escura; cor nunca é o único sinal.
 ============================================================================= */
 
-@theme {
-  /* Cal Sans (peso 400, só existe esse) para títulos; Geist para o texto;
-     Geist Mono para número, contagem e código. As variáveis vêm do
-     next/font em src/app/layout.tsx. */
-  --font-cal: var(--font-cal), var(--font-display), ui-sans-serif, sans-serif;
-  --font-geist: var(--font-display), ui-sans-serif, system-ui, sans-serif;
-  --font-geist-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
-
-  /* Raios do sistema: 28 cartão grande e folha, 26 tile, 24 painel,
-     18 cartão pequeno, 14 campo e item de menu, pílula para controle. */
+/* Raios do sistema: 28 cartão grande e folha, 26 tile, 24 painel, 18 cartão
+   pequeno, 14 campo e item de menu, pílula para controle. */
+@theme static {
   --radius-field: 14px;
   --radius-ticket: 18px;
   --radius-panel: 24px;
@@ -43,11 +36,33 @@
   --radius-sheet: 28px;
 }
 
+/* As fontes do console NÃO entram no @theme: globals.css zera o namespace
+   (`--font-*: initial`) depois deste arquivo ser importado, e chaves de
+   tema que nenhum utilitário usa nem chegam a ser emitidas. Elas são
+   variáveis comuns em html[data-app=console] (abaixo) e três utilitários
+   explícitos aqui. As fontes vêm do next/font em src/app/layout.tsx:
+   --font-display é a Geist; --font-next-* são Cal Sans e Geist Mono. */
+@utility font-cal {
+  font-family: var(--font-cal);
+}
+@utility font-geist {
+  font-family: var(--font-geist);
+}
+@utility font-geist-mono {
+  font-family: var(--font-geist-mono);
+}
+
 /* ---------------------------------------------------------------------------
    2. Tokens. Claro é o padrão; o escuro é uma noite puxada para o verde,
    nunca preto puro nem cinza azulado.
    --------------------------------------------------------------------------- */
 html[data-app='console'] {
+  /* Cal Sans (peso 400, só existe esse) para títulos; Geist para o texto;
+     Geist Mono para número, contagem e código. */
+  --font-cal: var(--font-next-cal), var(--font-display), ui-sans-serif, sans-serif;
+  --font-geist: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: var(--font-next-geist-mono), ui-monospace, Menlo, monospace;
+
   --bg: #f5f7f6;
   --text: #0b0f0d;
   --soft: #6b7772;

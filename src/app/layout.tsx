@@ -83,7 +83,7 @@ const geist = Geist({
 // desligado para a homepage não pagar por eles.
 const geistMono = Geist_Mono({
 	subsets: ["latin"],
-	variable: "--font-geist-mono",
+	variable: "--font-next-geist-mono",
 	display: "swap",
 	preload: false,
 });
@@ -92,7 +92,7 @@ const calSans = localFont({
 	src: "../../node_modules/@fontsource/cal-sans/files/cal-sans-latin-400-normal.woff2",
 	weight: "400",
 	style: "normal",
-	variable: "--font-cal",
+	variable: "--font-next-cal",
 	display: "swap",
 	preload: false,
 });

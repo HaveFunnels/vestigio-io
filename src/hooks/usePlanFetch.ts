@@ -66,7 +66,7 @@ export function usePlanFetch(month: string | undefined): PlanFetchState {
 					pollTimer = setTimeout(load, 5000);
 					return;
 				}
-				if (res.status === 404) {
+				if (res.status === 404 || res.status === 410) {
 					setState({ status: "missing" });
 					return;
 				}

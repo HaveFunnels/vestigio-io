@@ -2558,11 +2558,23 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 			// trigger"). Cost is unchanged in the normal case: the day-1
 			// cron still gets there first, and the atomic claim below stops
 			// concurrent cycles from generating twice.
-			const prior = await prisma.monthlyStrategyPlan.findFirst({
-				where: { environmentId: env.id, month },
-				select: { id: true },
-			});
-			if (!prior) {
+			//
+			// Skipped entirely while v1 is retired, and BEFORE the claim.
+			// The generator refuses to run when the flag is off, but the
+			// claim below used to be written first, so every environment
+			// got a row stuck in "generating" on its first cycle of the
+			// month and a screen that waited on it forever.
+			const { isV1PlanEnabled } = await import(
+				"../../packages/strategy-plan/v1-retired"
+			);
+			const v1PlanEnabled = isV1PlanEnabled();
+			const prior = v1PlanEnabled
+				? await prisma.monthlyStrategyPlan.findFirst({
+					where: { environmentId: env.id, month },
+					select: { id: true },
+				})
+				: null;
+			if (v1PlanEnabled && !prior) {
 				// Atomic claim. Concurrent first-cycle hooks racing this
 				// code get a P2002 from the unique constraint and bail.
 				let claimedRowId: string | null = null;

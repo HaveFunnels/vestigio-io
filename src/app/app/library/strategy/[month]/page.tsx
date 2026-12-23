@@ -195,6 +195,13 @@ export default function StrategyPlanPage() {
 				);
 				if (isStale()) return;
 
+				// No plan for this month and none coming: the Extrato is
+				// where this person was trying to get to.
+				if (res.status === 410) {
+					router.replace("/app/traffic");
+					return;
+				}
+
 				if (res.status === 423) {
 					let genPhase: string | null = null;
 					try {
@@ -265,7 +272,7 @@ export default function StrategyPlanPage() {
 		return () => {
 			if (pollTimer) clearTimeout(pollTimer);
 		};
-	}, [month, envId]);
+	}, [month, envId, router]);
 
 	// Wave-22.6-review fix: previously the Step-3 design-review fallback
 	// activated for ANY customer hitting /app/library/strategy/2026-06
@@ -325,7 +332,7 @@ export default function StrategyPlanPage() {
 					href="/app"
 					className="rounded-md border border-edge bg-surface-card px-4 py-2 text-[13px] text-content transition-colors hover:bg-surface-card-hover"
 				>
-					← Plano corrente
+					← Extrato de tráfego
 				</Link>
 			</div>
 		);
@@ -398,7 +405,7 @@ export default function StrategyPlanPage() {
 					href="/app"
 					className="rounded-md border border-edge bg-surface-card px-4 py-2 text-[13px] text-content transition-colors hover:bg-surface-card-hover"
 				>
-					← Plano corrente
+					← Extrato de tráfego
 				</Link>
 			</div>
 		);

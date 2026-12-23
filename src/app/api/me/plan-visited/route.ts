@@ -3,7 +3,8 @@ import { prisma } from "@/libs/prismaDb";
 import { NextResponse } from "next/server";
 
 // POST /api/me/plan-visited — best-effort write of `lastPlanVisitedAt`
-// called by the Strategy Plan page on mount. No body required.
+// called on mount by the Extrato (the landing screen) and by the old
+// Strategy Plan page. No body required.
 //
 // Used downstream by:
 //   - re-engagement cron (gap > 14d → "we noticed you haven't checked

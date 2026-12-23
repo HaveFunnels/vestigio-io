@@ -408,6 +408,9 @@ async function computeChatDynamics(cutoff: Date): Promise<ChatDynamicsView> {
 // the Plan IS the product, so 'open the Plan' is the activation gesture.
 // Returns null per-side when the denominator is too small to be meaningful.
 // ──────────────────────────────────────────────
+/** The plan was the landing screen until it retired; the Extrato is now. */
+const PRODUCT_OPENED_EVENTS = ["plan.visit", "traffic.visit"];
+
 interface LaunchMetricsView {
 	activation_rate_pct: number | null;
 	activation_cohort_size: number;
@@ -442,7 +445,7 @@ async function computeLaunchMetrics(): Promise<LaunchMetricsView> {
 		const visits = await prisma.productEvent.count({
 			where: {
 				userId: u.id,
-				event: "plan.visit",
+				event: { in: PRODUCT_OPENED_EVENTS },
 				createdAt: {
 					gte: u.activatedAt,
 					lt: sevenDaysAfterActivation,
@@ -470,7 +473,7 @@ async function computeLaunchMetrics(): Promise<LaunchMetricsView> {
 		const visits = await prisma.productEvent.count({
 			where: {
 				userId: u.id,
-				event: "plan.visit",
+				event: { in: PRODUCT_OPENED_EVENTS },
 				createdAt: { gte: thirtyDaysAgo },
 			},
 		});

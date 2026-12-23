@@ -49,6 +49,12 @@ export const PRODUCT_EVENT_TYPES = new Set<string>([
 	// Retention = customer opens Plan ≥1x month 2.
 	// Funnel: signup-from-leadId conversion + 24h followup click.
 	"plan.visit",
+	// The Extrato is the landing screen since the plan retired. Launch
+	// metrics count either one as "opened the product".
+	"traffic.visit",
+	"traffic.fix_marked_done",
+	"traffic.fix_undone",
+	"traffic.fix_text_copied",
 	"plan.view_mode.changed",
 	"plan.section.expanded",
 	"plan.section.deeplink",

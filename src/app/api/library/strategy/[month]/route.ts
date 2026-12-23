@@ -1,5 +1,6 @@
 import { isAuthorized } from "@/libs/isAuthorized";
 import { prisma } from "@/libs/prismaDb";
+import { isV1PlanEnabled } from "@/libs/v1-plan-flag";
 import { loadEngineTranslationsForLocale } from "@/lib/engine-translations";
 import { NextResponse } from "next/server";
 import { resolveInferenceTitle } from "../../../../../../packages/strategy-plan/title-resolver";
@@ -13,7 +14,8 @@ import { resolveInferenceTitle } from "../../../../../../packages/strategy-plan/
 //
 // 404 when the plan hasn't been generated yet. 423 (locked) when
 // the plan is still in `status='generating'` — the route can show
-// a loading state and poll. 200 when ready.
+// a loading state and poll. 200 when ready. 410 when v1 is retired and
+// this month has no finished plan.
 //
 // Auth: owner-or-member of the env's org.
 // ──────────────────────────────────────────────
@@ -132,6 +134,17 @@ export async function GET(request: Request, { params }: RouteParams) {
 		where: { environmentId_month: { environmentId: envId, month } },
 		include: { nextSteps: { orderBy: { order: "asc" } } },
 	});
+	// Retired, and there is no finished document to show for this month.
+	// Answering "missing" or "generating" here would put the page into a
+	// poll for something that is never coming. Plans that were finished
+	// before the retirement still open below, which is why the route is
+	// kept.
+	if ((!plan || plan.status === "generating") && !isV1PlanEnabled()) {
+		return NextResponse.json(
+			{ message: "The monthly plan is retired", status: "retired" },
+			{ status: 410 },
+		);
+	}
 	if (!plan) {
 		// Reta-final fix: differentiate "no plan yet because first cycle
 		// hasn't finished" from "no plan for this past month". The first

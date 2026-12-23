@@ -950,51 +950,22 @@ function ActionsContent({
 
 	return (
 		<>
-			{/* Strategy Plan strip — entry into the current month's plan.
-			    Was previously a Dialog hardcoded to MOCK_PLAN_HAVEFUNNELS,
-			    which leaked havefunnels demo data into every other
-			    tenant's console. Now a plain Link into /app/library/
-			    strategy/<currentMonth> — that page loads the plan per
-			    envId from the DB and enforces org-membership check, so
-			    the leak is closed at the source. Real actions count +
-			    real total impact replace the hardcoded copy. */}
-			{(() => {
-				const now = new Date();
-				const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-				const totalImpact = actions.reduce((s, a) => s + (a.impact?.midpoint ?? 0), 0);
-				const actionsCopy =
-					actions.length === 0
-						? "Nenhuma ação priorizada este mês"
-						: actions.length === 1
-							? "1 próximo passo identificado"
-							: `${actions.length} próximos passos identificados`;
-				const impactCopy = totalImpact > 0
-					? `, ${currSym} ${(totalImpact / 1000).toFixed(1).replace(".", ",")}k em foco`
-					: "";
-				return (
-					<Link
-						href={`/app/library/strategy/${currentMonth}`}
-						className='group mb-4 flex w-full items-center justify-between gap-4 rounded-xl border border-edge bg-linear-to-r from-surface-card via-surface-card to-accent-subtle-bg px-5 py-4 text-left transition-all hover:border-edge-focus hover:from-surface-card-hover'
-					>
-						<div className='flex items-center gap-4'>
-							<div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-edge bg-surface-inset font-serif text-[16px] font-semibold text-content'>
-								6
-							</div>
-							<div>
-								<div className='mb-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-content-faint'>
-									Plano de Estratégia
-								</div>
-								<div className='text-[14px] font-medium text-content'>
-									{actionsCopy}{impactCopy}
-								</div>
-							</div>
-						</div>
-						<span className='shrink-0 rounded-md border border-edge bg-surface px-3 py-1.5 text-[12px] font-medium text-content transition-colors group-hover:border-edge-focus'>
-							Abrir Plano →
-						</span>
-					</Link>
-				);
-			})()}
+			{/* Way back to the Extrato, where the decisions are. This strip
+			    used to open the monthly plan, which is retired. */}
+			<Link
+				href='/app/traffic'
+				className='group mb-4 flex w-full items-center justify-between gap-4 rounded-xl border border-edge bg-surface-card px-5 py-4 text-left transition-colors hover:border-edge-focus hover:bg-surface-card-hover'
+			>
+				<div>
+					<div className='mb-0.5 text-[12px] text-content-muted'>Extrato de tráfego pago</div>
+					<div className='text-[14px] font-medium text-content'>
+						O que pede decisão nos seus anúncios e páginas
+					</div>
+				</div>
+				<span className='shrink-0 rounded-md border border-edge bg-surface px-3 py-1.5 text-[12px] font-medium text-content transition-colors group-hover:border-edge-focus'>
+					Abrir extrato →
+				</span>
+			</Link>
 
 			{/* Summary Cards */}
 			<div className='mb-6'>

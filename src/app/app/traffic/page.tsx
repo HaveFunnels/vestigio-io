@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PageHeader from "@/components/console/PageHeader";
 import CampaignPill from "@/components/app/CampaignPill";
 import MetricInfo from "@/components/app/MetricInfo";
@@ -24,6 +24,7 @@ import {
 	IconWorse,
 } from "@/components/app/traffic-icons";
 import { useActiveEnvId } from "@/components/app/McpDataProvider";
+import { useTrack } from "@/hooks/useProductTrack";
 
 // ──────────────────────────────────────────────
 // Extrato de tráfego pago. The first v2 surface.
@@ -408,6 +409,17 @@ export default function TrafficStatementPage() {
 	// empty dependency list would keep showing the previous store's
 	// statement until a manual reload.
 	const envId = useActiveEnvId();
+
+	// This is the landing screen, so it carries the visit signal the plan
+	// page used to: who opened the product, and who has gone quiet.
+	const { track } = useTrack();
+	const visitFired = useRef(false);
+	useEffect(() => {
+		if (visitFired.current) return;
+		visitFired.current = true;
+		track("traffic.visit", {});
+		fetch("/api/me/plan-visited", { method: "POST" }).catch(() => {});
+	}, [track]);
 
 	useEffect(() => {
 		let alive = true;

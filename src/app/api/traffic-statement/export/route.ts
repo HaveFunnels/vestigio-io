@@ -77,12 +77,12 @@ export async function GET() {
 			"dimensao",
 			"chave",
 			"nome",
-			"acessos",
-			"mudas",
+			"visitas",
+			"visitas_perdidas",
 			"chegaram_a_acao",
 			"compras",
 			"contatos",
-			"taxa_mudas_pct",
+			"perdidas_pct",
 			"regua",
 		].join(";");
 
@@ -110,10 +110,10 @@ export async function GET() {
 		// ruler is stated in the file because a number without its
 		// definition stops being auditable the moment it leaves here.
 		const preamble = [
-			`# Extrato de trafego pago, serie diaria`,
+			`# Visitas vindas dos seus anuncios, dia a dia`,
 			`# Exportado em ${new Date().toISOString().slice(0, 10)}`,
 			`# Regua em vigor na exportacao: v${RULER_VERSION}`,
-			`# "mudas" = entrou pelo anuncio e nao deixou rastro: nao rolou, nao`,
+			`# visita perdida = entrou pelo anuncio e nao fez nada: nao rolou, nao`,
 			`#   teve botao entrando na tela, nao clicou, nao abriu formulario,`,
 			`#   WhatsApp ou telefone, e nao abriu uma segunda pagina.`,
 			`# Linhas com regua diferente foram medidas com outra definicao e nao`,
@@ -124,7 +124,7 @@ export async function GET() {
 		return new NextResponse(csv, {
 			headers: {
 				"Content-Type": "text/csv; charset=utf-8",
-				"Content-Disposition": `attachment; filename="vestigio-serie-${new Date().toISOString().slice(0, 10)}.csv"`,
+				"Content-Disposition": `attachment; filename="vestigio-anuncios-${new Date().toISOString().slice(0, 10)}.csv"`,
 				"Cache-Control": "no-store",
 			},
 		});

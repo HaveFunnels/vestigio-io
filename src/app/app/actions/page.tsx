@@ -957,13 +957,13 @@ function ActionsContent({
 				className='group mb-4 flex w-full items-center justify-between gap-4 rounded-xl border border-edge bg-surface-card px-5 py-4 text-left transition-colors hover:border-edge-focus hover:bg-surface-card-hover'
 			>
 				<div>
-					<div className='mb-0.5 text-[12px] text-content-muted'>Extrato de tráfego pago</div>
+					<div className='mb-0.5 text-[12px] text-content-muted'>Seus anúncios</div>
 					<div className='text-[14px] font-medium text-content'>
-						O que pede decisão nos seus anúncios e páginas
+						Onde eles perdem dinheiro e o que mudar primeiro
 					</div>
 				</div>
 				<span className='shrink-0 rounded-md border border-edge bg-surface px-3 py-1.5 text-[12px] font-medium text-content transition-colors group-hover:border-edge-focus'>
-					Abrir extrato →
+					Abrir →
 				</span>
 			</Link>
 

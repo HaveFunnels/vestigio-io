@@ -41,7 +41,7 @@ import { useActiveEnvId } from "@/components/app/McpDataProvider";
 import { useTrack } from "@/hooks/useProductTrack";
 
 // ──────────────────────────────────────────────
-// Extrato de tráfego pago. The first v2 surface.
+// The first v2 surface, called Extrato everywhere in the code.
 //
 // Reads /api/traffic-statement, which groups months of already
 // collected session data by campaign for the first time.
@@ -226,15 +226,15 @@ const VERDICT: Record<CampaignRow["verdict"], { label: string; cls: string }> = 
 		cls: "bg-surface-inset text-content-muted border-edge",
 	},
 	cortar: {
-		label: "cortar",
+		label: "desligar",
 		cls: "bg-attention-bg text-attention border-attention/25",
 	},
 	corrigir: {
-		label: "corrigir, não cortar",
+		label: "corrigir, não desligar",
 		cls: "bg-attention-bg text-attention border-attention/25",
 	},
 	medicao_suspeita: {
-		label: "medição suspeita",
+		label: "conferir a medição",
 		cls: "bg-violet-500/8 text-violet-700 dark:text-violet-300 border-violet-500/20",
 	},
 	observar: {
@@ -259,6 +259,21 @@ function n(v: number): string {
  *  Brazilian document is one of those details. */
 function pct(v: number): string {
 	return v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+}
+
+/** "2026-11-23" as a person writes it. */
+function dayMonth(iso: string): string {
+	const [, m, d] = iso.slice(0, 10).split("-");
+	return `${d}/${m}`;
+}
+
+/** "nenhuma compra", "nenhum contato". */
+function noneOf(unit: CampaignRow["pauseCostUnit"]): string {
+	return unit === "compras" ? "nenhuma compra" : "nenhum contato";
+}
+
+function countOf(v: number, unit: CampaignRow["pauseCostUnit"]): string {
+	return `${n(v)} ${v === 1 ? unit.slice(0, -1) : unit}`;
 }
 
 function brl(v: number): string {
@@ -336,23 +351,20 @@ function sharedPath(moves: TrafficMove[]): { path: string; count: number } | nul
 // buyer. "Acessos que não fizeram nada" is seven words and fits none
 // of those.
 //
-// "Visita muda" was chosen over "passou direto" (a verb phrase, bad as
-// a header) and over "visita morta" (collides with Clarity's dead
-// click, which means something else: a click that did nothing, not a
-// visit that did nothing).
+// It shipped first as "visita muda", which passes every one of those
+// tests and still failed: a new reader does not know what a mute visit
+// is and has to go and learn it. "Visita perdida" says the thing and
+// why it matters in the same two words.
 // ──────────────────────────────────────────────
-const MUTE = {
-	one: "visita muda",
-	many: "visitas mudas",
-	Many: "Visitas mudas",
-	/** Column header, where space is tightest. */
-	col: "Mudas",
+const LOST = {
+	many: "visitas perdidas",
+	Many: "Visitas perdidas",
 	/** The definition, shown in a tooltip on the number rather than in
 	 *  a section at the end. */
 	def:
-		"Entrou pelo anúncio e não deixou rastro nenhum: não rolou a página, " +
-		"não teve botão entrando na tela, não clicou, não abriu formulário, " +
-		"WhatsApp ou telefone, e não abriu uma segunda página.",
+		"A pessoa entrou pelo anúncio e foi embora sem fazer nada: não rolou a página, " +
+		"não chegou a ver um botão, não clicou, não abriu formulário, WhatsApp ou " +
+		"telefone, e não visitou outra página.",
 } as const;
 
 /** Plain names, because nobody calls it an instagram_dm. */
@@ -386,7 +398,7 @@ const CHANNEL_TINT: Record<string, string> = {
  *  zero is not. */
 function Delta({ move }: { move?: TrafficMove }) {
 	if (!move) {
-		return <span className="text-[11px] text-content-faint">sem base</span>;
+		return <span className="text-[11px] text-content-faint">sem comparação</span>;
 	}
 	const worse = move.direction === "worse";
 	return (
@@ -402,6 +414,10 @@ function Delta({ move }: { move?: TrafficMove }) {
 		</span>
 	);
 }
+
+/** What the screen is, not what we call it. It was "Extrato de tráfego
+ *  pago", which needs the reader to know both halves. */
+const TITLE = "Onde seus anúncios perdem dinheiro";
 
 export default function TrafficStatementPage() {
 	const [data, setData] = useState<Statement | null>(null);
@@ -534,7 +550,7 @@ export default function TrafficStatementPage() {
 		// Shimmer, never a spinner. House rule.
 		return (
 			<div className="p-6">
-				<PageHeader title="Extrato de tráfego pago" />
+				<PageHeader title={TITLE} />
 				<div className="space-y-2">
 					{Array.from({ length: 6 }).map((_, i) => (
 						<div key={i} className="h-14 animate-pulse rounded-mid bg-surface-inset" />
@@ -547,10 +563,17 @@ export default function TrafficStatementPage() {
 	if (error || !data) {
 		return (
 			<div className="p-6">
-				<PageHeader title="Extrato de tráfego pago" />
+				<PageHeader title={TITLE} />
 				<div className="rounded-card border border-edge bg-surface-card p-6 text-[13.5px] text-content-secondary">
-					Ainda não há sessões medidas com campanha identificada nesta janela. O extrato
-					aparece quando o pixel registra tráfego vindo de anúncio.
+					<p>
+						Ainda não vimos visitas vindas dos seus anúncios. Assim que elas chegarem ao
+						site, esta tela mostra quantas foram embora sem fazer nada, em qual página ou
+						campanha isso acontece mais, e o que mudar.
+					</p>
+					<p className="mt-2 text-content-muted">
+						Já tem anúncio rodando? Confira se o pixel da Vestigio está instalado na página
+						para onde ele leva.
+					</p>
 				</div>
 			</div>
 		);
@@ -593,8 +616,9 @@ export default function TrafficStatementPage() {
 	);
 	const cutRows = data.campaigns.filter((c) => c.verdict === "cortar");
 	const fixRows = data.campaigns.filter((c) => c.verdict === "corrigir");
+	const fixKept = fixRows.reduce((n, c) => n + c.pauseCost, 0);
 	const cutSessions = cutRows.reduce((n, c) => n + c.sessions, 0);
-	const cutPurchases = cutRows.reduce((n, c) => n + c.pauseCostPurchases, 0);
+	const cutKept = cutRows.reduce((n, c) => n + c.pauseCost, 0);
 	const watchingRows = data.campaigns.filter((c) => c.verdict === "observar");
 	const watching = watchingRows.length;
 	/** What the watching bucket actually holds. Printed because calling
@@ -614,7 +638,6 @@ export default function TrafficStatementPage() {
 			c.blindPctLow >= data.thresholds.absoluteBlindPct &&
 			c.blindPctLow - data.thresholds.absoluteBlindPct < 2,
 	).length;
-	const fine = data.campaigns.filter((c) => c.verdict === "entregando").length;
 	const hasSpend = data.totals.spendBrl !== null;
 	// No campaign has a previous baseline, so this account has not been
 	// measured for a full period yet. Used to show the connect-your-ad-
@@ -636,14 +659,93 @@ export default function TrafficStatementPage() {
 	// moved. That shape is what reads as a report.
 	const moveOf = new Map<string, TrafficMove>();
 	for (const m of moves) moveOf.set(`${m.kind}:${m.label}`, m);
-	const worstPage = pages[0] ?? null;
+	const badPlacements = data.placements
+		.filter((p) => p.verdict === "desligar")
+		.sort((a, b) => b.pointsAboveBest - a.pointsAboveBest);
+	// A service business has no purchases to count, and "0 compras" on
+	// its own rows reads as failure. Same rule as isCommerce in the engine.
+	const isStore =
+		conversionModel === null ||
+		conversionModel === "checkout" ||
+		conversionModel === "purchase";
 
 	return (
 		<div className="p-6">
 			<PageHeader
-				title="Extrato de tráfego pago"
-				subtitle={`${data.windowStart} a ${data.windowEnd}`}
+				title={TITLE}
+				subtitle={`O que as pessoas fizeram depois de clicar no anúncio, de ${dayMonth(data.windowStart)} a ${dayMonth(data.windowEnd)}`}
+				action={
+					// The history is the customer's. A paid tool that locks the
+					// series is strictly worse than an open source one on an
+					// axis the buyer already checks. It sat as a footnote at the
+					// end of the page, where it was taken for removed.
+					series && series.account.length > 0 ? (
+						<a
+							href="/api/traffic-statement/export"
+							className="inline-flex min-h-9 items-center rounded-mid border border-edge bg-surface-card px-3 py-1.5 text-[12.5px] font-medium text-content hover:bg-surface-card-hover"
+						>
+							Baixar planilha
+						</a>
+					) : undefined
+				}
 			/>
+
+			{/* What this is and why it is the reader's problem, before any
+			    verdict. The screen used to open on recommendations about a
+			    metric it had not introduced. */}
+			<section className="mb-5 rounded-card border border-edge bg-surface-card px-5 py-5">
+				<h2 className="text-[18px] font-semibold leading-snug text-content">
+					De cada 100 visitas que seus anúncios trouxeram,{" "}
+					<span className="text-attention">{Math.round(data.accountBlindPct)}</span> foram
+					embora sem fazer nada.
+				</h2>
+				<p className="mt-2 text-[14px] leading-relaxed text-content-secondary">
+					Não rolaram a página, não clicaram, não chamaram. Você pagou para trazer essas
+					pessoas, por isso chamamos cada uma de{" "}
+					<strong className="text-content">visita perdida</strong>{" "}
+					<MetricInfo>{LOST.def}</MetricInfo>. O gerenciador de anúncios mostra quem clicou.
+					Aqui você vê o que aconteceu depois do clique.
+				</p>
+				{hasSpend && data.totals.spendWastedBrl !== null && (
+					<p className="mt-2 text-[14px] leading-relaxed text-content">
+						Essas visitas custaram <strong>{brl(data.totals.spendWastedBrl)}</strong> no
+						período.
+					</p>
+				)}
+				{data.control && (
+					<p className="mt-2 text-[13px] leading-relaxed text-content-muted">
+						Entre quem chega ao site sem anúncio, são {Math.round(data.control.blindPct)} em
+						cada 100. Parte da diferença é normal, porque muita gente que chega assim já
+						conhece você.
+					</p>
+				)}
+				<p className="mt-3 border-t border-edge pt-3 text-[13px] leading-relaxed text-content-secondary">
+					{decisionCount > 0 || badPlacements.length > 0 ? (
+						<>
+							Abaixo está o que mudar primeiro. Fez a mudança? Clique em{" "}
+							<strong className="text-content">Fiz isso</strong> e, três semanas depois,
+							mostramos se funcionou.
+						</>
+					) : (
+						<>
+							Nada pede mudança agora. Abaixo estão os números de cada página, para você
+							acompanhar.
+						</>
+					)}
+				</p>
+			</section>
+
+			{data.conversionSuspect.blocked && (
+				<div className="mb-5 rounded-card border border-attention/25 bg-attention-bg px-5 py-4 text-[13.5px] leading-relaxed text-content">
+					<strong>
+						{isStore ? "Não estamos vendo as suas compras." : "Não estamos vendo os seus contatos."}
+					</strong>{" "}
+					{data.conversionSuspect.checkoutReached > 0 && isStore
+						? "As pessoas chegam à finalização, mas nenhuma compra aparece para nós. O mais provável é a Vestigio não reconhecer a sua página de confirmação."
+						: "Você anotou resultado nas suas semanas e nós não medimos nenhum, então a falha é do nosso lado."}{" "}
+					Enquanto isso, não recomendamos desligar nenhuma campanha.
+				</div>
+			)}
 
 			{/* Spend is the single most requested thing in the review, 19
 			    of 20, and its absence used to be a parenthesis in the
@@ -662,12 +764,11 @@ export default function TrafficStatementPage() {
 			{!hasSpend && isFirstWindow && (
 				<div className="mb-5 rounded-card border border-attention/25 bg-attention-bg px-5 py-4">
 					<p className="text-[13.5px] leading-relaxed text-content">
-						<strong>Este extrato conta acessos, não reais.</strong> Conecte a conta de
-						anúncio e cada linha passa a mostrar quanto custou e quanto do custo comprou{" "}
-						{MUTE.many}.
+						<strong>Quer ver isso em reais?</strong> Conecte sua conta de anúncio e
+						mostramos quanto você gastou com {LOST.many} em cada campanha.
 					</p>
 					<a
-						href="/app/integrations"
+						href="/app/settings/data-sources"
 						className="mt-2 inline-flex rounded-mid border border-edge bg-surface-card px-3 py-1.5 text-[12.5px] font-medium text-content hover:bg-surface-card-hover"
 					>
 						Conectar conta de anúncio
@@ -693,7 +794,7 @@ export default function TrafficStatementPage() {
 						</span>
 						<span>
 							<span className="block text-[14.5px] font-semibold text-white">
-								O que pede decisão
+								O que mudar primeiro
 							</span>
 							<span className="block text-[12.5px] text-[#9ECFBC]">
 								{/* The subtitle counts what the card holds, which is
@@ -701,8 +802,8 @@ export default function TrafficStatementPage() {
 								    140" while the first line is a page would be the
 								    kind of small lie that makes a reader stop
 								    trusting the big numbers. */}
-								{decisionCount === 1 ? "1 lugar" : `${decisionCount} lugares`} onde o
-								dinheiro está indo embora, e o que muda se você mexer
+								{decisionCount === 1 ? "1 lugar" : `${decisionCount} lugares`} onde você paga
+								por visitas que não dão em nada
 							</span>
 						</span>
 					</div>
@@ -714,13 +815,12 @@ export default function TrafficStatementPage() {
 					{accountVerdict && (
 						<div className="mx-5 mt-4 rounded-mid bg-white/10 px-4 py-3.5">
 							<p className="text-[13.5px] leading-relaxed text-[#D3EDE2]">
-								Não é uma campanha e não é uma página:{" "}
+								O problema não está em uma campanha nem em uma página:{" "}
 								<strong className="text-white">
-									{pct(data.accountBlindPct)}% de todo o seu tráfego pago
+									{pct(data.accountBlindPct)}% de todas as visitas dos seus anúncios
 								</strong>{" "}
-								não faz nada, e isso vale para a conta inteira. Nenhuma das{" "}
-								{accountVerdict.campaignsJudged} campanhas medidas se destaca das outras,
-								porque todas estão no mesmo lugar.
+								se perdem, e as {accountVerdict.campaignsJudged} campanhas medidas estão no
+								mesmo nível.
 							</p>
 							{accountVerdict.controlPct !== null && (
 								<p className="mt-2 text-[12.5px] leading-relaxed text-[#9ECFBC]">
@@ -740,20 +840,17 @@ export default function TrafficStatementPage() {
 									    and still worth printing: the site works. If the
 									    pages were broken, traffic arriving without an ad
 									    would break on them too. */}
-									Quem chega ao mesmo site sem anúncio não faz nada em apenas{" "}
+									As suas páginas funcionam: entre quem chega sem anúncio, só{" "}
 									<strong className="text-white">
 										{pct(accountVerdict.controlPct)}%
 									</strong>{" "}
-									das visitas. Boa parte dessa diferença é esperada, porque quem chega
-									sem anúncio em geral já conhece a loja. O que isso prova é mais
-									estreito e ainda importa: as suas páginas funcionam. Se estivessem
-									quebradas, quem chega sem anúncio também quebraria nelas.
+									vai embora sem fazer nada. Parte da diferença é esperada, porque quem
+									chega assim em geral já conhece você.
 								</p>
 							)}
 							<p className="mt-2 text-[12.5px] leading-relaxed text-[#9ECFBC]">
-								Procurar a campanha ruim na tabela abaixo não vai levar a nada aqui. O
-								que pede decisão é de onde vem esse tráfego, antes de qual anúncio dentro
-								dele.
+								Desligar uma campanha não resolve. Reveja para quem os anúncios aparecem e o
+								que eles prometem.
 							</p>
 						</div>
 					)}
@@ -770,15 +867,15 @@ export default function TrafficStatementPage() {
 								<li key={g.path} className="px-5 py-3.5">
 									<div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
 										<span className="rounded-pill bg-white/15 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-white">
-											{g.verdict === "corrigir" ? "a página" : "os anúncios"}
+											{g.verdict === "corrigir" ? "corrigir a página" : "trocar os anúncios"}
 										</span>
 										<span className="font-mono text-[12.5px] text-white">{g.path}</span>
 									</div>
 									<p className="mt-1.5 text-[13.5px] leading-relaxed text-[#D3EDE2]">
-										<strong className="text-white">{pct(g.arrivedBlindPct)}%</strong> de
-										quem você manda para aqui não faz nada, e isso é{" "}
-										<strong className="text-white">{pct(g.wasteShare)}%</strong> de todo o
-										desperdício da conta no período.{" "}
+										<strong className="text-white">{pct(g.arrivedBlindPct)}%</strong> das
+										visitas que seus anúncios trazem para cá vão embora sem fazer nada. Isso
+										é <strong className="text-white">{pct(g.wasteShare)}%</strong> de todas
+										as suas {LOST.many}.{" "}
 										{/* Justified with the number that produced the
 										    verdict, which is the comparison against
 										    campaigns landing elsewhere on this site, not
@@ -788,29 +885,28 @@ export default function TrafficStatementPage() {
 										    checking cannot find. */}
 										{g.verdict === "corrigir" ? (
 											<>
-												{g.campaignsDegrading} das {g.campaignsJudged} campanhas que caem
-												aqui vão pior do que a campanha típica que cai em outra página
-												sua
+												{g.campaignsDegrading} das {g.campaignsJudged} campanhas que trazem
+												gente para cá perdem mais do que o normal nas suas outras páginas
 												{g.elsewhereMedianPct !== null && (
 													<> ({pct(g.elsewhereMedianPct)}%)</>
 												)}
-												, então o alvo é a página e não os anúncios.
+												. Por isso o problema é a página, não os anúncios.
 											</>
 										) : (
 											<>
-												Mas só {g.campaignsDegrading} das {g.campaignsJudged} campanhas
-												vão pior do que a campanha típica que cai em outra página sua
+												Mas só {g.campaignsDegrading} das {g.campaignsJudged} campanhas perdem
+												mais do que o normal nas suas outras páginas
 												{g.elsewhereMedianPct !== null && (
 													<> ({pct(g.elsewhereMedianPct)}%)</>
 												)}
-												. As outras convertem nesta mesma página, então o alvo é o
-												anúncio e não a página.
+												. As outras funcionam nesta mesma página, então o problema são os
+												anúncios.
 											</>
 										)}
 									</p>
 									<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-[#9ECFBC]">
 										<span>
-											{n(g.arrivedBlind)} de {n(g.sessions)} acessos, ±
+											{n(g.arrivedBlind)} de {n(g.sessions)} visitas, margem de erro de{" "}
 											{pct(g.marginPoints)} pontos
 										</span>
 										{/* The split the product could not make. Without it,
@@ -820,10 +916,10 @@ export default function TrafficStatementPage() {
 										    as fast. */}
 										{g.medianLoadMs !== null && (
 											<span>
-												carrega em {(g.medianLoadMs / 1000).toFixed(1)}s
+												abre em {pct(g.medianLoadMs / 1000)} segundos
 												{g.medianLoadMs > 3000
 													? ", o que já explica parte da perda"
-													: ", então a perda não é lentidão"}
+													: ", então o problema não é lentidão"}
 											</span>
 										)}
 									</div>
@@ -858,11 +954,11 @@ export default function TrafficStatementPage() {
 							<p className="mx-5 mt-4 flex gap-2.5 rounded-mid bg-white/10 px-4 py-3 text-[13.5px] leading-relaxed text-[#D3EDE2]">
 								<IconVerdict className="mt-0.5 shrink-0" />
 								<span>
-									<strong className="text-white">{grouped.count} campanhas</strong> que caem
-									em{" "}
+									<strong className="text-white">{grouped.count} campanhas</strong> que levam
+									para{" "}
 									<span className="font-mono text-[12px] text-white">{grouped.path}</span>{" "}
-									mudaram na mesma direção nesta semana. Quando campanhas diferentes se
-									movem no mesmo lugar, o problema tende a ser a página, não os anúncios.
+									mudaram juntas nesta semana. Quando isso acontece com campanhas
+									diferentes, a causa costuma ser a página, não os anúncios.
 								</span>
 							</p>
 						);
@@ -884,11 +980,12 @@ export default function TrafficStatementPage() {
 								>
 									<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 										<span className="text-[17px] font-semibold tabular-nums text-white">
-											{pct(c.arrivedBlindPct)}% {MUTE.many}
+											{pct(c.arrivedBlindPct)}% de {LOST.many}
 										</span>
 										{c.marginPoints >= 5 && (
 											<span className="text-[12px] text-[#9ECFBC]">
-												±{pct(c.marginPoints)} pontos, {n(c.sessions)} acessos
+												em {n(c.sessions)} visitas, margem de erro de {pct(c.marginPoints)}{" "}
+												pontos
 											</span>
 										)}
 										{mv && (
@@ -903,7 +1000,7 @@ export default function TrafficStatementPage() {
 													<IconBetter size={12} />
 												)}
 												{mv.deltaPoints > 0 ? "+" : ""}
-												{pct(mv.deltaPoints)} vs. semana
+												{pct(mv.deltaPoints)} pontos na semana
 											</span>
 										)}
 										<CampaignPill name={c.name} label={c.displayName} tone="deep" />
@@ -911,27 +1008,51 @@ export default function TrafficStatementPage() {
 									<p className="mt-2 text-[13px] leading-relaxed text-[#D3EDE2]">
 										{c.verdict === "medicao_suspeita" ? (
 											<>
-												Taxa alta demais para ser comportamento. Antes de mexer na verba,
-												vale conferir se a medição desta campanha está certa.
+												Quase ninguém faz nada, e isso é alto demais para ser verdade. Antes de
+												mexer na verba, confira se a página do anúncio abre e se a Vestigio está
+												medindo ela.
 											</>
-										) : c.pauseCost > 0 ? (
+										) : c.verdict === "cortar" ? (
 											<>
-												Pausar custa{" "}
+												{c.pauseCost > 0 ? (
+													<>
+														Se desligar, você perde{" "}
+														<strong className="font-semibold text-white">
+															{countOf(c.pauseCost, c.pauseCostUnit)}
+														</strong>
+														.
+													</>
+												) : (
+													<>Não veio {noneOf(c.pauseCostUnit)} dela no período.</>
+												)}{" "}
+												Das{" "}
 												<strong className="font-semibold text-white">
-													{n(c.pauseCost)}{" "}
-													{c.pauseCost === 1 ? c.pauseCostUnit.slice(0, -1) : c.pauseCostUnit}
-												</strong>
-												{adAtFault
-													? ". As outras campanhas convertem na mesma página, então o alvo é o anúncio dela, não a página."
-													: ", então o alvo é a página onde ela cai, não o anúncio."}
+													{n(c.sessions)} visitas
+												</strong>{" "}
+												que você pagou, {n(c.arrivedBlind)} foram embora sem fazer nada.
 											</>
 										) : (
 											<>
-												Pausar não custa {c.pauseCostUnit.slice(0, -1)} nenhuma.{" "}
-												<strong className="font-semibold text-white">
-													{n(c.sessions)} acessos
-												</strong>{" "}
-												comprados nesta janela.
+												{c.pauseCost > 0 ? (
+													<>
+														Não desligue: você perderia{" "}
+														<strong className="font-semibold text-white">
+															{countOf(c.pauseCost, c.pauseCostUnit)}
+														</strong>
+														.
+													</>
+												) : (
+													// "corrigir" with a zero means the engine could not
+													// trust the zero. Saying "desligar não custa nada"
+													// here contradicted the verdict on the same card.
+													<>
+														Não medimos {noneOf(c.pauseCostUnit)} dela, mas ainda não dá
+														para ter certeza. Corrija antes de pensar em desligar.
+													</>
+												)}{" "}
+												{adAtFault
+													? "Outras campanhas funcionam na mesma página, então o problema é o anúncio dela."
+													: "O que precisa mudar é a página para onde ela leva."}
 											</>
 										)}
 									</p>
@@ -970,7 +1091,7 @@ export default function TrafficStatementPage() {
 							>
 								{allCampaigns
 									? "mostrar só as 5 primeiras"
-									: `mostrar mais ${campaignsNeedingDecision.length - 5} que pedem decisão`}
+									: `mostrar mais ${campaignsNeedingDecision.length - 5} campanhas para mudar`}
 							</button>
 						</div>
 					)}
@@ -981,17 +1102,17 @@ export default function TrafficStatementPage() {
 						<div className="px-5 pb-5 pt-3 text-[12.5px] leading-relaxed text-[#9ECFBC]">
 							{needsDecision.length > 0 ? (
 								<>
-									As {needsDecision.length}{" "}
-									{needsDecision.length === 1 ? "campanha" : "campanhas"} que também
-									{needsDecision.length === 1 ? " pedia" : " pediam"} decisão{" "}
-									{needsDecision.length === 1 ? "cai" : "caem"} nessa mesma página, então{" "}
-									{needsDecision.length === 1 ? "ela já está" : "elas já estão"} contada
-									{needsDecision.length === 1 ? "" : "s"} acima. É um problema, não{" "}
-									{needsDecision.length + pagesNeedingDecision.length}.
+									{needsDecision.length === 1
+										? "Outra campanha com problema leva"
+										: `Outras ${needsDecision.length} campanhas com problema levam`}{" "}
+									para{" "}
+									{pagesNeedingDecision.length === 1 ? "essa mesma página" : "essas mesmas páginas"}
+									, então já {needsDecision.length === 1 ? "está contada" : "estão contadas"}{" "}
+									acima.
 								</>
 							) : (
 								<>
-									Nenhuma campanha individual pede decisão fora dessa página.
+									Fora isso, nenhuma campanha pede mudança.
 								</>
 							)}
 						</div>
@@ -1020,33 +1141,39 @@ export default function TrafficStatementPage() {
 			    ever being rendered, which is why the scoreboard had
 			    nothing to show. */}
 			{(() => {
-				const bad = data.placements
-					.filter((p) => p.verdict === "desligar")
-					.sort((a, b) => b.pointsAboveBest - a.pointsAboveBest);
-				if (bad.length === 0) return null;
+				if (badPlacements.length === 0) return null;
 				const best = [...data.placements].sort(
 					(a, b) => a.arrivedBlindPct - b.arrivedBlindPct,
 				)[0];
 				return (
 					<div className="mb-6 divide-y divide-attention/20 rounded-card border border-attention/20 bg-attention/5 px-5">
-						{bad.map((p) => (
+						{badPlacements.map((p) => (
 							<div key={p.name} className="py-4">
+								<h2 className="mb-1 text-[14.5px] font-semibold text-content">
+									Pare de anunciar em {placementName(p.name)}
+								</h2>
 								<p className="text-[15px] leading-relaxed text-content">
-									Em <strong>{placementName(p.name)}</strong>,{" "}
-									<strong className="text-attention">{pct(p.arrivedBlindPct)}%</strong> dos
-									acessos pagos não deixam rastro nenhum
+									Lá, <strong className="text-attention">{pct(p.arrivedBlindPct)}%</strong> das
+									visitas vão embora sem fazer nada
 									{best && best.name !== p.name && (
 										<>
-											, contra {pct(best.arrivedBlindPct)}% em{" "}
-											<strong>{placementName(best.name)}</strong>
+											. Em <strong>{placementName(best.name)}</strong>, são{" "}
+											{pct(best.arrivedBlindPct)}%
 										</>
 									)}
-									. Desligue esse posicionamento.
+									.
 								</p>
 								<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
-									{n(p.sessions)} acessos medidos, {p.purchases === 0 ? "nenhuma compra" : `${n(p.purchases)} ${p.purchases === 1 ? "compra" : "compras"}`}
-									. O gerenciador não mostra isso porque, quando ninguém deixa rastro, não
-									dispara evento nenhum para ele contar.
+									{placementName(p.name).toLowerCase() === "audience network" &&
+										"São aplicativos e sites de terceiros onde o Meta também exibe seus anúncios. "}
+									{n(p.sessions)} visitas vieram de lá
+									{isStore && (
+										<>
+											, com{" "}
+											{p.purchases === 0 ? noneOf("compras") : countOf(p.purchases, "compras")}
+										</>
+									)}
+									. No gerenciador de anúncios elas aparecem como cliques normais.
 								</p>
 								<VerdictFix
 									dimension="placement"
@@ -1062,59 +1189,26 @@ export default function TrafficStatementPage() {
 				);
 			})()}
 
-			<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
-				<p className="text-[15px] leading-relaxed text-content">
-					{worstPage ? (
-						<>
-							<strong>{pct(worstPage.arrivedBlindPct)}%</strong> de quem você levou para{" "}
-							<span className="font-mono text-[13px]">{worstPage.path}</span> não fez
-							absolutamente nada: nem rolou, nem clicou, nem viu um botão. São{" "}
-							<strong>{n(worstPage.arrivedBlind)}</strong> acessos comprados, vindos de{" "}
-							{worstPage.campaigns} campanhas diferentes.
-						</>
-					) : (
-						<>
-							Nenhuma página de destino tem volume suficiente nesta janela para medir com
-							confiança.
-						</>
-					)}
-				</p>
-				<p className="mt-2 text-[12.5px] text-content-muted">
-					{/* Pooled, not the median. The page used to print the
-					    median under these words, which name a pooled rate,
-					    and a reviewer who audits statements tried to
-					    reconcile it against the per-page table and could
-					    not. The number was right and the sentence was
-					    wrong, which is the harder defect because checking
-					    the arithmetic cannot find it. */}
-					Na conta inteira, {pct(data.accountBlindPct)}% dos acessos pagos são{" "}
-					{MUTE.many} <MetricInfo>{MUTE.def}</MetricInfo>, e a campanha típica fica em{" "}
-					{pct(data.accountMedianBlindPct)}%{" "}
-					<MetricInfo>
-						A mediana das campanhas desta conta. É a régua usada para dizer se uma campanha
-						está fora do padrão, e não a taxa da conta inteira, que é a de cima.
-					</MetricInfo>
-					. Quem chega sem anúncio:{" "}
-					{data.control ? `${pct(data.control.blindPct)}%` : "sem base para comparar"}.
-				</p>
-				{series && series.account.length >= 3 && (
-					// The memory, finally read. A rate that rots in 4 to 6
-					// point steps never trips the weekly alert, which is
-					// the failure the dentist on the council described and
-					// nobody else saw: "o meu CPL dobrou em seis meses e
-					// nunca cruzou nenhum limite. O padrão é que apodreceu."
-					<p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-edge pt-3 text-[12.5px] text-content-muted">
+			{/* The memory, finally read. A rate that rots in 4 to 6 point
+			    steps never trips the weekly alert, which is the failure the
+			    dentist on the council described and nobody else saw: "o meu
+			    CPL dobrou em seis meses e nunca cruzou nenhum limite. O
+			    padrão é que apodreceu." */}
+			{series && series.account.length >= 3 && (
+				<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
+					<h2 className="mb-2 text-[14.5px] font-semibold text-content">
+						Está melhorando ou piorando?
+					</h2>
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
 						<Sparkline points={series.account} />
-						<span>
+						<p className="min-w-60 flex-1 text-[13.5px] leading-relaxed text-content-secondary">
 							{series.driftPoints === null ? (
 								<>
-									Medindo há {series.account.length} semanas. A tendência aparece com mais
-									história.
+									Medimos há {series.account.length} semanas. Com mais algumas já dá para
+									dizer.
 								</>
 							) : Math.abs(series.driftPoints) < 3 ? (
-								<>
-									Estável há {series.account.length} semanas, desde {series.since}.
-								</>
+								<>Está igual há {series.account.length} semanas.</>
 							) : (
 								<>
 									<strong
@@ -1122,67 +1216,38 @@ export default function TrafficStatementPage() {
 											series.driftPoints > 0 ? "text-attention" : "text-accent-text"
 										}
 									>
-										{series.driftPoints > 0 ? "+" : ""}
-										{pct(series.driftPoints)} pontos
+										{series.driftPoints > 0 ? "Piorando." : "Melhorando."}
 									</strong>{" "}
-									em {series.account.length} semanas, desde {series.since}. Isso não
-									aparece no aviso semanal: a {series.driftPoints > 0 ? "subida" : "queda"} vem
-									em passos pequenos demais para cruzar limite.
-									{/* The sentence that was wrong until now, and it was
-									    wrong in the direction that costs the operator
-									    work. Measured on the live account: of 34,5 points
-									    of drift, 23,1 are mix and minus 0,2 is
-									    behaviour. The campaigns did not get worse. The
-									    operator moved budget toward campaigns that were
-									    always worse. The old copy would have sent them to
-									    fix a page that never changed. */}
+									De cada 100 visitas pagas, cerca de{" "}
+									{Math.round(Math.abs(series.driftPoints))}{" "}
+									{series.driftPoints > 0 ? "a mais" : "a menos"} se perdem do que há{" "}
+									{series.account.length} semanas.
+									{/* Measured on the live account: of 34,5 points of
+									    drift, 23,1 were mix and minus 0,2 behaviour. The
+									    campaigns did not get worse, the operator moved
+									    budget toward campaigns that were always worse.
+									    Without this split the sentence above would send
+									    them to fix a page that never changed. */}
 									{series.drift?.usable && (
 										<>
 											{" "}
-											{series.driftPoints > 0 ? "Mas quase" : "Quase"} tudo isso é{" "}
 											{Math.abs(series.drift.mixPoints) >
-											Math.abs(series.drift.behaviourPoints) ? (
-												<>
-													<strong className="text-content">mudança de mix</strong>:{" "}
-													{pct(series.drift.mixPoints)} pontos vêm de você ter
-													passado a comprar outras campanhas, e só{" "}
-													{pct(series.drift.behaviourPoints)} de as campanhas em si
-													terem {series.driftPoints > 0 ? "piorado" : "melhorado"}. As
-													suas páginas{" "}
-													{series.driftPoints > 0 ? "não degradaram" : "continuam iguais"}. A
-													verba mudou de lugar.
-												</>
-											) : series.driftPoints < 0 ? (
-												<>
-													<strong className="text-accent-text">
-														melhora de verdade
-													</strong>
-													: {pct(series.drift.behaviourPoints)} pontos vêm de as
-													mesmas campanhas renderem melhor do que rendiam, e só{" "}
-													{pct(series.drift.mixPoints)} de mudança de mix.
-												</>
-											) : (
-												<>
-													<strong className="text-attention">
-														piora de verdade
-													</strong>
-													: {pct(series.drift.behaviourPoints)} pontos vêm de as
-													mesmas campanhas renderem pior do que rendiam, e só{" "}
-													{pct(series.drift.mixPoints)} de mudança de mix. Isso é
-													coisa para consertar, não para reequilibrar.
-												</>
-											)}{" "}
-											<MetricInfo>
-												{`Separado comparando a média de 3 semanas de cada ponta, campanha por campanha (${series.drift.campaigns} apareceram nas duas pontas). "Mix" é o quanto a taxa da conta se moveu só porque você mudou quanto gasta em cada campanha, mantendo a taxa de cada uma parada. "Comportamento" é o contrário: o quanto se moveu com as mesmas campanhas rendendo diferente. Sem essa separação, escalar uma campanha que sempre foi ruim parece a sua página apodrecendo.`}
+											Math.abs(series.drift.behaviourPoints)
+												? `A maior parte veio da troca de campanhas: mais visitas chegam agora por campanhas que sempre perderam ${series.driftPoints > 0 ? "mais" : "menos"}.`
+												: series.driftPoints > 0
+													? "E não foi troca de campanha: as mesmas campanhas perdem mais do que perdiam. Isso é coisa para corrigir."
+													: "E não foi troca de campanha: as mesmas campanhas perdem menos do que perdiam."}{" "}
+											<MetricInfo align="right">
+												{`Comparamos as 3 primeiras semanas com as 3 últimas, em ${series.drift.campaigns} campanhas que aparecem nas duas pontas. Troca de campanhas: ${pct(series.drift.mixPoints)} pontos. Mesmas campanhas rendendo diferente: ${pct(series.drift.behaviourPoints)} pontos.`}
 											</MetricInfo>
 										</>
 									)}
 								</>
 							)}
-						</span>
-					</p>
-				)}
-			</div>
+						</p>
+					</div>
+				</div>
+			)}
 
 			{/* Paid clicks that never became a readable session.
 			    Previously these were dropped by a three-event gate with
@@ -1199,27 +1264,21 @@ export default function TrafficStatementPage() {
 			    verdicts are calibrated on would move every threshold
 			    without anyone deciding to. Different finding, different
 			    owner: page delivery, not ad targeting. */}
-			{data.notLoaded.sessions > 0 && (
+			{data.notLoaded.withPaidMarker > 0 && (
 				<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 					<div className="mb-1 text-[14.5px] font-semibold text-content">
-						Cliques que nem viraram visita
+						Quem clicou e nem chegou a ver a página
 					</div>
 					<p className="text-[15px] leading-relaxed text-content">
-						<strong>{n(data.notLoaded.withPaidMarker)}</strong> cliques que você pagou
-						abriram o site e saíram antes de dar tempo de ver qualquer coisa. São{" "}
-						{pct(data.notLoaded.sharePct)}% de tudo que chegou por anúncio.
+						Em <strong>{n(data.notLoaded.withPaidMarker)}</strong>{" "}
+						{data.notLoaded.withPaidMarker === 1 ? "clique" : "cliques"} no anúncio, a pessoa
+						saiu antes de dar tempo de ver qualquer coisa.
 					</p>
 					<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-						Esses não entram na conta de {MUTE.many} de propósito, e vale dizer por quê:
-						a gente não sabe se a pessoa não quis ou se a página não apareceu em tempo.
-						São duas causas diferentes, com dois consertos diferentes, e misturar as duas
-						mudaria todos os números desta tela sem ninguém ter decidido isso.{" "}
-						<MetricInfo>
-							Antes essas visitas eram descartadas sem aparecer em lugar nenhum, tratadas
-							como robô. A maioria carrega marca de clique pago, então era dinheiro seu
-							saindo de uma conta que você nunca via. O conserto foi passar a contar e a
-							mostrar, não passar a somar.
-						</MetricInfo>
+						Aqui o problema pode ser a velocidade da página, não o anúncio. Abra o seu site
+						pelo celular, sem Wi-Fi, e veja quanto demora. Esses cliques não estão somados às{" "}
+						{LOST.many}, porque não dá para saber se a pessoa desistiu ou se a página não
+						abriu a tempo.
 					</p>
 				</div>
 			)}
@@ -1248,7 +1307,7 @@ export default function TrafficStatementPage() {
 			    about her business. */}
 			{data.contactsByChannel.length > 0 && (
 				<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
-					<div className="mb-4 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconMessage /></span><span className="text-[14.5px] font-semibold text-content">Quem saiu do site para falar com você</span></div>
+					<div className="mb-4 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconMessage /></span><span className="text-[14.5px] font-semibold text-content">Quem chamou você a partir do site</span></div>
 					<ul className="flex flex-wrap gap-x-6 gap-y-2">
 						{data.contactsByChannel.map((c) => (
 							<li key={c.channel} className="flex items-center gap-2.5 text-[13.5px] text-content">
@@ -1273,9 +1332,8 @@ export default function TrafficStatementPage() {
 						))}
 					</ul>
 					<p className="mt-2 text-[12px] leading-relaxed text-content-muted">
-						Contado por toque no link, uma vez por canal por visita. É a intenção de
-						falar, não a conversa: se a mensagem foi enviada ou se a ligação foi
-						atendida acontece fora do site e o pixel não vê.
+						Contamos quem tocou no botão ou no link. Se a mensagem foi enviada ou a ligação foi
+						atendida, isso acontece fora do site e nós não vemos.
 					</p>
 				</div>
 			)}
@@ -1288,18 +1346,16 @@ export default function TrafficStatementPage() {
 			    to exist. */}
 			{platformConversations !== null && (
 				<div className="mb-6 rounded-card border border-edge bg-surface-inset/40 px-5 py-4">
-					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconMessage /></span><span className="text-[14px] font-semibold text-content">Conversas que nem passaram pelo site</span></div>
+					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconMessage /></span><span className="text-[14px] font-semibold text-content">Conversas que começaram direto no anúncio</span></div>
 					<p className="text-[14px] leading-relaxed text-content">
 						O Meta diz ter iniciado{" "}
 						<strong>{n(platformConversations)}</strong>{" "}
 						{platformConversations === 1 ? "conversa" : "conversas"} nos últimos 30 dias
-						em campanhas de clique para mensagem.
+						com anúncios que abrem mensagem.
 					</p>
 					<p className="mt-2 text-[12px] leading-relaxed text-content-muted">
-						Esse número não é nosso e não temos como conferir: quem clica num anúncio de
-						mensagem não abre o seu site, então não existe nada para o pixel medir. É o
-						Meta avaliando o próprio trabalho, e está aqui porque é a única fonte que
-						existe, não porque é a melhor.
+						Quem clica nesse tipo de anúncio não passa pelo seu site, então não temos como
+						conferir. O número é do próprio Meta.
 					</p>
 				</div>
 			)}
@@ -1309,16 +1365,16 @@ export default function TrafficStatementPage() {
 			    ends of the review proposed this same way out. */}
 			{pages.length > 0 && (
 				<div className="mb-6 overflow-hidden rounded-card border border-edge">
-					<div className="flex items-center gap-3 border-b border-edge px-4 py-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconPage /></span><span className="text-[14px] font-semibold text-content">Por página de destino, da que mais desperdiça acesso para a que menos</span></div>
+					<div className="flex items-center gap-3 border-b border-edge px-4 py-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconPage /></span><div><h2 className="text-[14.5px] font-semibold text-content">Página por página</h2><p className="text-[12.5px] leading-relaxed text-content-muted">Para onde seus anúncios levam. As primeiras são as que mais perdem gente.</p></div></div>
 					<table className="w-full border-collapse text-[13px]">
 						<thead>
 							<tr className="text-left text-[11px] text-content-muted">
 								<th className="px-4 pb-2 pt-3 font-medium">Página</th>
-								<th className="px-4 pb-2 pt-3 text-right font-medium">vs. semana</th>
+								<th className="px-4 pb-2 pt-3 text-right font-medium">mudança na semana</th>
 								<th className="px-4 pb-2 pt-3 text-right font-medium">
 									<span className="inline-flex items-center gap-1.5">
-										{MUTE.Many}
-										<MetricInfo align="right">{MUTE.def}</MetricInfo>
+										{LOST.Many}
+										<MetricInfo align="right">{LOST.def}</MetricInfo>
 									</span>
 								</th>
 							</tr>
@@ -1336,7 +1392,6 @@ export default function TrafficStatementPage() {
 									pg.campaignsJudged >= 2
 										? pg.campaignsAboveMedian / pg.campaignsJudged
 										: null;
-								const buyRate = (100 * pg.purchases) / pg.sessions;
 								return (
 								<tr key={pg.path} className="border-t border-edge first:border-t-0">
 									<td className="px-4 py-2.5">
@@ -1349,22 +1404,25 @@ export default function TrafficStatementPage() {
 											/>
 										</div>
 										<div className="text-[11px] text-content-muted">
-											{pg.campaigns} campanhas, {n(pg.purchases)}{" "}
-											{pg.purchases === 1 ? "compra" : "compras"}, {pct(buyRate)}% de
-											quem chega
+											{pg.campaigns === 1 ? "1 campanha" : `${pg.campaigns} campanhas`}
+											{isStore && (
+												<>
+													, {countOf(pg.purchases, "compras")} em {n(pg.sessions)} visitas
+												</>
+											)}
 										</div>
 										{agree !== null && agree >= 0.7 && (
 											<div className="mt-1 text-[11px] text-attention">
-												{pg.campaignsAboveMedian} das {pg.campaignsJudged} campanhas
-												medidas aqui perdem acima do seu padrão. Quando quase todas
-												perdem no mesmo lugar, o alvo é a página.
+												{pg.campaignsAboveMedian} das {pg.campaignsJudged} campanhas perdem
+												mais do que o normal aqui. Quando quase todas perdem no mesmo lugar, o
+												problema é a página.
 											</div>
 										)}
 										{adIsTheTarget(pg) && (
 											<div className="mt-1 text-[11px] text-content-secondary">
-												Só {pg.campaignsAboveMedian} das {pg.campaignsJudged} campanhas
-												perdem acima do padrão. As outras convertem aqui, então o alvo
-												é o anúncio e não a página.
+												Só {pg.campaignsAboveMedian} das {pg.campaignsJudged} campanhas perdem
+												mais do que o normal aqui. As outras funcionam, então o problema é o
+												anúncio.
 											</div>
 										)}
 									</td>
@@ -1409,7 +1467,7 @@ export default function TrafficStatementPage() {
 			    averages a buyer and a browser into nothing. */}
 			{data.searchTerms.length > 0 && (
 				<div className="mb-6 overflow-hidden rounded-card border border-edge">
-					<div className="flex items-center gap-3 border-b border-edge px-4 py-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconSearch /></span><span className="text-[14px] font-semibold text-content">Por termo de busca</span></div>
+					<div className="flex items-center gap-3 border-b border-edge px-4 py-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconSearch /></span><div><h2 className="text-[14.5px] font-semibold text-content">O que a pessoa pesquisou antes de clicar</h2><p className="text-[12.5px] leading-relaxed text-content-muted">Pesquisas que trazem gente que vai embora são candidatas a sair da sua campanha.</p></div></div>
 					<table className="w-full border-collapse text-[13px]">
 						<tbody>
 							{data.searchTerms.slice(0, 12).map((t) => (
@@ -1417,13 +1475,13 @@ export default function TrafficStatementPage() {
 									<td className="px-4 py-2.5">
 										<div className="text-content">{t.term}</div>
 										<div className="text-[11px] text-content-muted">
-											{n(t.sessions)} acessos, {n(t.reachedAction)} chegaram à ação,{" "}
-											{n(t.purchases)} {t.purchases === 1 ? "compra" : "compras"}
+											{n(t.sessions)} visitas
+											{isStore && <>, {countOf(t.purchases, "compras")}</>}
 										</div>
 									</td>
 									<td className="w-[30%] px-4 py-2.5 text-right tabular-nums">
 										<div className="text-content">
-											<strong>{pct(t.arrivedBlindPct)}%</strong> não fez nada
+											<strong>{pct(t.arrivedBlindPct)}%</strong> perdidas
 										</div>
 										<div className="text-[11px] text-content-muted">
 											{t.campaigns === 1 ? "1 campanha" : `${t.campaigns} campanhas`}
@@ -1436,34 +1494,22 @@ export default function TrafficStatementPage() {
 				</div>
 			)}
 
-			{data.control && (
-				<div className="mb-6 rounded-card border border-edge bg-surface-inset/40 px-5 py-4">
-					<div className="mb-4 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconCompare /></span><span className="text-[14.5px] font-semibold text-content">A sua própria base de comparação</span></div>
-					<p className="text-[14px] leading-relaxed text-content">
-						Quem chega ao site <strong>sem anúncio</strong> não faz nada em{" "}
-						<strong>{pct(data.control.blindPct)}%</strong> das {n(data.control.sessions)} visitas.
-						Quem você <strong>pagou</strong>, em{" "}
-						<strong>{pct(data.accountMedianBlindPct)}%</strong>.
-					</p>
-					<p className="mt-2 text-[12.5px] text-content-muted">
-						Mesmo site, mesmas páginas, mesmo período. Parte da diferença é esperada, porque
-						quem chega direto costuma já conhecer a marca. O que isso estabelece é que as
-						suas páginas conseguem segurar atenção, e é por isso que dá para separar
-						problema de anúncio de problema de página.
-						{data.control.excludedPaidMarker > 0 && (
-							<>
-								{" "}
-								Outras {n(data.control.excludedPaidMarker)} visitas chegaram sem nome de
-								campanha mas com marca de clique pago, e ficaram fora desta comparação para
-								não contaminá-la.
-							</>
-						)}
-					</p>
-				</div>
-			)}
-
 			{needsDecision.length > 0 ? (
-				<div className="overflow-x-auto rounded-card border border-edge">
+				<div className="overflow-hidden rounded-card border border-edge">
+					<div className="flex items-center gap-3 border-b border-edge px-4 py-3">
+						<span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary">
+							<IconCompare />
+						</span>
+						<div>
+							<h2 className="text-[14.5px] font-semibold text-content">
+								Campanha por campanha
+							</h2>
+							<p className="text-[12.5px] leading-relaxed text-content-muted">
+								Só as que pedem mudança, com o que você perderia se desligasse cada uma.
+							</p>
+						</div>
+					</div>
+					<div className="overflow-x-auto">
 					{/* Was nine columns, which ten reviewers said is
 					    unusable on the phone they all read this on. The
 					    secondary numbers moved into the campaign cell. */}
@@ -1473,36 +1519,42 @@ export default function TrafficStatementPage() {
 								<th className="px-4 py-3 font-semibold">campanha</th>
 								<th className="px-3 py-3 text-right font-semibold">
 									<span className="inline-flex items-center gap-1.5">
-										{MUTE.col}
-										<MetricInfo align="right">{MUTE.def}</MetricInfo>
+										{LOST.many}
+										<MetricInfo align="right">{LOST.def}</MetricInfo>
 									</span>
 								</th>
 								<th className="px-3 py-3 text-right font-semibold">
 									<span className="inline-flex items-center gap-1.5">
-										vs. semana
+										mudança na semana
 										<MetricInfo align="right">
-											Quanto a taxa se moveu contra a semana anterior, em pontos. Vazio
-											quando a campanha não rodou os dois períodos, porque comparar com
-											nada seria inventar.
+											Quanto a porcentagem de visitas perdidas subiu ou desceu contra a semana
+											anterior. Fica sem comparação quando a campanha não rodou nas duas.
 										</MetricInfo>
 									</span>
 								</th>
-								<th className="px-3 py-3 text-right font-semibold">acima do padrão</th>
-								<th className="px-3 py-3 text-right font-semibold">pausar custa</th>
+								<th className="px-3 py-3 text-right font-semibold">
+									<span className="inline-flex items-center gap-1.5">
+										além do normal
+										<MetricInfo align="right">
+											Quantas visitas esta campanha perdeu a mais do que uma campanha típica sua
+											perderia com o mesmo movimento.
+										</MetricInfo>
+									</span>
+								</th>
+								<th className="px-3 py-3 text-right font-semibold">se desligar, perde</th>
 								<th className="px-3 py-3 text-right font-semibold">
 									{hasSpend ? (
-										"gasto perdido"
+										"dinheiro perdido"
 									) : (
 										<a
-											href="/app/integrations"
+											href="/app/settings/data-sources"
 											className="font-normal text-content-muted underline decoration-dotted underline-offset-2 hover:text-content"
 											title="Conecte a conta de anúncio para ver quanto cada linha custou"
 										>
-											gasto perdido
+											dinheiro perdido
 										</a>
 									)}
 								</th>
-								<th className="px-3 py-3 font-semibold">alerta</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -1513,9 +1565,20 @@ export default function TrafficStatementPage() {
 								>
 									<td className="px-4 py-3">
 										<CampaignPill name={c.name} label={c.displayName} />
-										<div className="mt-0.5 font-mono text-[11px] text-content-faint">
+										{/* With the name, not in a last column: with spend
+										    connected the table scrolls sideways and the
+										    answer was the part that got cut off. */}
+										<div className="mt-1.5">
+											<span
+												className={`inline-flex items-center whitespace-nowrap gap-1.5 rounded-pill border px-2.5 py-1 text-[11.5px] font-medium ${VERDICT[c.verdict].cls}`}
+											>
+												{c.verdict === "entregando" ? <IconCheck size={12} /> : <IconFix size={12} />}
+												{VERDICT[c.verdict].label}
+											</span>
+										</div>
+										<div className="mt-1.5 break-words text-[11px] text-content-muted">
 											{c.source}
-											{c.topLandingPath ? ` cai em ${c.topLandingPath}` : ""}
+											{c.topLandingPath ? `, leva para ${c.topLandingPath}` : ""}
 										</div>
 										{/* The month-over-month move, back in the row after
 										    the column was cut for width. The replicability
@@ -1537,14 +1600,14 @@ export default function TrafficStatementPage() {
 															: "text-content-muted"
 												}`}
 											>
-												era {pct(c.previousBlindPct ?? 0)}% na janela anterior, agora{" "}
+												era {pct(c.previousBlindPct ?? 0)}% no período anterior, agora{" "}
 												{pct(c.arrivedBlindPct)}%
 												{c.deltaPoints > 2 && ", piorou"}
 												{c.deltaPoints < -2 && ", melhorou"}
 											</div>
 										) : (
 											<div className="mt-1 text-[11px] text-content-faint">
-												sem base anterior para comparar
+												sem período anterior para comparar
 											</div>
 										)}
 										<div className="mt-1">
@@ -1557,22 +1620,21 @@ export default function TrafficStatementPage() {
 										{c.contactSessions > 0 && (
 											<div className="mt-1 text-[11px] text-content-secondary">
 												{n(c.contactSessions)}{" "}
-												{c.contactSessions === 1 ? "visita saiu" : "visitas saíram"} para
-												falar com você
+												{c.contactSessions === 1 ? "pessoa chamou" : "pessoas chamaram"} você
 											</div>
 										)}
 										<div className="mt-1 text-[11px] text-content-muted">
-											{n(c.sessions)} acessos, {c.medianDurationS}s de mediana,{" "}
+											{n(c.sessions)} visitas, metade ficou até {c.medianDurationS}s,{" "}
 											{/* Device on every row, not one of fifteen. When one
 											    side is too thin to state a rate, the traffic mix
 											    still says something true. */}
 											{c.byDevice.mobile && c.byDevice.desktop ? (
 												<>
-													celular {pct(c.byDevice.mobile.blindPct)}%, computador{" "}
+													perdidas no celular {pct(c.byDevice.mobile.blindPct)}%, no computador{" "}
 													{pct(c.byDevice.desktop.blindPct)}%
 												</>
 											) : (
-												<>{pct(c.mobileSharePct)}% celular</>
+												<>{pct(c.mobileSharePct)}% pelo celular</>
 											)}
 										</div>
 									</td>
@@ -1593,7 +1655,7 @@ export default function TrafficStatementPage() {
 									</td>
 									<td className="px-3 py-3 text-right tabular-nums">
 										<div className="text-content">{n(c.excessBlind)}</div>
-										<div className="text-[11px] text-content-muted">acessos</div>
+										<div className="text-[11px] text-content-muted">visitas</div>
 									</td>
 									<td className="px-3 py-3 text-right tabular-nums">
 										<div className="text-content">{n(c.pauseCost)}</div>
@@ -1615,74 +1677,53 @@ export default function TrafficStatementPage() {
 											<span className="text-[11px] text-content-faint">sem conexão</span>
 										</td>
 									)}
-									<td className="px-3 py-3">
-										<span
-											className={`inline-flex items-center gap-1.5 rounded-pill border px-2.5 py-1 text-[11.5px] font-medium ${VERDICT[c.verdict].cls}`}
-										>
-											{c.verdict === "entregando" ? <IconCheck size={12} /> : <IconFix size={12} />}
-											{VERDICT[c.verdict].label}
-										</span>
-									</td>
 								</tr>
 							))}
 						</tbody>
 					</table>
+					</div>
 				</div>
 			) : (
 				<div className="rounded-card border border-edge bg-surface-card px-5 py-4 text-[13.5px] leading-relaxed text-content">
-					Nenhuma campanha desta janela está ao mesmo tempo acima de 45% de acessos que não
-					fazem nada e 10 pontos acima da sua mediana. Nada a cortar nem a corrigir no nível
-					da campanha.
+					Nenhuma campanha pede mudança agora. Uma campanha entra aqui quando perde mais de{" "}
+					{pct(data.thresholds.absoluteBlindPct)}% das visitas e bem mais do que as suas
+					outras.
 				</div>
 			)}
 
-			{fixRows.length > 0 && (
+			{fixKept > 0 && (
 				<div className="mt-6 rounded-card border border-edge bg-surface-card px-5 py-4">
-					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconFix /></span><span className="text-[14px] font-semibold text-content">Por que corrigir e não cortar</span></div>
+					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconFix /></span><span className="text-[14px] font-semibold text-content">Por que corrigir em vez de desligar</span></div>
 					<p className="text-[14px] leading-relaxed text-content">
 						{fixRows.length === 1 ? "Essa campanha" : `Essas ${fixRows.length} campanhas`}{" "}
-						{fixRows.length === 1 ? "perde" : "perdem"} muita gente na entrada, mas ainda{" "}
-						{fixRows.length === 1 ? "produz" : "produzem"}{" "}
-						<strong>
-							{n(fixRows.reduce((x, c) => x + c.pauseCostPurchases, 0))} compras
-						</strong>{" "}
-						de {n(data.totals.purchases)} do total das {data.totals.campaignsAboveFloor}{" "}
-						campanhas medidas. Pausar resolve o desperdício e joga a venda fora junto.{" "}
+						{fixRows.length === 1 ? "perde" : "perdem"} muita gente, mas ainda{" "}
+						{fixRows.length === 1 ? "trouxe" : "trouxeram"}{" "}
+						<strong>{countOf(fixKept, fixRows[0].pauseCostUnit)}</strong>
+						{isStore && <> das {n(data.totals.purchases)} medidas no período</>}. Desligar acaba
+						com a perda e com esse resultado junto.{" "}
 						{fixRows.every((c) => adAtFaultFor(c.topLandingPath))
-							? "O alvo é o anúncio, porque a página funciona para as outras campanhas."
+							? "O que precisa mudar é o anúncio, porque a página funciona para as outras campanhas."
 							: fixRows.some((c) => adAtFaultFor(c.topLandingPath))
-								? `O alvo é a página onde elas caem, menos em ${fixRows
+								? `O que precisa mudar é a página para onde elas levam, menos em ${fixRows
 										.filter((c) => adAtFaultFor(c.topLandingPath))
 										.map((c) => c.displayName)
 										.join(", ")}, onde é o anúncio.`
-								: `O alvo é a página onde ${fixRows.length === 1 ? "ela cai" : "elas caem"}.`}
+								: `O que precisa mudar é a página para onde ${fixRows.length === 1 ? "ela leva" : "elas levam"}.`}
 					</p>
 				</div>
 			)}
 
 			{cutRows.length > 0 && (
 				<div className="mt-6 rounded-card border border-edge bg-surface-card px-5 py-4">
-					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconVerdict /></span><span className="text-[14px] font-semibold text-content">A troca, se você cortar {cutRows.length === 1 ? "essa" : `essas ${cutRows.length}`}</span></div>
+					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconVerdict /></span><span className="text-[14px] font-semibold text-content">O que acontece se você desligar {cutRows.length === 1 ? "essa campanha" : `essas ${cutRows.length} campanhas`}</span></div>
 					<p className="text-[14px] leading-relaxed text-content">
-						Você deixa de comprar <strong>{n(cutSessions)}</strong> acessos, dos quais{" "}
-						<strong>{n(cutRows.reduce((x, c) => x + c.arrivedBlind, 0))}</strong> não fazem
-						nada hoje. E perde <strong>{n(cutPurchases)}</strong>{" "}
-						{cutPurchases === 1 ? "compra" : "compras"} de {n(data.totals.purchases)}
-						{data.totals.purchases > 0 && (
-							<> , ou {pct(Math.round((1000 * cutPurchases) / data.totals.purchases) / 10)}% do total</>
-						)}
-						.
-					</p>
-					{hasSpend && data.totals.spendWastedBrl !== null && (
-						<p className="mt-2 text-[14px] leading-relaxed text-content">
-							No período, <strong>{brl(data.totals.spendWastedBrl)}</strong> do que você
-							pagou comprou acesso que não fez nada.
-						</p>
-					)}
-					<p className="mt-2 text-[12.5px] text-content-muted">
-						A recomendação desta página é cortar, então o custo de cortar fica junto dela.
-						Se a troca não te parecer boa, não corte: o número está aí para você decidir,
-						não para te convencer.
+						Você deixa de pagar por <strong>{n(cutSessions)}</strong> visitas, das quais{" "}
+						<strong>{n(cutRows.reduce((x, c) => x + c.arrivedBlind, 0))}</strong> vão embora sem
+						fazer nada. Em troca, perde{" "}
+						<strong>
+							{cutKept === 0 ? noneOf(cutRows[0].pauseCostUnit) : countOf(cutKept, cutRows[0].pauseCostUnit)}
+						</strong>
+						{isStore && cutKept > 0 && <> das {n(data.totals.purchases)} medidas no período</>}.
 					</p>
 				</div>
 			)}
@@ -1702,67 +1743,62 @@ export default function TrafficStatementPage() {
 			    customer, so the sensitivity is now printed next to it,
 			    computed rather than written down: move the cut five
 			    points and the list changes size. */}
-			<p className="mt-5 text-[12.5px] leading-relaxed text-content-secondary">
-				{watching > 0 && (
-					<>
-						Outras {watching} campanhas estão acima do seu padrão mas abaixo de{" "}
-						{pct(data.thresholds.absoluteBlindPct)}%, e somam{" "}
-						<strong className="text-content">{n(watchingBlind)}</strong> {MUTE.many}. Não
-						pedem decisão hoje porque o corte não as alcança, e não porque estejam bem.{" "}
-					</>
-				)}
-				{fine > 0 && <>{fine} estão dentro do padrão da conta. </>}
-			</p>
-
-			<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-				O corte é {pct(data.thresholds.absoluteBlindPct)}%, medido na ponta pessimista da
-				taxa.{" "}
-				<MetricInfo>
-					{`É uma escolha nossa, não um número da natureza. Com o corte em ${data.thresholds.absoluteBlindPct}% são ${atFloor} campanhas pedindo decisão; com 5 pontos menos seriam ${atLower}; com 5 pontos mais seriam ${atHigher}. Mostramos isso porque uma lista que muda de tamanho quando a régua anda é uma lista que você tem o direito de conferir.`}
-				</MetricInfo>{" "}
-				{nearFloor > 0 && (
-					<>
-						{nearFloor === 1
-							? "Uma delas está a menos de 2 pontos do corte"
-							: `${nearFloor} delas estão a menos de 2 pontos do corte`}
-						, então é das que mudam de lado se a régua andar.
-					</>
-				)}
-			</p>
-
-			{/* The history is the customer's. A paid tool that locks the
-			    series is strictly worse than an open source one on an
-			    axis the buyer already checks, and the CFO asked about it
-			    for three rounds before anyone answered. */}
-			{series && series.account.length > 0 && (
-				<p className="mt-5 text-[12.5px] text-content-secondary">
-					<a
-						href="/api/traffic-statement/export"
-						className="underline decoration-dotted underline-offset-2 hover:text-content"
-					>
-						Baixar a série inteira em CSV
-					</a>
-					, {series.account.length} semanas desde {series.since}. Os dados são seus, e a
-					régua usada vai no arquivo.
+			{watching > 0 && (
+				<p className="mt-5 text-[12.5px] leading-relaxed text-content-secondary">
+					{watching === 1
+						? "Outra campanha perde mais do que o normal, mas ainda não"
+						: `Outras ${watching} campanhas perdem mais do que o normal, mas ainda não`}{" "}
+					o bastante para pedir mudança. {watching === 1 ? "Ela soma" : "Juntas, somam"}{" "}
+					<strong className="text-content">{n(watchingBlind)}</strong> {LOST.many}, então vale
+					acompanhar.
 				</p>
 			)}
 
-			<p className="mt-2 text-[12px] leading-relaxed text-content-muted">
-				{pct(data.attributionCoveragePct)}% das {n(data.measuredSessions)} sessões medidas trazem
-				campanha identificada.
-				{data.belowFloor.campaigns > 0 && (
-					<>
-						{" "}
-						{data.belowFloor.campaigns} campanhas com menos de{" "}
-						{n(data.thresholds.minSessions)} acessos ficaram fora da tabela de campanha,
-						porque abaixo disso não há taxa, há um punhado de visitas. Elas somam{" "}
-						{n(data.belowFloor.sessions)} acessos, ou{" "}
-						{pct(Math.round((data.belowFloor.sessions / data.attributedSessions) * 100))}% do
-						tráfego com campanha identificada, e aparecem somadas na visão por página de
-						destino acima, que é onde conta pequena consegue ser medida.
-					</>
-				)}
-			</p>
+			{/* Method, for the reader who wants to check us. Folded because
+			    it answers a question most people have not asked yet, and
+			    unfolded it was the part that made the screen feel like it
+			    was written for somebody else. */}
+			<details className="mt-5 rounded-card border border-edge bg-surface-card px-5 py-3.5">
+				<summary className="cursor-pointer text-[13px] font-medium text-content">
+					Como fazemos essa conta
+				</summary>
+				<ul className="mt-3 list-disc space-y-2 pl-4 text-[12.5px] leading-relaxed text-content-secondary">
+					<li>{LOST.def}</li>
+					<li>
+						Uma campanha pede mudança quando perde mais de{" "}
+						{pct(data.thresholds.absoluteBlindPct)}% das visitas, já descontada a margem de
+						erro, e pelo menos {pct(data.thresholds.pointsAboveMedian)} pontos a mais do que a
+						sua campanha típica, que hoje perde {pct(data.accountMedianBlindPct)}%.
+					</li>
+					<li>
+						Esse limite de {pct(data.thresholds.absoluteBlindPct)}% é uma escolha nossa. Hoje{" "}
+						{atFloor} {atFloor === 1 ? "campanha passa" : "campanhas passam"} dele. Se fosse 5
+						pontos menor, seriam {atLower}. Se fosse 5 pontos maior, {atHigher}.
+						{nearFloor > 0 &&
+							` ${nearFloor === 1 ? "Uma está" : `${nearFloor} estão`} a menos de 2 pontos do limite.`}
+					</li>
+					<li>
+						Medimos {n(data.measuredSessions)} visitas ao site no período. Em{" "}
+						{pct(data.attributionCoveragePct)}% delas dá para saber qual campanha trouxe a
+						pessoa, e só essas entram aqui.
+					</li>
+					{data.belowFloor.campaigns > 0 && (
+						<li>
+							{data.belowFloor.campaigns === 1
+								? "1 campanha teve"
+								: `${data.belowFloor.campaigns} campanhas tiveram`}{" "}
+							menos de {n(data.thresholds.minSessions)} visitas, pouco para tirar conclusão.
+							Elas não são avaliadas uma a uma, mas entram na conta de cada página.
+						</li>
+					)}
+					{data.control && data.control.excludedPaidMarker > 0 && (
+						<li>
+							{n(data.control.excludedPaidMarker)} visitas tinham sinal de anúncio mas sem nome
+							de campanha. Ficaram fora da comparação com quem chega sem anúncio.
+						</li>
+					)}
+				</ul>
+			</details>
 		</div>
 	);
 }

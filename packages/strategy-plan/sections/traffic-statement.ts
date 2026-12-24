@@ -821,7 +821,7 @@ export interface TrafficStatement {
 		sessions: number;
 		/** Of those, how many carry a paid click marker. */
 		withPaidMarker: number;
-		/** Share of all paid sessions, counted and uncounted. */
+		/** `sessions` over every session on the site, paid or not. */
 		sharePct: number;
 	};
 	/**

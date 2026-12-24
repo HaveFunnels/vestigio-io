@@ -326,7 +326,7 @@ const DID: Record<string, string> = {
 	"campaign:cortar": "Você desligou a campanha",
 	"campaign:corrigir": "Você corrigiu a campanha",
 	"campaign:medicao_suspeita": "Você conferiu a medição da campanha",
-	"placement:desligar": "Você desligou o posicionamento",
+	"placement:desligar": "Você parou de anunciar em",
 };
 
 /** What happened, in the reader's terms. Never "because of": the same
@@ -337,22 +337,22 @@ function outcome(f: MarkedFix): { text: string; tone: string } {
 		case null:
 			return { text: `O antes e depois sai em ${dayMonth(f.readyOn)}.`, tone: quiet };
 		case "melhorou":
-			return { text: "As visitas mudas caíram.", tone: "text-accent-text" };
+			return { text: "As visitas perdidas caíram.", tone: "text-accent-text" };
 		case "piorou":
-			return { text: "As visitas mudas subiram.", tone: "text-attention" };
+			return { text: "As visitas perdidas subiram.", tone: "text-attention" };
 		case "igual":
 			return { text: "Não mudou mais do que a margem de erro.", tone: quiet };
 		case "parou":
 			return f.verdict === "cortar" || f.verdict === "desligar"
-				? { text: "O acesso parou de chegar, como era para ser.", tone: "text-accent-text" }
-				: { text: "Quase não chegou mais acesso, então não dá para comparar.", tone: quiet };
+				? { text: "As visitas pararam de chegar, como era para ser.", tone: "text-accent-text" }
+				: { text: "Quase não chegaram mais visitas, então não dá para comparar.", tone: quiet };
 		case "continua":
 			return {
-				text: "Ainda chega acesso por aqui. Confira se ficou algum anúncio ligado.",
+				text: "Ainda chegam visitas por aqui. Confira se ficou algum anúncio ligado.",
 				tone: "text-attention",
 			};
 		case "sem_base":
-			return { text: "Teve pouco acesso para comparar.", tone: quiet };
+			return { text: "Teve poucas visitas para comparar.", tone: quiet };
 	}
 }
 
@@ -364,8 +364,8 @@ export function FixResults({ fixes }: { fixes: MarkedFix[] }) {
 				<IconCompare size={16} />O que você mudou
 			</h2>
 			<p className="mt-1 text-[12.5px] leading-relaxed text-content-muted">
-				Os 21 dias antes contra os 21 dias depois. Outra coisa pode ter mudado no mesmo período, por
-				isso a conta inteira vai ao lado.
+				Comparamos os 21 dias antes com os 21 dias depois. Outra coisa pode ter mudado no mesmo
+				período, por isso o total dos seus anúncios vai ao lado.
 			</p>
 			<ul className="mt-3 divide-y divide-edge">
 				{fixes.map((f) => {
@@ -382,11 +382,11 @@ export function FixResults({ fixes }: { fixes: MarkedFix[] }) {
 							{measured && f.beforePct !== null && f.afterPct !== null && (
 								<p className="mt-1 text-[12.5px] tabular-nums text-content-muted">
 									De {pct(f.beforePct)}% para{" "}
-									<strong className="text-content">{pct(f.afterPct)}%</strong> de visitas mudas.
+									<strong className="text-content">{pct(f.afterPct)}%</strong> de visitas perdidas.
 									{f.accountBeforePct !== null && f.accountAfterPct !== null && (
 										<>
 											{" "}
-											Conta inteira: de {pct(f.accountBeforePct)}% para {pct(f.accountAfterPct)}%.
+											Todos os seus anúncios: de {pct(f.accountBeforePct)}% para {pct(f.accountAfterPct)}%.
 										</>
 									)}
 								</p>

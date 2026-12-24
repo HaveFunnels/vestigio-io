@@ -61,11 +61,11 @@ export interface ScoreboardData {
 }
 
 const VERDICT_LABEL: Record<string, string> = {
-	cortar: "cortar",
+	cortar: "desligar",
 	corrigir: "corrigir a página",
-	medicao_suspeita: "medição suspeita",
+	medicao_suspeita: "conferir a medição",
 	anuncio_errado: "trocar os anúncios",
-	desligar: "desligar o posicionamento",
+	desligar: "parar de anunciar ali",
 };
 
 /** Said plainly. "Melhorou" on its own does not say melhorou for whom,
@@ -123,24 +123,24 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 		<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 			<div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<span className="text-[14.5px] font-semibold text-content">
-					O que aconteceu com o que a gente te disse
+					Nossas recomendações funcionaram?
 				</span>
 				{oldest && (
-					<span className="text-[11.5px] text-content-muted">desde {oldest}</span>
+					<span className="text-[11.5px] text-content-muted">desde {oldest.slice(8, 10)}/{oldest.slice(5, 7)}</span>
 				)}
 			</div>
 
 			{data.judged === 0 ? (
 				<p className="text-[13.5px] leading-relaxed text-content-secondary">
-					{data.pending} {data.pending === 1 ? "recomendação ainda é" : "recomendações ainda são"}{" "}
-					recente{data.pending === 1 ? "" : "s"} para apurar. A gente só olha de novo depois
-					de três semanas, porque antes disso você ainda não teve tempo de agir e o número
-					seria sobre nada.
+					Ainda é cedo para dizer. Já fizemos{" "}
+					{data.pending === 1 ? "1 recomendação" : `${data.pending} recomendações`} e
+					conferimos cada uma três semanas depois, para dar tempo de você agir. O resultado
+					aparece aqui, inclusive quando a gente errar.
 				</p>
 			) : (
 				<>
 					<p className="text-[15px] leading-relaxed text-content">
-						Das <strong>{data.judged}</strong> recomendações que já deu para apurar,{" "}
+						Das <strong>{data.judged}</strong> recomendações que já deu para conferir,{" "}
 						<strong className="text-accent-text">{hits}</strong>{" "}
 						{hits === 1 ? "deu certo" : "deram certo"} e{" "}
 						<strong className={data.piorou > 0 ? "text-attention" : undefined}>
@@ -160,22 +160,19 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 					    against a competitor's board, because nobody else
 					    publishes one. */}
 					<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-						Conta como certo só quando a perda caiu mais do que a margem das duas
-						medições. Conta como errado quando subiu. Campanha que simplesmente parou de
-						rodar não conta como acerto:{" "}
-						<strong className="text-content">
-							{pct(data.baseDisappearancePct)}% das suas campanhas param sozinhas
-						</strong>{" "}
-						em três semanas sem ninguém recomendar nada, então parar não prova nada.{" "}
+						Deu certo quando as visitas perdidas caíram além da margem de erro, e deu errado
+						quando subiram. Campanha que só parou de rodar não conta como acerto.{" "}
 						<MetricInfo>
-							{`Medido na sua conta: de 111 campanhas que passaram o piso de acessos, 91 ficaram abaixo de um quinto do tráfego em 21 dias, e nenhuma delas tinha recomendação nossa. Se a gente contasse isso como "seguiu a recomendação", o placar começaria em ${data.baseDisappearancePct}% de graça e não diria nada. Só conta como seguido quando você anotou a mudança no registro.`}
+							{/* The figure is a constant measured on one account. It
+							    was printed as "medido na sua conta" to everyone. */}
+							{`Campanhas param sozinhas o tempo todo. Em uma conta que medimos, ${pct(data.baseDisappearancePct)}% pararam em três semanas sem ninguém recomendar nada. Contar isso como acerto inflaria o nosso resultado.`}
 						</MetricInfo>
 					</p>
 					{data.corroborated > 0 && (
 						<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
 							{data.corroborated}{" "}
-							{data.corroborated === 1 ? "recomendação tem" : "recomendações têm"} mudança
-							anotada por você no registro, que é a única prova de que foi seguida.
+							{data.corroborated === 1 ? "recomendação tem" : "recomendações têm"} uma
+							mudança que você marcou como feita.
 						</p>
 					)}
 					{data.moneyFellCount > 0 && (
@@ -184,8 +181,8 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 						// prove we optimise a metric that is not theirs.
 						<p className="mt-1.5 text-[12.5px] leading-relaxed text-attention">
 							{data.moneyFellCount}{" "}
-							{data.moneyFellCount === 1 ? "vez a perda caiu" : "vezes a perda caiu"} e o
-							que você informou de resultado caiu junto. Isso não conta como acerto.
+							{data.moneyFellCount === 1 ? "vez as visitas perdidas caíram" : "vezes as visitas perdidas caíram"} e o
+							resultado que você anotou caiu junto. Isso não conta como acerto.
 						</p>
 					)}
 				</>
@@ -206,15 +203,14 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 			    it is kept away from the hit rate for exactly that reason. */}
 			{data.cumprido > 0 && (
 				<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-					À parte do placar:{" "}
+					Fora dessa conta:{" "}
 					<strong className="text-content">
 						{data.cumprido} {data.cumprido === 1 ? "recomendação" : "recomendações"}
 					</strong>{" "}
-					de desligar {data.cumprido === 1 ? "foi" : "foram"} executada
-					{data.cumprido === 1 ? "" : "s"}, pelo que você anotou no registro, e o acesso
-					parou de chegar. Não entra na conta de acerto nem de erro, porque com a coisa
-					fora do ar a gente deixa de conseguir medir, e um placar não pode ter linha que
-					só você consegue mexer.
+					de desligar {data.cumprido === 1 ? "foi" : "foram"} feita
+					{data.cumprido === 1 ? "" : "s"}, pelo que você marcou, e as visitas pararam de
+					chegar. Não conta como acerto nem como erro, porque depois de desligado não há mais
+					o que medir.
 				</p>
 			)}
 
@@ -235,7 +231,7 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 								<th className="px-3 py-2 font-medium">Quando</th>
 								<th className="px-3 py-2 font-medium">Onde</th>
 								<th className="px-3 py-2 font-medium">A gente disse</th>
-								<th className="px-3 py-2 text-right font-medium">Perda na hora</th>
+								<th className="px-3 py-2 text-right font-medium">Perdidas na época</th>
 								<th className="px-3 py-2 text-right font-medium">Depois</th>
 								<th className="px-3 py-2 font-medium">Deu</th>
 							</tr>
@@ -246,7 +242,7 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 								return (
 									<tr key={`${r.key}-${r.issuedAt}`} className="border-t border-edge/60">
 										<td className="px-3 py-2 tabular-nums text-content-secondary">
-											{r.issuedAt.slice(5)}
+											{r.issuedAt.slice(8, 10)}/{r.issuedAt.slice(5, 7)}
 										</td>
 										<td className="max-w-56 truncate px-3 py-2 text-content-secondary">
 											{r.label ?? r.key}
@@ -275,8 +271,8 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 												// Pending, said as a wait rather than as a blank.
 												<span className="text-content-faint">
 													{daysLeft(r.issuedAt) === 0
-														? "apura hoje"
-														: `apura em ${daysLeft(r.issuedAt)}d`}
+														? "sai hoje"
+														: `sai em ${daysLeft(r.issuedAt)} dias`}
 												</span>
 											)}
 										</td>

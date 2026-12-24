@@ -2812,7 +2812,7 @@
 			"onboard": "Ersteinrichtung",
 			"actions": "Aktionen",
 			"workspaces": "Überwachte Bereiche",
-			"traffic": "Bezahlter Traffic",
+			"traffic": "Ihre Anzeigen",
 			"chat": "Vestigio AI",
 			"analysis": "Analyse",
 			"findings": "Erkenntnisse",
@@ -2859,7 +2859,7 @@
 			"fold_assistant": "Assistent einklappen",
 			"ask_assistant": "Vestigio AI fragen",
 			"theme_toggle": "Zwischen hellem und dunklem Modus wechseln",
-			"traffic_short": "Traffic",
+			"traffic_short": "Anzeigen",
 			"workspaces_short": "Bereiche",
 			"environment": "Umgebung"
 		},

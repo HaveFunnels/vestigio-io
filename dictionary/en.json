@@ -4186,7 +4186,7 @@
 			"onboard": "Onboarding",
 			"actions": "Actions",
 			"workspaces": "Monitored areas",
-			"traffic": "Paid traffic",
+			"traffic": "Your ads",
 			"panorama": "Panorama",
 			"perspective_revenue": "Receita",
 			"perspective_trust": "Confiança",
@@ -4238,7 +4238,7 @@
 			"fold_assistant": "Collapse assistant",
 			"ask_assistant": "Ask Vestigio AI",
 			"theme_toggle": "Switch between light and dark mode",
-			"traffic_short": "Traffic",
+			"traffic_short": "Ads",
 			"workspaces_short": "Areas",
 			"environment": "Environment"
 		},

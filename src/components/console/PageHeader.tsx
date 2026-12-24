@@ -6,15 +6,18 @@ interface PageHeaderProps {
   title: string;
   subtitle?: string;
   tooltip?: string;
+  /** Botão ou link do lado direito do título. */
+  action?: React.ReactNode;
 }
 
-export default function PageHeader({ title, subtitle, tooltip }: PageHeaderProps) {
+export default function PageHeader({ title, subtitle, tooltip, action }: PageHeaderProps) {
   const [showTooltip, setShowTooltip] = useState(false);
 
   // Sistema visual do console (2026-12-19): título em Cal Sans, peso
   // único. O Plano continua em Fraunces, por decisão própria dele.
   return (
-    <div className="mb-6">
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <div className="min-w-0">
       <div className="flex items-center gap-2">
         <h1 className="font-cal text-[26px] font-normal leading-tight tracking-normal text-content">{title}</h1>
         {tooltip && (
@@ -40,6 +43,8 @@ export default function PageHeader({ title, subtitle, tooltip }: PageHeaderProps
       {subtitle && (
         <p className="mt-1 text-sm text-content-muted">{subtitle}</p>
       )}
+      </div>
+      {action}
     </div>
   );
 }

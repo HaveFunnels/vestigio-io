@@ -4270,7 +4270,7 @@
 			"onboard": "Configuração inicial",
 			"actions": "Ações",
 			"workspaces": "Áreas monitoradas",
-			"traffic": "Tráfego pago",
+			"traffic": "Seus anúncios",
 			"panorama": "Panorama",
 			"perspective_revenue": "Faturamento",
 			"perspective_trust": "Confiança",
@@ -4322,7 +4322,7 @@
 			"fold_assistant": "Recolher assistente",
 			"ask_assistant": "Pergunte ao Vestigio AI",
 			"theme_toggle": "Alternar entre modo claro e escuro",
-			"traffic_short": "Tráfego",
+			"traffic_short": "Anúncios",
 			"workspaces_short": "Áreas",
 			"environment": "Ambiente"
 		},

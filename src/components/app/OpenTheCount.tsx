@@ -60,7 +60,7 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 			setRows(body.sessions);
 			setMatched(typeof body.matched === "number" ? body.matched : null);
 		} catch {
-			setError("não foi possível abrir a conta agora");
+			setError("não foi possível abrir a lista agora");
 		}
 	};
 
@@ -72,7 +72,7 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 				className="text-[11px] text-content-muted underline decoration-dotted underline-offset-2 hover:text-content"
 				aria-expanded={open}
 			>
-				{open ? "fechar" : "abrir a conta"}
+				{open ? "fechar" : "ver as visitas"}
 			</button>
 			{open && (
 				<div className="mt-2 rounded-mid border border-edge bg-surface-inset p-3">
@@ -148,7 +148,7 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 								</table>
 							</div>
 							<p className="mt-2 text-[11px] leading-relaxed text-content-muted">
-								Qualquer coisa na última coluna tira a visita da conta. {label}
+								São visitas perdidas porque a última coluna está vazia. {label}
 							</p>
 						</>
 					)}

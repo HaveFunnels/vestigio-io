@@ -161,42 +161,43 @@ export default function GroundTruthColumn({
 			? true
 			: answeredAs === "revenue"
 				? false
-				: conversionModel !== null && conversionModel !== "checkout";
+				: conversionModel !== null &&
+					conversionModel !== "checkout" &&
+					conversionModel !== "purchase";
 
 	return (
 		<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 			<div className="mb-1 text-[14.5px] font-semibold text-content">
-				A parte que a gente não consegue medir
+				Quanto entrou de verdade?
 			</div>
 			<p className="mb-4 text-[12.5px] leading-relaxed text-content-muted">
 				{serviceAccount
-					? "O pixel vê o site. Ele não vê a ligação que fechou e não vê quem marcou e não apareceu. Se você escrever duas células por semana, a gente costura com o que mediu."
-					: "O pixel vê o site. Ele não vê quanto entrou, não vê o que foi cancelado e não vê o que voltou como devolução. Se você escrever um número por semana, a gente costura com o que mediu."}
+					? "A Vestigio vê o site, mas não vê a ligação que fechou nem quem marcou e não apareceu. Escreva esses dois números por semana e mostramos se eles caem quando as visitas perdidas sobem."
+					: "A Vestigio vê o site, mas não vê cancelamento, devolução nem o que entrou no caixa. Escreva o faturamento de cada semana e mostramos se ele cai quando as visitas perdidas sobem."}
 			</p>
 
 			{/* The return, placed above the inputs because that is the
 			    order the trade was offered in. */}
 			{stitch && stitch.sayable && noun && (
 				<p className="mb-4 rounded-mid border border-edge bg-surface-inset px-3.5 py-3 text-[13.5px] leading-relaxed text-content">
-					Em <strong>{stitch.paired}</strong> semanas as duas colunas se mexeram de
-					verdade. Em <strong>{stitch.together}</strong> delas a perda subiu enquanto{" "}
-					{noun.label} caía, ou o contrário. Em <strong>{stitch.against}</strong> as duas
-					subiram ou caíram juntas.
+					Deu para comparar <strong>{stitch.paired}</strong> semanas. Em{" "}
+					<strong>{stitch.together}</strong> delas as visitas perdidas subiram enquanto{" "}
+					{noun.label} caía, ou o contrário. Em <strong>{stitch.against}</strong> os dois
+					subiram ou caíram juntos.
 					<span className="mt-1.5 block text-[12px] text-content-muted">
 						{/* The sentence that keeps this honest. Nine weeks of two
 						    columns is not evidence of a cause, and a product that
 						    prints a coefficient here would be lying with
 						    arithmetic. */}
-						Isso é uma contagem de semanas, não uma causa. Serve para você saber onde
-						olhar, não para fechar a conta.
+						Isso mostra onde olhar. Não prova que uma coisa causou a outra.
 					</span>
 				</p>
 			)}
 			{stitch && !stitch.sayable && filled > 0 && (
 				<p className="mb-4 text-[12.5px] leading-relaxed text-content-secondary">
-					{filled} {filled === 1 ? "semana preenchida" : "semanas preenchidas"}. A costura
-					aparece quando as duas colunas tiverem se mexido junto em algumas semanas, porque
-					antes disso qualquer padrão que a gente desenhasse seria sorte.
+					{filled} {filled === 1 ? "semana preenchida" : "semanas preenchidas"}. A
+					comparação aparece depois de mais algumas, porque com poucas semanas qualquer padrão
+					pode ser sorte.
 				</p>
 			)}
 
@@ -295,7 +296,7 @@ export default function GroundTruthColumn({
 			    compareceram num consultorio odontologico." */}
 			<p className="mt-3 text-[11.5px] leading-relaxed text-content-muted">
 				Só totais da semana, por favor. Não escreva nome, telefone ou qualquer coisa que
-				identifique uma pessoa: a gente não precisa disso para costurar, e esses campos são
+				identifique uma pessoa: a gente não precisa disso, e esses campos são
 				lidos por gente, não interpretados por máquina.
 			</p>
 
@@ -304,8 +305,8 @@ export default function GroundTruthColumn({
 					Mexeu em alguma coisa? Anota aqui
 				</div>
 				<p className="mb-3 text-[12px] leading-relaxed text-content-muted">
-					Quando a taxa muda, a primeira pergunta é o que mudou. Isso fica marcado na
-					semana e aparece junto do número, com a data que você lembra, não a de hoje.
+					Trocou foto, preço ou anúncio? Anote o dia. Quando os números subirem ou caírem,
+					você vai saber o que mudou antes.
 				</p>
 				<div className="flex flex-wrap items-end gap-3">
 					<label className="flex flex-col gap-1">
@@ -347,7 +348,7 @@ export default function GroundTruthColumn({
 						<thead className="sticky top-0 bg-surface-inset">
 							<tr className="text-left text-content-muted">
 								<th className="px-3 py-2 font-medium">Semana</th>
-								<th className="px-3 py-2 text-right font-medium">Mudas</th>
+								<th className="px-3 py-2 text-right font-medium">Visitas perdidas</th>
 								<th className="px-3 py-2 text-right font-medium">
 									{noun?.col ?? "Seu número"}
 								</th>

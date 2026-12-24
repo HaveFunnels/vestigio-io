@@ -611,11 +611,14 @@ export default function AppSidebarLayout({
 		if (switchingTo && switchingTo === orgCtx.envId) setSwitchingTo(null);
 	}, [switchingTo, orgCtx.envId]);
 
-	// O assistente à direita: aberto por padrão; a escolha fica guardada.
+	// O assistente à direita: aberto por padrão, a escolha fica guardada.
+	// Abaixo de 1360px ele abre por cima do conteúdo (ver console.css) e
+	// tapava o lado direito da tela, então ali começa recolhido.
 	const [assistantFolded, setAssistantFolded] = useState(false);
 	useEffect(() => {
 		try {
-			setAssistantFolded(localStorage.getItem(ASSISTANT_FOLDED_KEY) === "1");
+			const saved = localStorage.getItem(ASSISTANT_FOLDED_KEY);
+			setAssistantFolded(saved === null ? window.innerWidth < 1360 : saved === "1");
 		} catch { /* sem armazenamento, vale só nesta visita */ }
 	}, []);
 	const foldAssistant = (folded: boolean) => {

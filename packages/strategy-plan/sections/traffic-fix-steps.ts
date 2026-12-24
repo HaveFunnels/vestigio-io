@@ -194,7 +194,7 @@ export function pageFix(input: {
 		}
 		if (good) {
 			steps.push(
-				`Use como modelo o anúncio de "${short(good.displayName, 60)}", que cai na mesma página com ${dec(good.arrivedBlindPct)}% de visitas mudas.`,
+				`Use como modelo o anúncio de "${short(good.displayName, 60)}", que leva para a mesma página e perde só ${dec(good.arrivedBlindPct)}% das visitas.`,
 			);
 		}
 		return {
@@ -213,7 +213,7 @@ export function pageFix(input: {
 
 	const fix = pageSteps(input.facts, input.copy, input.medianLoadMs);
 	fix.steps.push(
-		"Abra o anúncio com mais acessos ao lado da página e confira se os dois mostram a mesma coisa, com a mesma oferta.",
+		"Abra o anúncio que mais traz visitas ao lado da página e confira se os dois mostram a mesma coisa, com a mesma oferta.",
 	);
 	return fix;
 }
@@ -243,7 +243,7 @@ export function campaignFix(input: {
 		return {
 			steps: [
 				"Abra o link do anúncio no seu celular e veja se a página carrega até o fim.",
-				`Confira se o pixel da Vestigio está na página onde ele cai${where}.`,
+				`Confira se o pixel da Vestigio está na página para onde ele leva${where}.`,
 				"Se o link passa por encurtador ou redirecionamento, aponte direto para a página.",
 			],
 			copy: [name],
@@ -260,7 +260,7 @@ export function campaignFix(input: {
 				`${keep}Troque o anúncio e deixe a página como está${where}: ela funciona para as outras campanhas.`,
 				...(best && best.displayName !== input.displayName
 					? [
-							`Use como modelo o anúncio de "${short(best.displayName, 60)}", que cai na mesma página com ${dec(best.arrivedBlindPct)}% de visitas mudas.`,
+							`Use como modelo o anúncio de "${short(best.displayName, 60)}", que leva para a mesma página e perde ${dec(best.arrivedBlindPct)}% das visitas.`,
 						]
 					: []),
 			],
@@ -271,8 +271,8 @@ export function campaignFix(input: {
 	return {
 		steps: [
 			keep
-				? `${keep}Mexa na página onde ela cai${where}.`
-				: `Mexa na página onde ela cai${where} antes de mexer na verba.`,
+				? `${keep}Mexa na página para onde ela leva${where}.`
+				: `Mexa na página para onde ela leva${where} antes de mexer na verba.`,
 			...page.steps,
 			"Confira se o anúncio e o topo da página mostram a mesma coisa, com a mesma oferta.",
 		],
@@ -286,7 +286,7 @@ export function placementFix(raw: string): Fix {
 		steps: [
 			"No gerenciador de anúncios, edite o conjunto de anúncios e abra Posicionamentos.",
 			`Escolha a opção manual e desmarque ${name}.`,
-			"Repita nos outros conjuntos ativos. A verba vai para os posicionamentos que sobraram.",
+			"Repita nos outros conjuntos ativos. A verba vai para os lugares que sobraram.",
 		],
 		copy: [],
 	};

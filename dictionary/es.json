@@ -3849,7 +3849,7 @@
 			"onboard": "Configuración inicial",
 			"actions": "Acciones",
 			"workspaces": "Áreas monitorizadas",
-			"traffic": "Tráfico pago",
+			"traffic": "Tus anuncios",
 			"chat": "Vestigio AI",
 			"analysis": "Análisis",
 			"findings": "Hallazgos",
@@ -3896,7 +3896,7 @@
 			"fold_assistant": "Plegar asistente",
 			"ask_assistant": "Pregunta a Vestigio AI",
 			"theme_toggle": "Cambiar entre modo claro y oscuro",
-			"traffic_short": "Tráfico",
+			"traffic_short": "Anuncios",
 			"workspaces_short": "Áreas",
 			"environment": "Entorno"
 		},

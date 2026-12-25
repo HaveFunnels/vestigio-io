@@ -6,6 +6,7 @@ import {
 	campaignFix,
 	pageFix,
 	placementFix,
+	whatWorks,
 	splitDecisions,
 	type PageFacts,
 } from "./traffic-fix-steps";
@@ -204,5 +205,61 @@ describe("text we offer to paste", () => {
 	it("knows a redirect from a trailing slash", () => {
 		expect(samePath("/a/", "/a")).toBe(true);
 		expect(samePath("/", "/a")).toBe(false);
+	});
+});
+
+describe("what works", () => {
+	const row = (verdict: string, results: number, sessions = 1000, arrivedBlindPct = 30) => ({
+		verdict,
+		results,
+		pauseCost: results,
+		sessions,
+		arrivedBlindPct,
+	});
+
+	it("keeps what sells and is healthy, best seller first", () => {
+		const w = whatWorks({
+			placements: [row("entregando", 30), row("entregando", 219), row("conferir", 92)],
+			campaigns: [row("corrigir", 40), row("entregando", 68), row("entregando", 0)],
+			landingPages: [row("entregando", 0)],
+		});
+		expect(w.placements.map((p) => p.results)).toEqual([219, 30]);
+		expect(w.campaigns.map((c) => c.pauseCost)).toEqual([68]);
+		expect(w.pages).toEqual([]);
+	});
+
+	it("does not call a placement good when it barely sells for its visits", () => {
+		const w = whatWorks({
+			placements: [row("entregando", 3, 766, 23), row("entregando", 0, 87), row("conferir", 0)],
+			campaigns: [row("entregando", 18)],
+			landingPages: [],
+		});
+		expect(w.placements).toEqual([]);
+		expect(w.weakPlacements.map((p) => p.results)).toEqual([3, 0]);
+	});
+
+	it("only suggests more budget where a visit produces more than average", () => {
+		const base = { placements: [], landingPages: [] };
+		const weak = row("escalar", 5, 1000, 5);
+		const strong = row("escalar", 18, 700, 1);
+		const big = row("entregando", 100, 5000);
+		expect(whatWorks({ ...base, campaigns: [big, weak] }).scale).toBeNull();
+		expect(whatWorks({ ...base, campaigns: [big, weak, strong] }).scale).toBe(strong);
+	});
+
+	it("says results are not measured instead of calling everything bad", () => {
+		const w = whatWorks({
+			placements: [row("entregando", 0)],
+			campaigns: [row("entregando", 0)],
+			landingPages: [],
+		});
+		expect(w.measured).toBe(false);
+		expect(w.placements).toHaveLength(1);
+	});
+
+	it("sends a placement that sells to the cost, not to the off switch", () => {
+		const steps = placementFix("an", "conferir", "contato").steps.join(" ");
+		expect(steps).toContain("custo por contato");
+		expect(steps).toContain("Deixe ligado");
 	});
 });

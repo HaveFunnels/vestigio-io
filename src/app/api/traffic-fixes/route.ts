@@ -21,6 +21,7 @@ const DONE: Record<string, string> = {
 	"campaign:corrigir": "Campanha corrigida",
 	"campaign:medicao_suspeita": "Medição conferida",
 	"placement:desligar": "Posicionamento desligado",
+	"placement:conferir": "Posicionamento conferido",
 };
 
 async function access() {

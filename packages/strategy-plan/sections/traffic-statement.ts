@@ -454,22 +454,20 @@ export const MIN_SESSIONS_PER_ADSET = 120;
 export const MIN_SESSIONS_PER_PLACEMENT = 50;
 
 /**
- * How far above the best placement a placement has to sit, on the
- * cautious end, before the product says to turn it off.
+ * How far above the REST of the account a placement has to sit, with
+ * the uncertainty of both sides taken off, before the product says
+ * anything about it.
  *
- * Compared against the account's OWN best placement rather than a fixed
- * floor, because placement quality is relative to the inventory this
- * advertiser actually buys: an account running only Stories has a
- * different baseline than one running Audience Network.
+ * It used to be compared against the account's single best placement.
+ * On 2026-12-24 the best one on the live account was a desktop feed
+ * with 97 sessions and 0% mute, so ten of fifteen placements came
+ * back "desligar", including the one that sold the most. A minimum
+ * over many small samples is the luckiest sample, not a baseline.
  *
- * 20 points is deliberately wide. The first days of real data put
- * Audience Network at 71,8% against Instagram Stories at 19,7%, a 52
- * point spread, so a gate at 20 catches the real case with enormous
- * room and refuses the marginal ones. A placement is a checkbox, but it
- * is also inventory the operator paid for, and telling someone to
- * discard inventory on a 6 point difference would be noise.
+ * 20 points is deliberately wide. Audience Network clears it (55%
+ * against 31% everywhere else) and nothing else on that account does.
  */
-export const PLACEMENT_POINTS_ABOVE_BEST = 20;
+export const PLACEMENT_POINTS_ABOVE_REST = 20;
 
 /**
  * Below this many judged campaigns on a page, the share above is one
@@ -953,6 +951,8 @@ export interface TrafficStatement {
 		sessions: number;
 		arrivedBlind: number;
 		arrivedBlindPct: number;
+		/** Purchases for a store, contacts for everyone else. */
+		results: number;
 		/** How many distinct campaigns sent traffic here. */
 		campaigns: number;
 		purchases: number;
@@ -1147,9 +1147,15 @@ export interface TrafficStatement {
 		marginPoints: number;
 		blindPctLow: number;
 		purchases: number;
+		/** Purchases for a store, contacts for everyone else. */
+		results: number;
 		/**
-		 * desligar when the cautious end sits far above this account's
-		 * own best placement, entregando otherwise.
+		 * desligar when it loses far more people than the rest of the
+		 * account and produced nothing, on enough volume for that zero
+		 * to mean something. conferir when it loses as many but still
+		 * produces, or when the zero proves nothing: the clicks there
+		 * may be cheap enough to pay off, and only the ads manager knows
+		 * what they cost.
 		 *
 		 * There is no "cortar" here and no cost of pausing, because a
 		 * placement is not a budget: turning it off moves the money to
@@ -1157,9 +1163,15 @@ export interface TrafficStatement {
 		 * the fourth unit this file has had to think about separately,
 		 * after the campaign, the page and the account.
 		 */
-		verdict: "desligar" | "observar" | "entregando";
-		/** Points above the best placement, on the cautious end. */
-		pointsAboveBest: number;
+		verdict: "desligar" | "conferir" | "observar" | "entregando";
+		/** Points above the rest of the account, on the cautious end of
+		 *  both. Zero when there is no rest to compare with. */
+		pointsAboveRest: number;
+		/** Every other placement pooled. Null when there is none. */
+		restBlindPct: number | null;
+		/** Results per 100 sessions, here and in the rest. */
+		resultsPer100: number;
+		restResultsPer100: number | null;
 	}[];
 	creativePower: {
 		comparable: number;
@@ -1790,6 +1802,7 @@ export function buildTrafficStatement(
 		sessions: number;
 		blind: number;
 		purchases: number;
+		results: number;
 		campaigns: Set<string>;
 		/** Load times from arrivals on this page, for the one split the
 		 *  product could not make: slow page against wrong audience. */
@@ -1812,7 +1825,7 @@ export function buildTrafficStatement(
 	/** Ad sets, from utm_medium. Present in the data all along. */
 	const byAdSet = new Map<string, TermAcc>();
 	/** Where the ad was shown, from utm_term. */
-	const byPlacement = new Map<string, TermAcc>();
+	const byPlacement = new Map<string, TermAcc & { results: number }>();
 	const contactsByChannel = new Map<string, number>();
 
 	// Paid clicks that never became a readable session. See the gate
@@ -1961,18 +1974,22 @@ export function buildTrafficStatement(
 		}
 
 		const placement = typeof ft?.utm_term === "string" ? ft.utm_term.trim() : "";
-		if (placement && placement.length <= 60) {
+		// "{{placement}}" is the platform's macro arriving unfilled. It
+		// is not a place anyone can switch off.
+		if (placement && placement.length <= 60 && !placement.includes("{{")) {
 			const pl = byPlacement.get(placement) ?? {
 				sessions: 0,
 				blind: 0,
 				action: 0,
 				purchases: 0,
+				results: 0,
 				campaigns: new Set<string>(),
 			};
 			pl.sessions++;
 			if (blind) pl.blind++;
 			if (reachedAction(a, model)) pl.action++;
 			if (a.reached_thank_you) pl.purchases++;
+			if (isCommerce ? a.reached_thank_you : contacted(a)) pl.results++;
 			pl.campaigns.add(key);
 			byPlacement.set(placement, pl);
 		}
@@ -2014,6 +2031,7 @@ export function buildTrafficStatement(
 				sessions: 0,
 				blind: 0,
 				purchases: 0,
+				results: 0,
 				campaigns: new Set<string>(),
 				loads: [],
 				neverLoaded: 0,
@@ -2022,6 +2040,7 @@ export function buildTrafficStatement(
 			pg.sessions++;
 			if (blind) pg.blind++;
 			if (a.reached_thank_you) pg.purchases++;
+			if (isCommerce ? a.reached_thank_you : contacted(a)) pg.results++;
 			pg.campaigns.add(key);
 			// Null load time is information, not absence: it means the
 			// visitor left before the page finished. Counted separately
@@ -2516,6 +2535,7 @@ export function buildTrafficStatement(
 				arrivedBlindPct: blindPct,
 				campaigns: p.campaigns.size,
 				purchases: p.purchases,
+				results: p.results,
 				campaignsJudged: judged.length,
 				campaignsAboveMedian: aboveMedian,
 				campaignsDegrading: degrading,
@@ -2724,20 +2744,34 @@ export function buildTrafficStatement(
 			const eligible = [...byPlacement.entries()].filter(
 				([, c]) => c.sessions >= MIN_SESSIONS_PER_PLACEMENT,
 			);
-			// This account's own best placement is the reference, not a
-			// fixed floor: placement quality is relative to the
-			// inventory this advertiser actually buys.
-			const best = Math.min(
-				...eligible.map(([, c]) => Math.round((1000 * c.blind) / c.sessions) / 10),
-			);
+			const all = [...byPlacement.values()];
+			const total = {
+				sessions: all.reduce((n, c) => n + c.sessions, 0),
+				blind: all.reduce((n, c) => n + c.blind, 0),
+				results: all.reduce((n, c) => n + c.results, 0),
+			};
+			const per100 = (part: number, whole: number) => Math.round((1000 * part) / whole) / 10;
 			return eligible.map(([name, c]) => {
-				const pct = Math.round((1000 * c.blind) / c.sessions) / 10;
+				const pct = per100(c.blind, c.sessions);
 				const m = marginOfError(pct, c.sessions);
 				const low = Math.max(0, Math.round((pct - m) * 10) / 10);
-				// The cautious end against the best, so a thin placement
-				// cannot be condemned on a lucky sample. Same discipline
-				// every other verdict in this file uses.
-				const above = eligible.length >= 2 ? Math.round((low - best) * 10) / 10 : 0;
+				// Everything else this advertiser buys, pooled. Relative to
+				// their own inventory like before, but no single small
+				// placement can set the bar anymore.
+				const restSessions = total.sessions - c.sessions;
+				const comparable = restSessions >= MIN_SESSIONS_PER_PLACEMENT;
+				const restPct = comparable ? per100(total.blind - c.blind, restSessions) : null;
+				const above =
+					restPct === null
+						? 0
+						: Math.round((low - restPct - marginOfError(restPct, restSessions)) * 10) / 10;
+				const rate = c.results / c.sessions;
+				const restRate = comparable ? (total.results - c.results) / restSessions : 0;
+				// The same test a campaign gets before a zero may count
+				// against it.
+				const zeroMeansSomething =
+					!conversionSuspect.blocked &&
+					Math.pow(1 - restRate, c.sessions) <= MAX_FALSE_ZERO_RISK;
 				return {
 					name,
 					sessions: c.sessions,
@@ -2746,12 +2780,22 @@ export function buildTrafficStatement(
 					marginPoints: Math.round(m * 10) / 10,
 					blindPctLow: low,
 					purchases: c.purchases,
-					verdict: (above >= PLACEMENT_POINTS_ABOVE_BEST
-						? "desligar"
+					results: c.results,
+					verdict: (above >= PLACEMENT_POINTS_ABOVE_REST
+						? c.results > 0 && rate >= restRate
+							? // Loses more people and still produces as much
+								// per visit as everywhere else. Nothing to do.
+								"observar"
+							: c.results === 0 && zeroMeansSomething
+								? "desligar"
+								: "conferir"
 						: above >= MATERIAL_POINTS
 							? "observar"
-							: "entregando") as "desligar" | "observar" | "entregando",
-					pointsAboveBest: above,
+							: "entregando") as "desligar" | "conferir" | "observar" | "entregando",
+					pointsAboveRest: above,
+					restBlindPct: restPct,
+					resultsPer100: per100(c.results, c.sessions),
+					restResultsPer100: comparable ? per100(total.results - c.results, restSessions) : null,
 				};
 			});
 		})()

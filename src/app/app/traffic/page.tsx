@@ -8,6 +8,7 @@ import OpenTheCount from "@/components/app/OpenTheCount";
 import Scoreboard, { type ScoreboardData } from "@/components/app/Scoreboard";
 import GroundTruthColumn, { type StitchData } from "@/components/app/GroundTruthColumn";
 import Sparkline from "@/components/app/Sparkline";
+import WhatWorks from "@/components/app/WhatWorks";
 import {
 	IconBetter,
 	IconChange,
@@ -36,6 +37,7 @@ import {
 	placementFix,
 	placementName,
 	splitDecisions,
+	whatWorks,
 } from "../../../../packages/strategy-plan/sections/traffic-fix-steps";
 import { useActiveEnvId } from "@/components/app/McpDataProvider";
 import { useTrack } from "@/hooks/useProductTrack";
@@ -163,8 +165,12 @@ interface Statement {
 		marginPoints: number;
 		blindPctLow: number;
 		purchases: number;
-		verdict: "desligar" | "observar" | "entregando";
-		pointsAboveBest: number;
+		results: number;
+		verdict: "desligar" | "conferir" | "observar" | "entregando";
+		pointsAboveRest: number;
+		restBlindPct: number | null;
+		resultsPer100: number;
+		restResultsPer100: number | null;
 	}[];
 	searchTerms: {
 		term: string;
@@ -182,6 +188,7 @@ interface Statement {
 		arrivedBlindPct: number;
 		campaigns: number;
 		purchases: number;
+		results: number;
 		campaignsAboveMedian: number;
 		campaignsJudged: number;
 		campaignsDegrading: number;
@@ -660,14 +667,21 @@ export default function TrafficStatementPage() {
 	const moveOf = new Map<string, TrafficMove>();
 	for (const m of moves) moveOf.set(`${m.kind}:${m.label}`, m);
 	const badPlacements = data.placements
-		.filter((p) => p.verdict === "desligar")
-		.sort((a, b) => b.pointsAboveBest - a.pointsAboveBest);
+		.filter((p) => p.verdict === "desligar" || p.verdict === "conferir")
+		.sort((a, b) => b.pointsAboveRest - a.pointsAboveRest);
 	// A service business has no purchases to count, and "0 compras" on
 	// its own rows reads as failure. Same rule as isCommerce in the engine.
 	const isStore =
 		conversionModel === null ||
 		conversionModel === "checkout" ||
 		conversionModel === "purchase";
+	const unit: CampaignRow["pauseCostUnit"] = isStore ? "compras" : "contatos";
+	const works = whatWorks(data);
+	const anythingWorks =
+		works.placements.length + works.campaigns.length + works.pages.length > 0;
+	const allResults = data.campaigns.reduce((sum, c) => sum + c.pauseCost, 0);
+	const goodResults = works.campaigns.reduce((sum, c) => sum + c.pauseCost, 0);
+	const resultOf = (v: number) => (works.measured ? countOf(v, unit) : null);
 
 	return (
 		<div className="p-6">
@@ -722,7 +736,7 @@ export default function TrafficStatementPage() {
 				<p className="mt-3 border-t border-edge pt-3 text-[13px] leading-relaxed text-content-secondary">
 					{decisionCount > 0 || badPlacements.length > 0 ? (
 						<>
-							Abaixo está o que mudar primeiro. Fez a mudança? Clique em{" "}
+							Abaixo está onde continuar e o que mudar primeiro. Fez a mudança? Clique em{" "}
 							<strong className="text-content">Fiz isso</strong> e, três semanas depois,
 							mostramos se funcionou.
 						</>
@@ -775,6 +789,112 @@ export default function TrafficStatementPage() {
 					</a>
 				</div>
 			)}
+
+			<WhatWorks
+				lead={
+					!anythingWorks ? (
+						works.measured ? (
+							<>
+								Ainda não há um lugar, campanha ou página que traga {unit} sem perder gente
+								demais. Comece pelo que mudar, logo abaixo.
+							</>
+						) : (
+							<>
+								Ainda não há visitas suficientes para dizer onde seus anúncios vão melhor.
+							</>
+						)
+					) : !works.measured ? (
+						<>
+							Aqui as pessoas ficam e olham a página. Ainda não medimos {unit}, então não dá
+							para dizer se elas também {isStore ? "compram" : "chamam você"}.
+						</>
+					) : accountVerdict ? (
+						<>
+							A perda está alta em toda a conta, mas é daqui que vêm {unit === "compras" ? "as suas compras" : "os seus contatos"}.
+							Não desligue enquanto corrige o resto.
+						</>
+					) : (
+						<>
+							Trazem {unit} e não perdem mais visitas do que o normal da sua conta. Pode manter.
+						</>
+					)
+				}
+				groups={[
+					{
+						title: "Lugares onde o anúncio aparece",
+						items: works.placements.map((p) => ({
+							key: p.name,
+							name: placementName(p.name),
+							result: resultOf(p.results),
+							lostPct: p.arrivedBlindPct,
+							sessions: p.sessions,
+						})),
+						note: (
+							<>
+								{works.placements.length > 3 && (
+									<span className="block">
+										Também vão bem:{" "}
+										{works.placements
+											.slice(3)
+											.map((p) => placementName(p.name))
+											.join(", ")}
+										.
+									</span>
+								)}
+								{works.weakPlacements.length > 0 && (
+									<span className="mt-1.5 block">
+										Não perdem gente demais, mas quase não trazem {unit}:{" "}
+										{works.weakPlacements.map((p) => placementName(p.name)).join(", ")}.
+									</span>
+								)}
+							</>
+						),
+					},
+					{
+						title: "Campanhas",
+						items: works.campaigns.map((c) => ({
+							key: c.platformId ?? c.name,
+							name: <CampaignPill name={c.name} label={c.displayName} />,
+							result: resultOf(c.pauseCost),
+							lostPct: c.arrivedBlindPct,
+							sessions: c.sessions,
+						})),
+						note:
+							works.campaigns.length > 3 &&
+							(works.measured
+								? `Ao todo, ${works.campaigns.length} das ${data.campaigns.length} campanhas medidas vão bem. Elas trouxeram ${n(goodResults)} de ${countOf(allResults, unit)}.`
+								: `Ao todo, ${works.campaigns.length} das ${data.campaigns.length} campanhas medidas vão bem.`),
+					},
+					{
+						title: "Páginas",
+						items: works.pages.map((g) => ({
+							key: g.path,
+							name: <span className="font-mono text-[12.5px]">{g.path}</span>,
+							result: resultOf(g.results),
+							lostPct: g.arrivedBlindPct,
+							sessions: g.sessions,
+						})),
+						note:
+							works.pages.length > 3 &&
+							`E mais ${works.pages.length - 3} ${works.pages.length === 4 ? "página" : "páginas"}.`,
+					},
+				]}
+			>
+				{works.scale && (
+					<p className="mt-4 text-[13.5px] leading-relaxed text-content">
+						<strong>Quer pôr mais verba em algum lugar?</strong> Comece por{" "}
+						<CampaignPill name={works.scale.name} label={works.scale.displayName} />.{" "}
+						Ela trouxe {countOf(works.scale.pauseCost, unit)} em {n(works.scale.sessions)} visitas, mais por
+						visita do que a média das suas campanhas.
+					</p>
+				)}
+				{anythingWorks && works.measured && (
+					<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
+						Esta lista não considera quanto cada um custou. Antes de aumentar a verba, veja o
+						custo por {unit.slice(0, -1)} no gerenciador de anúncios.
+					</p>
+				)}
+			</WhatWorks>
 
 			{/* What moved, above the statement. Sixteen of twenty reviewers
 			    scored "would you pay again in month two" lowest, for one
@@ -1142,49 +1262,64 @@ export default function TrafficStatementPage() {
 			    nothing to show. */}
 			{(() => {
 				if (badPlacements.length === 0) return null;
-				const best = [...data.placements].sort(
-					(a, b) => a.arrivedBlindPct - b.arrivedBlindPct,
-				)[0];
 				return (
-					<div className="mb-6 divide-y divide-attention/20 rounded-card border border-attention/20 bg-attention/5 px-5">
-						{badPlacements.map((p) => (
-							<div key={p.name} className="py-4">
-								<h2 className="mb-1 text-[14.5px] font-semibold text-content">
-									Pare de anunciar em {placementName(p.name)}
-								</h2>
-								<p className="text-[15px] leading-relaxed text-content">
-									Lá, <strong className="text-attention">{pct(p.arrivedBlindPct)}%</strong> das
-									visitas vão embora sem fazer nada
-									{best && best.name !== p.name && (
-										<>
-											. Em <strong>{placementName(best.name)}</strong>, são{" "}
-											{pct(best.arrivedBlindPct)}%
-										</>
+					<div className="mb-6 rounded-card border border-attention/20 bg-attention/5 px-5 py-4">
+						<h2 className="text-[14.5px] font-semibold text-content">
+							{badPlacements.length === 1 ? "Um lugar para rever" : "Lugares para rever"}
+						</h2>
+						<div className="divide-y divide-attention/20">
+							{badPlacements.map((p) => (
+								<div key={p.name} className="py-3 last:pb-0">
+									<div className="mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+										<h3 className="text-[15px] font-semibold text-content">
+											{placementName(p.name)}
+										</h3>
+										<span className="rounded-pill border border-attention/25 bg-attention-bg px-2.5 py-0.5 text-[11.5px] font-medium text-attention">
+											{p.verdict === "desligar" ? "desligar" : "comparar o custo"}
+										</span>
+									</div>
+									<p className="text-[14px] leading-relaxed text-content">
+										<strong className="text-attention">{pct(p.arrivedBlindPct)}%</strong> das
+										visitas de lá vão embora sem fazer nada
+										{p.restBlindPct !== null && (
+											<>. Nos outros lugares, são {pct(p.restBlindPct)}%</>
+										)}
+										.{" "}
+										{p.results > 0 ? (
+											<>
+												Mesmo assim vieram{" "}
+												<strong>{countOf(p.results, unit)}</strong>, {pct(p.resultsPer100)} a cada
+												100 visitas
+												{p.restResultsPer100 !== null && (
+													<>, contra {pct(p.restResultsPer100)} nos outros lugares</>
+												)}
+												. Só vale a pena se o clique lá for bem mais barato.
+											</>
+										) : p.verdict === "desligar" ? (
+											<>Não veio {noneOf(unit)} de lá em {n(p.sessions)} visitas.</>
+										) : (
+											<>
+												Não medimos {noneOf(unit)} de lá, mas ainda não dá para ter certeza.
+											</>
+										)}
+									</p>
+									{placementName(p.name) === "Audience Network" && (
+										<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
+											São aplicativos e sites de terceiros onde o Meta também exibe seus
+											anúncios.
+										</p>
 									)}
-									.
-								</p>
-								<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
-									{placementName(p.name).toLowerCase() === "audience network" &&
-										"São aplicativos e sites de terceiros onde o Meta também exibe seus anúncios. "}
-									{n(p.sessions)} visitas vieram de lá
-									{isStore && (
-										<>
-											, com{" "}
-											{p.purchases === 0 ? noneOf("compras") : countOf(p.purchases, "compras")}
-										</>
-									)}
-									. No gerenciador de anúncios elas aparecem como cliques normais.
-								</p>
-								<VerdictFix
-									dimension="placement"
-									itemKey={p.name}
-									fix={placementFix(p.name)}
-									marked={waiting("placement", p.name)}
-									actions={fixActions}
-									tone="light"
-								/>
-							</div>
-						))}
+									<VerdictFix
+										dimension="placement"
+										itemKey={p.name}
+										fix={placementFix(p.name, p.verdict, unit.slice(0, -1))}
+										marked={waiting("placement", p.name)}
+										actions={fixActions}
+										tone="light"
+									/>
+								</div>
+							))}
+						</div>
 					</div>
 				);
 			})()}

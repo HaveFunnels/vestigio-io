@@ -327,6 +327,7 @@ const DID: Record<string, string> = {
 	"campaign:corrigir": "Você corrigiu a campanha",
 	"campaign:medicao_suspeita": "Você conferiu a medição da campanha",
 	"placement:desligar": "Você parou de anunciar em",
+	"placement:conferir": "Você conferiu o custo em",
 };
 
 /** What happened, in the reader's terms. Never "because of": the same

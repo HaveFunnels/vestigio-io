@@ -66,6 +66,7 @@ const VERDICT_LABEL: Record<string, string> = {
 	medicao_suspeita: "conferir a medição",
 	anuncio_errado: "trocar os anúncios",
 	desligar: "parar de anunciar ali",
+	conferir: "comparar o custo dali",
 };
 
 /** Said plainly. "Melhorou" on its own does not say melhorou for whom,

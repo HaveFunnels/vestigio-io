@@ -86,6 +86,68 @@ export function splitDecisions<P extends DecidablePage, C extends DecidableCampa
 	return { pages, campaigns, foldedInto };
 }
 
+interface Judged {
+	verdict: string;
+	sessions: number;
+	arrivedBlindPct: number;
+}
+
+/**
+ * Where to keep advertising: what loses no more people than usual and,
+ * when this account's results are measured at all, actually produces.
+ *
+ * The screen only listed what to stop, and the person it was built for
+ * left it asking whether anywhere was good.
+ */
+export function whatWorks<
+	P extends Judged & { results: number },
+	C extends Judged & { pauseCost: number },
+	G extends Judged & { results: number },
+>(input: {
+	placements: P[];
+	campaigns: C[];
+	landingPages: G[];
+}): {
+	measured: boolean;
+	placements: P[];
+	/** Keep people, but bring few results for the visits they get. */
+	weakPlacements: P[];
+	campaigns: C[];
+	pages: G[];
+	scale: C | null;
+} {
+	const measured = input.campaigns.some((c) => c.pauseCost > 0);
+	const sessions = input.campaigns.reduce((n, c) => n + c.sessions, 0);
+	const average = input.campaigns.reduce((n, c) => n + c.pauseCost, 0) / Math.max(1, sessions);
+	const healthy = (r: Judged) => r.verdict === "entregando" || r.verdict === "escalar";
+	// Under half the account's average is not "going well", however few
+	// people it loses: TikTok kept its visitors on 2026-12-25 and sold 3
+	// times in 766 visits, against 1.8 per hundred everywhere.
+	const produces = (r: Judged, results: number) =>
+		!measured || (results > 0 && results / r.sessions >= average / 2);
+	const pick = <T extends Judged>(rows: T[], results: (row: T) => number): T[] =>
+		rows
+			.filter((r) => healthy(r) && produces(r, results(r)))
+			.sort((a, b) => results(b) - results(a) || b.sessions - a.sessions);
+	const campaigns = pick(input.campaigns, (c) => c.pauseCost);
+
+	// More budget is only worth suggesting where a visit also produces
+	// more than the account's average. Losing few people is not enough.
+	const scale =
+		campaigns.find(
+			(c) => c.verdict === "escalar" && c.pauseCost >= 5 && c.pauseCost / c.sessions > average,
+		) ?? null;
+
+	return {
+		measured,
+		placements: pick(input.placements, (p) => p.results),
+		weakPlacements: input.placements.filter((p) => healthy(p) && !produces(p, p.results)),
+		campaigns,
+		pages: pick(input.landingPages, (g) => g.results),
+		scale,
+	};
+}
+
 /**
  * True when the page works for most campaigns that land on it, so a bad
  * one among them has a bad ad. The page table and the campaign list both
@@ -110,6 +172,12 @@ const PLACEMENT_NAME: Record<string, string> = {
 	fb: "Facebook",
 	ig: "Instagram",
 	msg: "Messenger",
+	facebook_mobile_feed: "Facebook Feed no celular",
+	facebook_desktop_feed: "Facebook Feed no computador",
+	facebook_mobile_reels: "Facebook Reels",
+	facebook_instream_video: "Vídeos in-stream do Facebook",
+	whatsapp_status: "WhatsApp Status",
+	others: "Outros lugares",
 };
 
 export function placementName(raw: string): string {
@@ -280,8 +348,18 @@ export function campaignFix(input: {
 	};
 }
 
-export function placementFix(raw: string): Fix {
+export function placementFix(raw: string, verdict = "desligar", unit = "compra"): Fix {
 	const name = placementName(raw);
+	if (verdict === "conferir") {
+		return {
+			steps: [
+				"No gerenciador de anúncios, clique em Detalhamento e escolha Posicionamento.",
+				`Compare o custo por ${unit} em ${name} com o dos outros lugares.`,
+				`Saiu mais caro lá? Edite o conjunto de anúncios, abra Posicionamentos e desmarque ${name}. Saiu mais barato? Deixe ligado.`,
+			],
+			copy: [],
+		};
+	}
 	return {
 		steps: [
 			"No gerenciador de anúncios, edite o conjunto de anúncios e abra Posicionamentos.",

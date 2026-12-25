@@ -54,6 +54,9 @@ const SCORED: ReadonlySet<string> = new Set([
 	// The first settled verdict in this product's history will probably
 	// be a placement.
 	"desligar",
+	// Compare what this placement costs before keeping it. Recorded
+	// because the screen can only mark as done what is on record.
+	"conferir",
 ]);
 
 /** How long before a verdict can be judged. Shorter than this and we
@@ -72,6 +75,7 @@ export const DAYS_BEFORE_SCORING = 21;
 const SUBTRACTIONS: ReadonlySet<string> = new Set([
 	"cortar",
 	"desligar",
+	"conferir",
 	"anuncio_errado",
 	"corrigir",
 ]);
@@ -229,10 +233,10 @@ export async function recordVerdicts(
 				// A placement has no pause cost: turning it off moves
 				// the money to the rest of the inventory rather than
 				// returning it. What is recorded instead is how far
-				// above the account's own best placement it sat, which
-				// is the magnitude the claim was made on.
-				cost: Math.round(pl.pointsAboveBest),
-				costUnit: "pontos_acima_do_melhor",
+				// above the rest of the account it sat, which is the
+				// magnitude the claim was made on.
+				cost: Math.round(pl.pointsAboveRest),
+				costUnit: "pontos_acima_do_resto",
 				blockReason: null,
 				falseZeroRiskPct: null,
 				leakStep: null,

@@ -350,40 +350,93 @@ describe("the placement verdict", () => {
 		return rows;
 	}
 
-	it("says to turn off a placement far worse than the account's best", () => {
-		// Measured on the first real days: Audience Network at 71,8%
-		// against Instagram Stories at 19,7%, and the cautious end of
-		// Audience Network still sat 41,8 points above the best.
+	/** Arrives and reads, buys nothing. */
+	const READS = { max_scroll_depth: 70 };
+	const readers = (n: number, mute: number, placement: string) =>
+		at(n, mute, placement).map((r) =>
+			r.aggregate.max_scroll_depth === 0
+				? r
+				: { ...r, aggregate: { attribution: r.aggregate.attribution, ...READS } },
+		);
+
+	it("says to turn off a placement that loses far more people and sells nothing", () => {
 		const st = buildTrafficStatement(
-			[...at(100, 72, "an"), ...at(300, 59, "Instagram_Stories")],
+			[...readers(100, 72, "an"), ...at(300, 59, "Instagram_Stories")],
 			WIN,
 		);
 		const an = st.placements.find((x) => x.name === "an")!;
 		expect(an.verdict).toBe("desligar");
-		expect(an.pointsAboveBest).toBeGreaterThan(20);
+		expect(an.pointsAboveRest).toBeGreaterThan(20);
 	});
 
-	it("compares against this account's own best, not a fixed floor", () => {
+	it("never says to turn off a placement that sells", () => {
+		// Audience Network on 2026-12-25: 55% mute and 92 purchases.
+		// Whether that pays depends on what the click cost, which is not
+		// something this product can see.
+		const st = buildTrafficStatement(
+			[...at(100, 72, "an"), ...at(300, 59, "Instagram_Stories")],
+			WIN,
+		);
+		expect(st.placements.find((x) => x.name === "an")!.verdict).toBe("conferir");
+	});
+
+	it("does not read a zero as proof when it sold nothing anywhere", () => {
+		const st = buildTrafficStatement(
+			[...readers(100, 72, "an"), ...readers(300, 59, "Instagram_Stories")],
+			WIN,
+		);
+		expect(st.placements.find((x) => x.name === "an")!.verdict).toBe("conferir");
+	});
+
+	it("does not let one small lucky placement condemn all the others", () => {
+		// The live account on 2026-12-24: a desktop feed with 97 sessions
+		// and 0% mute became the bar, and Instagram Reels, the one that
+		// sold the most, came back "desligar".
+		const st = buildTrafficStatement(
+			[
+				...at(97, 0, "Facebook_Desktop_Feed"),
+				...at(900, 250, "Instagram_Reels"),
+				...at(700, 196, "Instagram_Feed"),
+				...at(900, 310, "Instagram_Stories"),
+				...at(1000, 552, "an"),
+			],
+			WIN,
+		);
+		const flagged = st.placements
+			.filter((p) => p.verdict === "desligar" || p.verdict === "conferir")
+			.map((p) => p.name);
+		expect(flagged).toEqual(["an"]);
+	});
+
+	it("ignores the platform's macro when it arrives unfilled", () => {
+		const st = buildTrafficStatement(
+			[...at(100, 72, "{{placement}}"), ...at(300, 59, "Instagram_Stories")],
+			WIN,
+		);
+		expect(st.placements.map((p) => p.name)).toEqual(["Instagram_Stories"]);
+	});
+
+	it("compares against this account, not a fixed floor", () => {
 		// An account that only buys good inventory should not have its
 		// best placement condemned for being worse than someone else's.
 		const st = buildTrafficStatement(
 			[...at(300, 60, "Instagram_Stories"), ...at(300, 66, "Instagram_Reels")],
 			WIN,
 		);
-		for (const pl of st.placements) expect(pl.verdict).not.toBe("desligar");
+		for (const pl of st.placements) expect(pl.verdict).toBe("entregando");
 	});
 
 	it("acts on the cautious end, so a thin placement is not condemned on luck", () => {
-		// 50 sessions at 60% has a margin near 13 points. The point
-		// estimate would clear the gate and the cautious end should not.
+		// 50 sessions at 44% sits 29 points above the rest. Its margin
+		// takes back more than nine of them.
 		const st = buildTrafficStatement(
-			[...at(50, 30, "fina"), ...at(600, 90, "Instagram_Stories")],
+			[...at(50, 22, "fina"), ...at(600, 90, "Instagram_Stories")],
 			WIN,
 		);
 		const thin = st.placements.find((x) => x.name === "fina")!;
 		expect(thin.arrivedBlindPct - 15).toBeGreaterThan(20);
-		expect(thin.blindPctLow - thin.marginPoints).toBeLessThan(thin.arrivedBlindPct);
-		expect(thin.verdict).toBe("desligar");
+		expect(thin.pointsAboveRest).toBeLessThan(20);
+		expect(thin.verdict).toBe("observar");
 	});
 
 	it("never offers to cut a placement, because there is nothing to pause", () => {
@@ -397,16 +450,15 @@ describe("the placement verdict", () => {
 			WIN,
 		);
 		for (const pl of st.placements) {
-			expect(["desligar", "observar", "entregando"]).toContain(pl.verdict);
+			expect(["desligar", "conferir", "observar", "entregando"]).toContain(pl.verdict);
 		}
 	});
 
 	it("stays quiet when there is only one placement to look at", () => {
-		// One placement is not a comparison, and the account's best IS
-		// the one being judged.
+		// One placement is not a comparison.
 		const st = buildTrafficStatement(at(300, 200, "Instagram_Feed"), WIN);
 		expect(st.placements).toHaveLength(1);
 		expect(st.placements[0].verdict).toBe("entregando");
-		expect(st.placements[0].pointsAboveBest).toBe(0);
+		expect(st.placements[0].pointsAboveRest).toBe(0);
 	});
 });

@@ -54,6 +54,7 @@
 // ──────────────────────────────────────────────
 
 import { MIN_EVENTS_INTERACTIVE } from "./measured-friction";
+import { arrivals, type Arrivals, type ArrivalTally } from "./traffic-arrivals";
 import {
 	adCosts,
 	type Cost,
@@ -1195,6 +1196,9 @@ export interface TrafficStatement {
 	/** What the results cost across the campaigns the ad account and the
 	 *  pixel both know, with the dates it covers. */
 	adCost: (Cost & { since: string; until: string }) | null;
+	/** Clicks Meta counted against visits that got here, over the same days
+	 *  as adCost. Null without an ad account or with too few clicks. */
+	arrivals: (Arrivals & { since: string; until: string }) | null;
 	creativePower: {
 		comparable: number;
 		detectablePoints: number | null;
@@ -1695,6 +1699,12 @@ function contacted(a: Record<string, unknown>): boolean {
 	return Array.isArray(a.contact_channels) && a.contact_channels.length > 0;
 }
 
+/** Where the ad was shown, unless the macro arrived unfilled. */
+function placementOf(ft: Record<string, unknown>): string | null {
+	const term = typeof ft.utm_term === "string" ? ft.utm_term.trim() : "";
+	return term && !term.includes("{{") ? term : null;
+}
+
 /** Sessions per campaign and place, counted the way the statement counts. */
 function tallyForCost(rows: StatementSessionInput[], isCommerce: boolean): CostTally[] {
 	const out = new Map<string, CostTally>();
@@ -1708,12 +1718,48 @@ function tallyForCost(rows: StatementSessionInput[], isCommerce: boolean): CostT
 			ft.campaign,
 			typeof ft.utm_id === "string" ? ft.utm_id : null,
 		);
-		const term = typeof ft.utm_term === "string" ? ft.utm_term.trim() : "";
-		const placement = term && !term.includes("{{") ? term : null;
+		const placement = placementOf(ft);
 		const id = `${key}\n${placement ?? ""}`;
 		const t = out.get(id) ?? { campaign: key, name, placement, sessions: 0, results: 0 };
 		t.sessions++;
 		if (isCommerce ? a.reached_thank_you : contacted(a)) t.results++;
+		out.set(id, t);
+	}
+	return [...out.values()];
+}
+
+/**
+ * Paid clicks that became a visit, per campaign and place.
+ *
+ * Counts what the rest of the statement sets aside for having too few
+ * events: those people did arrive. A link reopened later is a new session
+ * and the same click, and the ad account charged for it once.
+ */
+function tallyArrivals(rows: StatementSessionInput[]): ArrivalTally[] {
+	const clicks = new Map<string, Omit<ArrivalTally, "sessions" | "leftAtOnce"> & { left: boolean }>();
+	rows.forEach((row, i) => {
+		const ft = (row.aggregate.attribution as { first_touch?: Record<string, unknown> } | undefined)
+			?.first_touch;
+		if (typeof ft?.campaign !== "string" || !ft.campaign) return;
+		const left = row.eventCount < MIN_EVENTS_INTERACTIVE;
+		const click = typeof ft.fbclid === "string" && ft.fbclid ? ft.fbclid : `sem fbclid ${i}`;
+		const known = clicks.get(click);
+		if (known) {
+			known.left = known.left && left;
+			return;
+		}
+		const { key, name } = campaignKeyOf(
+			ft.campaign,
+			typeof ft.utm_id === "string" ? ft.utm_id : null,
+		);
+		clicks.set(click, { campaign: key, name, placement: placementOf(ft), left });
+	});
+	const out = new Map<string, ArrivalTally>();
+	for (const { left, ...c } of clicks.values()) {
+		const id = `${c.campaign}\n${c.placement ?? ""}`;
+		const t = out.get(id) ?? { ...c, sessions: 0, leftAtOnce: 0 };
+		t.sessions++;
+		if (left) t.leftAtOnce++;
 		out.set(id, t);
 	}
 	return [...out.values()];
@@ -2230,6 +2276,11 @@ export function buildTrafficStatement(
 		options.adSpend && !conversionSuspect.blocked
 			? adCosts(tallyForCost(options.adSpend.rows, isCommerce), options.adSpend.campaigns)
 			: null;
+
+	// Not held back by a broken conversion count: nothing here is a result.
+	const reached = options.adSpend
+		? arrivals(tallyArrivals(options.adSpend.rows), options.adSpend.campaigns)
+		: null;
 
 	/** Account conversion rate, used to ask whether a zero is evidence. */
 	const accountConvRate = totalActionSessions > 0 ? totalCompleted / totalActionSessions : 0;
@@ -2907,6 +2958,10 @@ export function buildTrafficStatement(
 						since: options.adSpend.since,
 						until: options.adSpend.until,
 					}
+				: null,
+		arrivals:
+			reached && options.adSpend
+				? { ...reached, since: options.adSpend.since, until: options.adSpend.until }
 				: null,
 		creativePower: (() => {
 			const ok = [...byCreative.values()]

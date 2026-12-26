@@ -190,6 +190,7 @@ const PLACEMENT_NAME: Record<string, string> = {
 	fb: "Facebook",
 	ig: "Instagram",
 	msg: "Messenger",
+	facebook_feed: "Facebook Feed",
 	facebook_mobile_feed: "Facebook Feed no celular",
 	facebook_desktop_feed: "Facebook Feed no computador",
 	facebook_mobile_reels: "Facebook Reels",

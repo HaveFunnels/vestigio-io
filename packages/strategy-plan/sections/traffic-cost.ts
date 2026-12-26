@@ -26,7 +26,7 @@ const MIN_CAMPAIGN_SESSIONS = 10;
 
 /** Below this share of visits with a known place, splitting the campaign's
  *  spend by place would charge the known ones for the unknown. */
-const MIN_PLACED_SHARE = 0.8;
+export const MIN_PLACED_SHARE = 0.8;
 
 const MIN_PLACE_SESSIONS = 50;
 
@@ -46,7 +46,7 @@ const MIN_EXPECTED = 3;
  *  this small a part of it, and the other way around. */
 const NEGLIGIBLE_SHARE = 0.05;
 
-const FEEDS: ReadonlySet<string> = new Set(["facebook_mobile_feed", "facebook_desktop_feed"]);
+export const FEEDS: ReadonlySet<string> = new Set(["facebook_mobile_feed", "facebook_desktop_feed"]);
 
 export interface CostTally {
 	/** Campaign key: the platform's id, or the name when there is none. */
@@ -62,6 +62,8 @@ export interface SpendRow {
 	id: string;
 	name: string;
 	placements: Record<string, number>;
+	clicks?: Record<string, number>;
+	page_views?: Record<string, number>;
 }
 
 export interface Cost {
@@ -97,25 +99,24 @@ const cost = (spend: number, results: number): Cost => ({
 	perResult: results > 0 ? spend / results : null,
 });
 
-const sum = (values: Iterable<number>) => [...values].reduce((n, v) => n + v, 0);
+export const sum = (values: Iterable<number>) => [...values].reduce((n, v) => n + v, 0);
 
-export function adCosts(tallies: CostTally[], spend: SpendRow[]): AdCosts {
+/**
+ * One pixel campaign to the ad account rows it stands for.
+ *
+ * A visit without an id can only be matched by name, and the name may cover
+ * several campaigns, or one that other visits already matched by id. That
+ * last case gets nothing: its rows are taken.
+ */
+export function matchCampaigns(
+	seen: Map<string, { name: string; sessions: number }>,
+	spend: SpendRow[],
+): Map<string, SpendRow[]> {
 	const byId = new Map(spend.map((c) => [c.id, c]));
 	const nameOf = (s: string) => s.trim().toLowerCase();
 	const byName = new Map<string, SpendRow[]>();
 	for (const c of spend) byName.set(nameOf(c.name), [...(byName.get(nameOf(c.name)) ?? []), c]);
 
-	// One pixel campaign to the spend rows it stands for. A visit without an
-	// id can only be matched by name, and the name may cover several
-	// campaigns, or one that other visits already matched by id. That last
-	// case gets nothing: its spend is taken.
-	const seen = new Map<string, { name: string; sessions: number; results: number }>();
-	for (const t of tallies) {
-		const c = seen.get(t.campaign) ?? { name: t.name, sessions: 0, results: 0 };
-		c.sessions += t.sessions;
-		c.results += t.results;
-		seen.set(t.campaign, c);
-	}
 	const taken = new Set([...seen.keys()].filter((k) => byId.has(k)));
 	const matched = new Map<string, SpendRow[]>();
 	for (const [key, c] of seen) {
@@ -124,6 +125,18 @@ export function adCosts(tallies: CostTally[], spend: SpendRow[]): AdCosts {
 		const rows = own ? [own] : (byName.get(nameOf(c.name)) ?? []);
 		if (rows.length > 0 && (own || !rows.some((r) => taken.has(r.id)))) matched.set(key, rows);
 	}
+	return matched;
+}
+
+export function adCosts(tallies: CostTally[], spend: SpendRow[]): AdCosts {
+	const seen = new Map<string, { name: string; sessions: number; results: number }>();
+	for (const t of tallies) {
+		const c = seen.get(t.campaign) ?? { name: t.name, sessions: 0, results: 0 };
+		c.sessions += t.sessions;
+		c.results += t.results;
+		seen.set(t.campaign, c);
+	}
+	const matched = matchCampaigns(seen, spend);
 
 	const campaigns = new Map<string, Cost>();
 	for (const [key, rows] of matched) {

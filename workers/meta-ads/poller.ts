@@ -86,6 +86,15 @@ export function messagingConversations(
 	return seen ? total : null;
 }
 
+/** One count out of the lists Meta sends clicks and actions in. */
+function countOf(
+	list: { action_type?: string; value?: string }[] | undefined,
+	type: string,
+): number {
+	const v = Number(list?.find((a) => a.action_type === type)?.value ?? 0);
+	return Number.isFinite(v) ? v : 0;
+}
+
 interface InsightsResponse {
 	data?: {
 		spend?: string;
@@ -429,6 +438,44 @@ export async function pollMetaAdsData(
 				byCampaign.set(rec.campaign_id, c);
 			}
 			matchedSpend = { ...period, utc_offset_hours: offset, campaigns: [...byCampaign.values()] };
+
+			// 1d. Clicks that left Meta for the site, over the same split. Its
+			// own request, so that Meta refusing it never costs us the spend.
+			// outbound_clicks and not inline_link_clicks: the latter also
+			// counts taps that open something inside Meta, like a form.
+			const clickRes = await graphGetAll<{
+				campaign_id?: string;
+				publisher_platform?: string;
+				platform_position?: string;
+				outbound_clicks?: { action_type?: string; value?: string }[];
+				actions?: { action_type?: string; value?: string }[];
+			}>(
+				`/${accountId}/insights?fields=campaign_id,outbound_clicks,actions&level=campaign` +
+					`&breakdowns=publisher_platform,platform_position` +
+					`&time_range=${encodeURIComponent(JSON.stringify(period))}&limit=500`,
+				activeToken,
+			);
+			if (!clickRes.ok) {
+				errors.push(`click_insights: ${clickRes.error}`);
+			} else {
+				const seesPages = clickRes.rows.some((r) => countOf(r.actions, "landing_page_view") > 0);
+				for (const c of byCampaign.values()) {
+					c.clicks = {};
+					if (seesPages) c.page_views = {};
+				}
+				for (const rec of clickRes.rows) {
+					const c = byCampaign.get(rec.campaign_id ?? "");
+					if (!c) continue;
+					const key = placementKeyFromInsights(
+						rec.publisher_platform ?? "",
+						rec.platform_position ?? "",
+					);
+					const clicks = countOf(rec.outbound_clicks, "outbound_click");
+					const views = countOf(rec.actions, "landing_page_view");
+					if (c.clicks && clicks > 0) c.clicks[key] = (c.clicks[key] ?? 0) + clicks;
+					if (c.page_views && views > 0) c.page_views[key] = (c.page_views[key] ?? 0) + views;
+				}
+			}
 		}
 	}
 

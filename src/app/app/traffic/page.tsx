@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import PageHeader from "@/components/console/PageHeader";
+import ArrivalsCard, { type ArrivalsView } from "@/components/app/ArrivalsCard";
 import CampaignPill from "@/components/app/CampaignPill";
 import MetricInfo from "@/components/app/MetricInfo";
 import OpenTheCount from "@/components/app/OpenTheCount";
@@ -188,6 +189,7 @@ interface Statement {
 		results: number;
 		perResult: number | null;
 	} | null;
+	arrivals: ArrivalsView | null;
 	searchTerms: {
 		term: string;
 		sessions: number;
@@ -1527,24 +1529,36 @@ export default function TrafficStatementPage() {
 			    in-app webview), so averaging them into the rate the
 			    verdicts are calibrated on would move every threshold
 			    without anyone deciding to. Different finding, different
-			    owner: page delivery, not ad targeting. */}
-			{data.notLoaded.withPaidMarker > 0 && (
-				<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
-					<div className="mb-1 text-[14.5px] font-semibold text-content">
-						Quem clicou e nem chegou a ver a página
+			    owner: page delivery, not ad targeting.
+
+			    With an ad account connected the card starts one step
+			    earlier, at the clicks Meta counted, and every number in
+			    it is of the ad account's days. The two versions never
+			    show together: the second is the tail of the first. */}
+			{data.arrivals ? (
+				<ArrivalsCard
+					arrivals={data.arrivals}
+					labelOf={(name) => data.campaigns.find((c) => c.name === name)?.displayName ?? name}
+				/>
+			) : (
+				data.notLoaded.withPaidMarker > 0 && (
+					<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
+						<div className="mb-1 text-[14.5px] font-semibold text-content">
+							Quem clicou e nem chegou a ver a página
+						</div>
+						<p className="text-[15px] leading-relaxed text-content">
+							Em <strong>{n(data.notLoaded.withPaidMarker)}</strong>{" "}
+							{data.notLoaded.withPaidMarker === 1 ? "clique" : "cliques"} no anúncio, a pessoa
+							saiu antes de dar tempo de ver qualquer coisa.
+						</p>
+						<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
+							Aqui o problema pode ser a velocidade da página, não o anúncio. Abra o seu site
+							pelo celular, sem Wi-Fi, e veja quanto demora. Esses cliques não estão somados às{" "}
+							{LOST.many}, porque não dá para saber se a pessoa desistiu ou se a página não
+							abriu a tempo.
+						</p>
 					</div>
-					<p className="text-[15px] leading-relaxed text-content">
-						Em <strong>{n(data.notLoaded.withPaidMarker)}</strong>{" "}
-						{data.notLoaded.withPaidMarker === 1 ? "clique" : "cliques"} no anúncio, a pessoa
-						saiu antes de dar tempo de ver qualquer coisa.
-					</p>
-					<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-						Aqui o problema pode ser a velocidade da página, não o anúncio. Abra o seu site
-						pelo celular, sem Wi-Fi, e veja quanto demora. Esses cliques não estão somados às{" "}
-						{LOST.many}, porque não dá para saber se a pessoa desistiu ou se a página não
-						abriu a tempo.
-					</p>
-				</div>
+				)
 			)}
 
 			{/* The human column, placed right after the drift sentence

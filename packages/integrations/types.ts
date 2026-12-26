@@ -157,7 +157,17 @@ export interface MetaAdsMatchedSpend {
   /** Hours from UTC of that time zone, to cut the pixel's visits alike. */
   utc_offset_hours: number;
   /** Placement keys come from meta-ads-placements.ts. */
-  campaigns: { id: string; name: string; placements: Record<string, number> }[];
+  campaigns: {
+    id: string;
+    name: string;
+    placements: Record<string, number>;
+    /** Clicks that left Meta, by placement. Absent when Meta refused that
+     *  call, or in a summary stored before we asked. */
+    clicks?: Record<string, number>;
+    /** Times Meta itself saw the page open after the click. Absent when the
+     *  account reports none, which mostly means Meta's pixel is not there. */
+    page_views?: Record<string, number>;
+  }[];
 }
 
 export interface GoogleAdsSnapshotData {

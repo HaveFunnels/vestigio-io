@@ -25,6 +25,7 @@ function meta(over: Record<string, () => { status?: number; body: unknown }> = {
 		}),
 		campaigns: () => ({ body: { data: [{ campaign_id: "1", campaign_name: "A", spend: "300" }] } }),
 		placements: () => ({ body: { data: [] } }),
+		clicks: () => ({ body: { data: [] } }),
 		ads: () => ({ body: { data: [] } }),
 		...over,
 	};
@@ -36,7 +37,9 @@ function meta(over: Record<string, () => { status?: number; body: unknown }> = {
 			: !u.pathname.endsWith("/insights")
 				? "account"
 				: u.searchParams.has("breakdowns")
-					? "placements"
+					? u.searchParams.get("fields")!.includes("outbound_clicks")
+						? "clicks"
+						: "placements"
 					: u.searchParams.get("level") === "campaign"
 						? "campaigns"
 						: "total";
@@ -106,7 +109,7 @@ describe("spend by place", () => {
 		const r = await poll();
 		expect(r.errors).toEqual([]);
 		expect(r.data.matched_spend!.campaigns).toEqual([
-			{ id: "1", name: "C1", placements: { an: 10.3, instagram_reels: 5 } },
+			{ id: "1", name: "C1", placements: { an: 10.3, instagram_reels: 5 }, clicks: {} },
 		]);
 		expect(urls.some((u) => u.searchParams.get("after") === "abc")).toBe(true);
 		expect(urls.every((u) => u.pathname.startsWith("/v27.0/"))).toBe(true);
@@ -119,6 +122,59 @@ describe("spend by place", () => {
 		expect(r.data.ad_spend_30d).toBe(300);
 		expect(r.failed).toBe(false);
 		expect(r.errors[0]).toContain("placement_insights");
+	});
+
+	const clicked = (id: string, position: string, clicks: string, views?: string) => ({
+		campaign_id: id,
+		publisher_platform: "instagram",
+		platform_position: position,
+		outbound_clicks: [{ action_type: "outbound_click", value: clicks }],
+		actions: [
+			{ action_type: "link_click", value: "999" },
+			...(views ? [{ action_type: "landing_page_view", value: views }] : []),
+		],
+	});
+	const spends = () => ({ body: { data: [row("1", "instagram", "feed", "5")] } });
+
+	it("puts clicks to the site, and pages Meta saw open, next to the spend", async () => {
+		const urls = meta({
+			placements: spends,
+			clicks: () => ({
+				body: { data: [clicked("1", "feed", "40", "30"), clicked("8", "feed", "7")] },
+			}),
+		});
+		const r = await poll();
+		expect(r.data.matched_spend!.campaigns).toEqual([
+			{
+				id: "1",
+				name: "C1",
+				placements: { instagram_feed: 5 },
+				clicks: { instagram_feed: 40 },
+				page_views: { instagram_feed: 30 },
+			},
+		]);
+		const ranges = urls
+			.filter((u) => u.searchParams.has("breakdowns"))
+			.map((u) => u.searchParams.get("time_range"));
+		expect(ranges).toHaveLength(2);
+		expect(ranges[0]).toBe(ranges[1]);
+	});
+
+	it("does not call a missing Meta pixel zero pages", async () => {
+		meta({ placements: spends, clicks: () => ({ body: { data: [clicked("1", "feed", "40")] } }) });
+		expect((await poll()).data.matched_spend!.campaigns[0].page_views).toBeUndefined();
+	});
+
+	it("keeps the spend when Meta refuses the clicks", async () => {
+		meta({
+			placements: spends,
+			clicks: () => ({ status: 400, body: { error: { message: "invalid combination" } } }),
+		});
+		const r = await poll();
+		expect(r.data.matched_spend!.campaigns).toEqual([
+			{ id: "1", name: "C1", placements: { instagram_feed: 5 } },
+		]);
+		expect(r.errors[0]).toContain("click_insights");
 	});
 
 	it("does not ask before the pixel has run", async () => {

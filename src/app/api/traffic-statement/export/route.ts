@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { resolveOrgContext } from "@/libs/resolve-org";
 import { RULER_VERSION } from "../../../../../packages/strategy-plan/sections/traffic-statement";
+import { MEASUREMENT_CHANGED_ON } from "../../../../../packages/strategy-plan/sections/measurement-change";
 
 // ──────────────────────────────────────────────
 // The series, as a file the customer owns.
@@ -118,6 +119,8 @@ export async function GET() {
 			`#   WhatsApp ou telefone, e nao abriu uma segunda pagina.`,
 			`# Linhas com regua diferente foram medidas com outra definicao e nao`,
 			`#   devem ser comparadas diretamente.`,
+			`# Em ${MEASUREMENT_CHANGED_ON} a medicao passou a registrar tambem quem sai nos`,
+			`#   primeiros segundos. Nao compare a porcentagem de antes com a de depois.`,
 		].join("\n");
 
 		const csv = `${preamble}\n${head}\n${body.join("\n")}\n`;

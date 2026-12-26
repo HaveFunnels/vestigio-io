@@ -17,7 +17,13 @@
       "integrity": "sha384-WHt/laePd0swmdxTGbT6Jp7Nd9isWDz+1BYP4McENbUgu6+pUaCD2xjBc7uGnm9q",
       "bytes": 57456,
       "frozenAt": "2026-09-09T17:57:13.804Z"
+    },
+    "2.7": {
+      "path": "/snippet/v2.7/vestigio.js",
+      "integrity": "sha384-BsRFKso4sgwNxtD5sGhB1wp8k53XUzdCxJtShbkR9OrgcEaiMlog4ZDAZf6OGPvL",
+      "bytes": 64334,
+      "frozenAt": "2026-12-26T16:39:42.423Z"
     }
   },
-  "latest": "2.6"
+  "latest": "2.7"
 }

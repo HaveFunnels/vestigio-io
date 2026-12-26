@@ -9,6 +9,10 @@ import OpenTheCount from "@/components/app/OpenTheCount";
 import Scoreboard, { type ScoreboardData } from "@/components/app/Scoreboard";
 import GroundTruthColumn, { type StitchData } from "@/components/app/GroundTruthColumn";
 import Sparkline from "@/components/app/Sparkline";
+import {
+	MEASUREMENT_CHANGED_ON,
+	crossesMeasurementChange,
+} from "../../../../packages/strategy-plan/sections/measurement-change";
 import WhatWorks from "@/components/app/WhatWorks";
 import {
 	IconBetter,
@@ -320,6 +324,8 @@ interface SeriesPoint {
 
 interface TrafficSeries {
 	account: SeriesPoint[];
+	trend: SeriesPoint[];
+	measurementChangedOn: string | null;
 	byPage: Record<string, SeriesPoint[]>;
 	since: string | null;
 	driftPoints: number | null;
@@ -451,6 +457,7 @@ export default function TrafficStatementPage() {
 	const [moves, setMoves] = useState<TrafficMove[]>([]);
 	const [platformConversations, setPlatformConversations] = useState<number | null>(null);
 	const [series, setSeries] = useState<TrafficSeries | null>(null);
+	const [periodComparable, setPeriodComparable] = useState(true);
 	const [scoreboard, setScoreboard] = useState<ScoreboardData | null>(null);
 	const [stitch, setStitch] = useState<StitchData | null>(null);
 	const [conversionModel, setConversionModel] = useState<string | null>(null);
@@ -503,6 +510,7 @@ export default function TrafficStatementPage() {
 							: null,
 					);
 					setSeries(body.series ?? null);
+					setPeriodComparable(body.periodComparable !== false);
 					setScoreboard(body.scoreboard ?? null);
 					setStitch(body.stitch ?? null);
 					setConversionModel(body.conversionModel ?? null);
@@ -673,7 +681,14 @@ export default function TrafficStatementPage() {
 	// No campaign has a previous baseline, so this account has not been
 	// measured for a full period yet. Used to show the connect-your-ad-
 	// account ask prominently once, instead of on every single load.
-	const isFirstWindow = data.campaigns.every((c) => c.deltaPoints === null);
+	// Would a change made today get a before and after? It takes 21 days
+	// before it (COMPARE_DAYS) measured the way we measure now.
+	const fixComparable = !crossesMeasurementChange(
+		new Date(Date.now() - 21 * 86400000),
+		new Date(),
+	);
+	const isFirstWindow =
+		periodComparable && data.campaigns.every((c) => c.deltaPoints === null);
 
 	// The page view, promoted from a footnote to the lead. It is the
 	// only view that works for an account whose campaigns are each too
@@ -780,8 +795,10 @@ export default function TrafficStatementPage() {
 					{decisionCount > 0 || badPlacements.length > 0 ? (
 						<>
 							Abaixo está onde continuar e o que mudar primeiro. Fez a mudança? Clique em{" "}
-							<strong className="text-content">Fiz isso</strong> e, três semanas depois,
-							mostramos se funcionou.
+							<strong className="text-content">Fiz isso</strong>{" "}
+							{fixComparable
+								? "e, três semanas depois, mostramos se funcionou."
+								: "para guardar a data e a foto da página."}
 						</>
 					) : (
 						<>
@@ -1466,15 +1483,23 @@ export default function TrafficStatementPage() {
 						Está melhorando ou piorando?
 					</h2>
 					<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-						<Sparkline points={series.account} />
+						<Sparkline points={series.trend} />
 						<p className="min-w-60 flex-1 text-[13.5px] leading-relaxed text-content-secondary">
-							{series.driftPoints === null ? (
+							{series.driftPoints === null && series.measurementChangedOn ? (
 								<>
-									Medimos há {series.account.length} semanas. Com mais algumas já dá para
+									Em {dayMonth(series.measurementChangedOn)} passamos a registrar também quem
+									sai nos primeiros segundos, que em alguns celulares escapava da conta. A
+									porcentagem de visitas perdidas pode subir por causa disso, sem nada ter
+									piorado, então não comparamos as semanas de antes com as de depois. A
+									tendência volta quando houver 4 semanas medidas do jeito novo.
+								</>
+							) : series.driftPoints === null ? (
+								<>
+									Medimos há {series.trend.length} semanas. Com mais algumas já dá para
 									dizer.
 								</>
 							) : Math.abs(series.driftPoints) < 3 ? (
-								<>Está igual há {series.account.length} semanas.</>
+								<>Está igual há {series.trend.length} semanas.</>
 							) : (
 								<>
 									<strong
@@ -1487,7 +1512,7 @@ export default function TrafficStatementPage() {
 									De cada 100 visitas pagas, cerca de{" "}
 									{Math.round(Math.abs(series.driftPoints))}{" "}
 									{series.driftPoints > 0 ? "a mais" : "a menos"} se perdem do que há{" "}
-									{series.account.length} semanas.
+									{series.trend.length} semanas.
 									{/* Measured on the live account: of 34,5 points of
 									    drift, 23,1 were mix and minus 0,2 behaviour. The
 									    campaigns did not get worse, the operator moved
@@ -1885,7 +1910,9 @@ export default function TrafficStatementPage() {
 											</div>
 										) : (
 											<div className="mt-1 text-[11px] text-content-faint">
-												sem período anterior para comparar
+												{periodComparable
+													? "sem período anterior para comparar"
+													: `sem comparação: nossa medição mudou em ${dayMonth(MEASUREMENT_CHANGED_ON)}`}
 											</div>
 										)}
 										<div className="mt-1">

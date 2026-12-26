@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { MEASUREMENT_CHANGED_ON, weekIsAfterChange } from "./measurement-change";
 
 // ──────────────────────────────────────────────
 // Reading the memory.
@@ -34,7 +35,13 @@ export interface SeriesPoint {
 export interface TrafficSeries {
 	/** The account as a whole, by week, oldest first. */
 	account: SeriesPoint[];
-	/** Per landing path, for the sparkline inside each row. */
+	/** The weeks that can be compared with each other: all of them
+	 *  measured the way we measure today. */
+	trend: SeriesPoint[];
+	/** Set while `account` still holds weeks from before the change. */
+	measurementChangedOn: string | null;
+	/** Per landing path, for the sparkline inside each row. Comparable
+	 *  weeks only, because the line is coloured by its direction. */
 	byPage: Record<string, SeriesPoint[]>;
 	/** How far back the memory actually goes. Null when empty. */
 	since: string | null;
@@ -217,7 +224,8 @@ export async function readTrafficSeries(
 			blindPct: Math.round((1000 * blind) / sessions) / 10,
 		};
 		if (r.dimension === "account") account.push(point);
-		else if (r.dimension === "page") (byPage[r.key] ??= []).push(point);
+		else if (r.dimension === "page" && weekIsAfterChange(point.week))
+			(byPage[r.key] ??= []).push(point);
 	}
 
 	// Campaign rows are collected without the MIN_WEEK_SESSIONS gate
@@ -232,16 +240,19 @@ export async function readTrafficSeries(
 		byCampaignWeek.set(wk, m);
 	}
 
+	const trend = account.filter((p) => weekIsAfterChange(p.week));
 	const driftPoints =
-		account.length >= MIN_WEEKS_FOR_DRIFT
-			? Math.round((account[account.length - 1].blindPct - account[0].blindPct) * 10) / 10
+		trend.length >= MIN_WEEKS_FOR_DRIFT
+			? Math.round((trend[trend.length - 1].blindPct - trend[0].blindPct) * 10) / 10
 			: null;
 
 	return {
 		account,
+		trend,
+		measurementChangedOn: trend.length < account.length ? MEASUREMENT_CHANGED_ON : null,
 		byPage,
 		since: account[0]?.week ?? null,
 		driftPoints,
-		drift: decomposeDrift(account, byCampaignWeek),
+		drift: decomposeDrift(trend, byCampaignWeek),
 	};
 }

@@ -2,6 +2,7 @@ import type { PrismaClient } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { RULER_VERSION, marginOfError, type TrafficStatement } from "./traffic-statement";
 import { splitDecisions } from "./traffic-fix-steps";
+import { crossesMeasurementChange } from "./measurement-change";
 
 // ──────────────────────────────────────────────
 // The scoreboard of our own recommendations.
@@ -62,6 +63,9 @@ const SCORED: ReadonlySet<string> = new Set([
 /** How long before a verdict can be judged. Shorter than this and we
  *  are measuring noise; the operator has not had time to act. */
 export const DAYS_BEFORE_SCORING = 21;
+
+/** Days of visits behind the rate a verdict was issued with. */
+const CLAIM_WINDOW_DAYS = 30;
 
 /**
  * Verdicts whose requested action IS to stop sending traffic to the
@@ -318,6 +322,8 @@ export function judge(args: {
 	originalSessions: number;
 	rulerThen: number;
 	rulerNow: number;
+	/** The two rates come from visits collected in different ways. */
+	measurementChanged?: boolean;
 	/**
 	 * Did the operator log a change touching this campaign after we
 	 * spoke? The only evidence of adherence this product can actually
@@ -393,6 +399,9 @@ export function judge(args: {
 	// They said they did it and we can still see it, so adherence is known
 	// here too. It never touches the outcome: the rate moved or it did not.
 	const acted = args.loggedChange ? true : null;
+	// After the traffic check on purpose: traffic that stopped is still
+	// visible across the change, a rate is not.
+	if (args.measurementChanged) return { outcome: "indefinido", acted, moneyFell };
 	const delta = args.laterPct - args.claimedPct;
 
 	// Regression to the mean, which this design invites by construction:
@@ -660,6 +669,10 @@ export async function scoreVerdicts(
 			([b, a]) => b !== null && b !== undefined && a !== null && a !== undefined,
 		);
 
+		const measurementChanged = crossesMeasurementChange(
+			new Date(v.issuedAt.getTime() - CLAIM_WINDOW_DAYS * 86400000),
+			now,
+		);
 		const { outcome, acted, moneyFell } = judge({
 			verdict: v.verdict,
 			loggedChange,
@@ -671,6 +684,7 @@ export async function scoreVerdicts(
 			originalSessions: v.sessions,
 			rulerThen: v.rulerVersion,
 			rulerNow: RULER_VERSION,
+			measurementChanged,
 		});
 		if (moneyFell) moneyFellSeen++;
 		const days = Math.round((now.getTime() - v.issuedAt.getTime()) / 86400000);
@@ -682,7 +696,8 @@ export async function scoreVerdicts(
 			 WHERE "id" = $1`,
 			v.id,
 			outcome,
-			laterPct,
+			// Printed beside the claim, so it has to be comparable to it.
+			measurementChanged ? null : laterPct,
 			days,
 			acted,
 		);

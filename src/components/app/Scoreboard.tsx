@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import MetricInfo from "@/components/app/MetricInfo";
+import { MEASUREMENT_CHANGED_ON } from "../../../packages/strategy-plan/sections/measurement-change";
 
 /** Local, because this component does not import the traffic page's
  *  formatters and a one-decimal percentage does not warrant a shared
@@ -118,6 +119,7 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 	// anything.
 	const hits = data.melhorou;
 	const rate = data.judged > 0 ? Math.round((100 * hits) / data.judged) : null;
+	const untold = data.rows.filter((r) => r.outcome === "indefinido").length;
 	const oldest = data.rows[data.rows.length - 1]?.issuedAt ?? null;
 
 	return (
@@ -212,6 +214,18 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 					{data.cumprido === 1 ? "" : "s"}, pelo que você marcou, e as visitas pararam de
 					chegar. Não conta como acerto nem como erro, porque depois de desligado não há mais
 					o que medir.
+				</p>
+			)}
+
+			{untold > 0 && (
+				<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
+					{data.cumprido > 0 ? "Também fora" : "Fora"} dessa conta:{" "}
+					<strong className="text-content">
+						{untold} {untold === 1 ? "recomendação" : "recomendações"}
+					</strong>{" "}
+					sem resposta. Nossa medição mudou em {MEASUREMENT_CHANGED_ON.slice(8, 10)}/
+					{MEASUREMENT_CHANGED_ON.slice(5, 7)}, e a porcentagem de antes não se compara com a de
+					depois.
 				</p>
 			)}
 

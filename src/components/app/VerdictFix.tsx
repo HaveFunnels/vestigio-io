@@ -11,6 +11,7 @@ import {
 	type PageFacts,
 } from "../../../packages/strategy-plan/sections/traffic-fix-steps";
 import type { FixResult } from "../../../packages/strategy-plan/sections/traffic-fixes";
+import { MEASUREMENT_CHANGED_ON } from "../../../packages/strategy-plan/sections/measurement-change";
 
 // ──────────────────────────────────────────────
 // What turns a verdict into something done: the page as the visitor saw
@@ -39,6 +40,7 @@ export interface MarkedFix {
 	verdict: string;
 	happenedOn: string;
 	readyOn: string;
+	noRate: boolean;
 	result: FixResult | null;
 	beforePct: number | null;
 	afterPct: number | null;
@@ -203,7 +205,9 @@ export default function VerdictFix({
 							Feito em {dayMonth(marked.happenedOn)}
 						</span>
 						<span className={`text-[12px] ${c.quiet}`}>
-							O antes e depois sai em {dayMonth(marked.readyOn)}.
+							{marked.noRate
+								? `Sem antes e depois: nossa medição mudou em ${dayMonth(MEASUREMENT_CHANGED_ON)}.`
+								: `O antes e depois sai em ${dayMonth(marked.readyOn)}.`}
 						</span>
 						<button
 							type="button"
@@ -334,9 +338,13 @@ const DID: Record<string, string> = {
  *  weeks may hold a price change or a holiday. */
 function outcome(f: MarkedFix): { text: string; tone: string } {
 	const quiet = "text-content-secondary";
+	const changed = {
+		text: `Nossa medição mudou em ${dayMonth(MEASUREMENT_CHANGED_ON)}, no meio deste período, então o antes e o depois não se comparam.`,
+		tone: quiet,
+	};
 	switch (f.result) {
 		case null:
-			return { text: `O antes e depois sai em ${dayMonth(f.readyOn)}.`, tone: quiet };
+			return f.noRate ? changed : { text: `O antes e depois sai em ${dayMonth(f.readyOn)}.`, tone: quiet };
 		case "melhorou":
 			return { text: "As visitas perdidas caíram.", tone: "text-accent-text" };
 		case "piorou":
@@ -354,6 +362,8 @@ function outcome(f: MarkedFix): { text: string; tone: string } {
 			};
 		case "sem_base":
 			return { text: "Teve poucas visitas para comparar.", tone: quiet };
+		case "medicao_mudou":
+			return changed;
 	}
 }
 

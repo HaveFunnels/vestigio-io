@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { crossesMeasurementChange } from "./measurement-change";
 
 // ──────────────────────────────────────────────
 // Stitching the measured column to the one only the operator can fill.
@@ -169,6 +170,8 @@ export function stitch(
 		const a = weeks[i - 1];
 		const b = weeks[i];
 		if (a.outcome === null || b.outcome === null || a.outcome === 0) continue;
+		const lastDay = new Date(Date.parse(`${b.week}T00:00:00.000Z`) + 6 * 86400000);
+		if (crossesMeasurementChange(a.week, lastDay)) continue;
 
 		const rateMove = b.blindPct - a.blindPct;
 		const outcomeMove = (b.outcome - a.outcome) / a.outcome;

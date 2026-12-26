@@ -1,5 +1,12 @@
 /**
- * Vestigio Behavioral Intelligence Snippet v2.6
+ * Vestigio Behavioral Intelligence Snippet v2.7
+ *
+ * v2.7 (2026-12-26): events are sent as soon as the page leaves the
+ * screen (visibilitychange, pagehide), not only on the 5s interval or on
+ * beforeunload, which phone browsers and in-app browsers may never fire.
+ * Quick exits used to vanish there. One page_leave per departure. Also
+ * the first pinned version with the 10% scroll milestone, the extra ad
+ * parameters and contact handoff tracking.
  *
  * v2.6 (2026-09-09): confirmation hardening — a lone title/H1 word match
  * no longer asserts a completed purchase on a transaction surface
@@ -67,6 +74,7 @@
   var scrollReached = {};
   var clickBuffer = [];
   var pageEntryTime = Date.now();
+  var leaving = false;          // page_leave already emitted for this departure
   var attribution = {};
   var currentMilestone = null; // tracks highest milestone reached
   var lastActivityTime = Date.now();
@@ -395,11 +403,10 @@
     // Flush on interval
     setInterval(flush, BATCH_INTERVAL);
 
-    // Flush on unload
-    window.addEventListener('beforeunload', function() {
-      emit('page_leave', { time_on_page_ms: Date.now() - pageEntryTime });
-      flush(true);
-    });
+    // Flush on exit. No single event fires everywhere: phones may skip
+    // beforeunload, older Safari skips visibilitychange on navigation.
+    window.addEventListener('beforeunload', leavePage);
+    window.addEventListener('pagehide', leavePage);
   }
 
   // ── Session Management ──
@@ -1329,10 +1336,21 @@
   // ── Visibility ──
   function bindVisibility() {
     document.addEventListener('visibilitychange', function() {
-      if (document.hidden) {
-        emit('page_leave', { time_on_page_ms: Date.now() - pageEntryTime, visibility: true });
-      }
+      if (document.hidden) leavePage();
+      else leaving = false;
     });
+    // A page restored from the back/forward cache is a new departure.
+    window.addEventListener('pageshow', function() { leaving = false; });
+  }
+
+  // One departure fires up to three browser events. Counting each would
+  // push a two-event visit over the three-event floor the reports use.
+  function leavePage() {
+    if (!leaving) {
+      leaving = true;
+      emit('page_leave', { time_on_page_ms: Date.now() - pageEntryTime });
+    }
+    flush(true);
   }
 
   // ── Semantic Label Extraction (NO PII) ──
@@ -1454,11 +1472,9 @@
       env_id: envId,
     });
 
-    if (sync && navigator.sendBeacon) {
-      navigator.sendBeacon(ENDPOINT, payload);
-    } else {
-      sendPayload(payload, 0);
-    }
+    // sendBeacon returns false when the browser refuses the payload.
+    if (sync && navigator.sendBeacon && navigator.sendBeacon(ENDPOINT, payload)) return;
+    sendPayload(payload, 0);
   }
 
   // ── Boot ──

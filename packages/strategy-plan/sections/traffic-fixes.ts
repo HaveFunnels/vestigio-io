@@ -5,6 +5,7 @@ import {
 	OUTCOME_MATERIAL_POINTS,
 	PAUSED_SHARE,
 } from "./traffic-scoreboard";
+import { crossesMeasurementChange } from "./measurement-change";
 
 // ──────────────────────────────────────────────
 // "Fiz isso", and what happened after.
@@ -45,11 +46,16 @@ export type FixResult =
 	/** Marked as switched off, and visits kept arriving. */
 	| "continua"
 	/** Too few visits on one of the sides. */
-	| "sem_base";
+	| "sem_base"
+	/** The two sides were measured in different ways. */
+	| "medicao_mudou";
 
 export interface FixComparison {
 	/** First day the comparison is complete (UTC, YYYY-MM-DD). */
 	readyOn: string;
+	/** True when no rate will come out of this one, known from the day it
+	 *  is marked so the screen does not promise it. */
+	noRate: boolean;
 	/** Null while the after side is still filling up. No partial number:
 	 *  half a window invites a conclusion the other half can undo. */
 	result: FixResult | null;
@@ -81,8 +87,15 @@ export function compareFix(args: {
 }): FixComparison {
 	// The action day belongs to neither side: it holds both versions.
 	const readyOn = dayPlus(args.happenedOn, COMPARE_DAYS + 1);
+	const switchOff = SWITCH_OFF.has(args.verdict);
+	const changed = crossesMeasurementChange(
+		dayPlus(args.happenedOn, -COMPARE_DAYS),
+		dayPlus(args.happenedOn, COMPARE_DAYS),
+	);
+	const noRate = changed && !switchOff;
 	const waiting: FixComparison = {
 		readyOn,
+		noRate,
 		result: null,
 		beforePct: null,
 		afterPct: null,
@@ -91,21 +104,24 @@ export function compareFix(args: {
 	};
 	if (args.today < readyOn) return waiting;
 
-	const beforePct = rate(args.before);
-	const afterPct = rate(args.after);
+	const show = (t: Tally) => (changed ? null : rate(t));
+	const beforePct = show(args.before);
+	const afterPct = show(args.after);
 	const done = (result: FixResult): FixComparison => ({
 		readyOn,
+		noRate,
 		result,
 		beforePct,
 		afterPct,
-		accountBeforePct: rate(args.accountBefore),
-		accountAfterPct: rate(args.accountAfter),
+		accountBeforePct: show(args.accountBefore),
+		accountAfterPct: show(args.accountAfter),
 	});
 
 	if (args.before.sessions < MIN_SESSIONS_TO_COMPARE) return done("sem_base");
 	const stopped = args.after.sessions / args.before.sessions < PAUSED_SHARE;
 	if (stopped) return done("parou");
-	if (SWITCH_OFF.has(args.verdict)) return done("continua");
+	if (switchOff) return done("continua");
+	if (changed) return done("medicao_mudou");
 	if (args.after.sessions < MIN_SESSIONS_TO_COMPARE) return done("sem_base");
 
 	// The scoreboard's own bar, so the two can never disagree about

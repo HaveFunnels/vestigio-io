@@ -10,6 +10,7 @@ import {
 	type StatementSessionInput,
 	type TrafficMove,
 } from "../../packages/strategy-plan/sections/traffic-statement";
+import { crossesMeasurementChange } from "../../packages/strategy-plan/sections/measurement-change";
 
 // ──────────────────────────────────────────────
 // Weekly traffic-move alert.
@@ -118,6 +119,12 @@ export async function sendTrafficMoveAlerts(
 	let sent = 0;
 	let skipped = 0;
 	let silent = 0;
+
+	// The two weeks were measured in different ways, so a rise between
+	// them is not news about anybody's site.
+	if (crossesMeasurementChange(new Date(now.getTime() - 2 * WEEK_MS), now)) {
+		return { sent, skipped, silent };
+	}
 
 	const environments = await prisma.environment.findMany({
 		where: {

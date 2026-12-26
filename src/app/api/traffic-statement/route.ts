@@ -12,6 +12,7 @@ import {
 	MIN_SESSIONS_PER_MOVE,
 	type StatementSessionInput,
 } from "../../../../packages/strategy-plan/sections/traffic-statement";
+import { crossesMeasurementChange } from "../../../../packages/strategy-plan/sections/measurement-change";
 
 /**
  * GET /api/traffic-statement — Authenticated.
@@ -203,13 +204,16 @@ export async function GET(request: Request) {
 			console.error("[traffic-statement] declared", err);
 		}
 
+		// Both rates have to come from visits collected the same way.
+		const periodComparable =
+			parsedPrev.length === 0 || !crossesMeasurementChange(prevStart, end);
 		const statement = buildTrafficStatement(parsed, {
 			windowStart: start.toISOString().slice(0, 10),
 			windowEnd: end.toISOString().slice(0, 10),
 			conversionModel: profile?.conversionModel ?? null,
 			spendByCampaignId: ads.spend?.byCampaign ?? null,
 			adSpend,
-			previous: parsedPrev.length > 0 ? parsedPrev : null,
+			previous: periodComparable && parsedPrev.length > 0 ? parsedPrev : null,
 			declared,
 		});
 
@@ -238,7 +242,9 @@ export async function GET(request: Request) {
 			parsed.filter((r) => inRange(r, priorWeekStart, lastWeekStart)),
 			{ ...weekOpts, windowStart: priorWeekStart.toISOString().slice(0, 10) },
 		);
-		const moves = detectTrafficMoves(thisWeek, lastWeek);
+		const moves = crossesMeasurementChange(priorWeekStart, end)
+			? []
+			: detectTrafficMoves(thisWeek, lastWeek);
 
 		// The memory, read for the first time. It has been accumulating
 		// since the backfill and nothing consumed it, which is the
@@ -305,6 +311,7 @@ export async function GET(request: Request) {
 			// has answered nothing yet is exactly the case that matters.
 			conversionModel: profile?.conversionModel ?? null,
 			statement,
+			periodComparable,
 			platformConversations: ads.conversations,
 			adAccount,
 			adCurrency: ads.spend?.currency ?? null,

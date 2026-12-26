@@ -204,6 +204,15 @@ export async function GET(request: Request) {
 			console.error("[traffic-statement] declared", err);
 		}
 
+		// What the customer said about which page sells what.
+		const corrections = await prisma.trafficProductPage
+			.findMany({ where: { envId: orgCtx.envId }, select: { path: true, product: true } })
+			.catch((err) => {
+				// Costs the names they chose, never the statement.
+				console.error("[traffic-statement] products", err);
+				return [];
+			});
+
 		// Both rates have to come from visits collected the same way.
 		const periodComparable =
 			parsedPrev.length === 0 || !crossesMeasurementChange(prevStart, end);
@@ -215,6 +224,7 @@ export async function GET(request: Request) {
 			adSpend,
 			previous: periodComparable && parsedPrev.length > 0 ? parsedPrev : null,
 			declared,
+			products: new Map(corrections.map((c) => [c.path, c.product])),
 		});
 
 		// What moved, from the same rows. The statement on its own is a
@@ -311,6 +321,7 @@ export async function GET(request: Request) {
 			// has answered nothing yet is exactly the case that matters.
 			conversionModel: profile?.conversionModel ?? null,
 			statement,
+			productsCorrected: corrections.length > 0,
 			periodComparable,
 			platformConversations: ads.conversations,
 			adAccount,

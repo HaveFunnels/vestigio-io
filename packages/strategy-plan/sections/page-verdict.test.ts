@@ -51,7 +51,18 @@ const MUTE = { max_scroll_depth: 0, surface_progression: ["a"] };
 /** A visit that reached the checkout. */
 const LIVE = { max_scroll_depth: 70, checkout_reached: true, reached_thank_you: true };
 
-const WIN = { windowStart: "2026-10-09", windowEnd: "2026-11-08", conversionModel: "checkout" };
+/** Every page here sells the same thing. What changes when they do not is
+ *  in traffic-by-product.test.ts. */
+const ONE_PRODUCT = new Map(
+	["/grande", "/loja", "/outra", "/p", "/pagina", "/pagina-a", "/pagina-b", "/pequena", "/poucas", "/produto-bom", "/produto-ruim", "/so-uma", "/unica"].map((path) => [path, "Produto"]),
+);
+
+const WIN = {
+	windowStart: "2026-10-09",
+	windowEnd: "2026-11-08",
+	conversionModel: "checkout",
+	products: ONE_PRODUCT,
+};
 
 /**
  * Builds an account shaped like the real one: one page that holds most

@@ -1516,7 +1516,13 @@ describe("blaming the page requires the campaigns to agree", () => {
 				...onPage("777777777777", "/ok2", 400, 48),
 				...onPage("888888888888", "/ok3", 400, 40),
 			],
-			WIN,
+			{
+				...WIN,
+				// Five pages of one product.
+				products: new Map(
+					["/ruim", "/misto", "/ok1", "/ok2", "/ok3"].map((path) => [path, "Produto"]),
+				),
+			},
 		);
 		const ruim = st.landingPages.find((p) => p.path === "/ruim")!;
 		const misto = st.landingPages.find((p) => p.path === "/misto")!;

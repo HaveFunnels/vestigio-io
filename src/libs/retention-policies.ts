@@ -437,6 +437,7 @@ export const ENTITY_BOUNDED: Record<string, string> = {
 	FunnelModel: "One per environment, updated in place.",
 	CompetitorDomain: "A bounded set per environment.",
 	CustomMap: "One per user-created map.",
+	TrafficProductPage: "One per landing page the customer moved to another product, capped per environment.",
 	DashboardLayout: "One per user per dashboard.",
 	SavedView: "One per saved view.",
 	SuppressionRule: "One per rule an operator creates.",

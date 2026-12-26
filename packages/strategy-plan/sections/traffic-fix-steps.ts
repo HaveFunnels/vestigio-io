@@ -21,6 +21,10 @@ export const PHONE = { width: 390, height: 844 } as const;
 /** Above this, half of the arrivals wait longer than most people do. */
 const SLOW_LOAD_MS = 3000;
 
+/** The engine's PAGE_ALONE_FLOOR: what a page loses before it is a
+ *  problem without another page to compare it with. */
+export const PAGE_FLOOR_PCT = 40;
+
 /** What was measured on the first screen of a paid landing page. */
 export interface PageFacts {
 	headline: string | null;
@@ -113,6 +117,9 @@ export function whatWorks<
 	campaigns: C[];
 	landingPages: G[];
 	adCost?: { perResult: number | null } | null;
+	/** Whether results are measured at all, when the rows are only part of
+	 *  the account. A product that sold nothing is not one we cannot see. */
+	measured?: boolean;
 }): {
 	measured: boolean;
 	placements: P[];
@@ -122,7 +129,7 @@ export function whatWorks<
 	pages: G[];
 	scale: C | null;
 } {
-	const measured = input.campaigns.some((c) => c.pauseCost > 0);
+	const measured = input.measured ?? input.campaigns.some((c) => c.pauseCost > 0);
 	const sessions = input.campaigns.reduce((n, c) => n + c.sessions, 0);
 	const average = input.campaigns.reduce((n, c) => n + c.pauseCost, 0) / Math.max(1, sessions);
 	const healthy = (r: Judged) => r.verdict === "entregando" || r.verdict === "escalar";
@@ -256,18 +263,20 @@ export function pageFix(input: {
 	medianLoadMs: number | null;
 	/** Campaigns landing here, any order. */
 	campaigns: { displayName: string; arrivedBlind: number; arrivedBlindPct: number }[];
+	/** Null when the product has no other page to compare with, and the
+	 *  page was judged against PAGE_FLOOR_PCT. */
 	elsewhereMedianPct: number | null;
 }): Fix {
 	if (input.verdict === "anuncio_errado") {
-		const bar = input.elsewhereMedianPct;
+		const bar = input.elsewhereMedianPct ?? PAGE_FLOOR_PCT;
 		// The same comparison the verdict was reached with, so the names
 		// listed are the ones that produced it.
 		const bad = input.campaigns
-			.filter((c) => bar !== null && c.arrivedBlindPct > bar)
+			.filter((c) => c.arrivedBlindPct > bar)
 			.sort((a, b) => b.arrivedBlind - a.arrivedBlind)
 			.slice(0, 5);
 		const good = input.campaigns
-			.filter((c) => bar !== null && c.arrivedBlindPct <= bar)
+			.filter((c) => c.arrivedBlindPct <= bar)
 			.sort((a, b) => a.arrivedBlindPct - b.arrivedBlindPct)[0];
 		const steps: string[] = [];
 		if (bad.length > 0) {

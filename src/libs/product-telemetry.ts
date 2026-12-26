@@ -55,6 +55,8 @@ export const PRODUCT_EVENT_TYPES = new Set<string>([
 	"traffic.fix_marked_done",
 	"traffic.fix_undone",
 	"traffic.fix_text_copied",
+	"traffic.product_opened",
+	"traffic.products_organised",
 	"plan.view_mode.changed",
 	"plan.section.expanded",
 	"plan.section.deeplink",

@@ -400,6 +400,7 @@ model Environment {
   trafficGroundTruth     TrafficGroundTruth[]
   trafficChanges         TrafficChange[]
   paidPageCaptures       PaidPageCapture[]
+  trafficProductPages    TrafficProductPage[]
   userActions            UserAction[]
   opportunityTrackings   OpportunityTracking[]
   savedViews             SavedView[]
@@ -1668,6 +1669,24 @@ model PaidPageCapture {
   environment Environment @relation(fields: [envId], references: [id], onDelete: Cascade)
 
   @@index([envId, path, capturedAt])
+}
+
+/// Which product a landing page sells, when the customer corrected what
+/// we read from its address. No row means our suggestion stands.
+model TrafficProductPage {
+  id    String @id @default(cuid())
+  envId String
+
+  /// Landing pathname, the same key page verdicts use.
+  path    String
+  /// The name the customer gave the product. Empty means "not a product".
+  product String
+
+  updatedAt DateTime @updatedAt
+
+  environment Environment @relation(fields: [envId], references: [id], onDelete: Cascade)
+
+  @@unique([envId, path])
 }
 
 model CustomMap {

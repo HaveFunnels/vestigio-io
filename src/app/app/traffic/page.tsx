@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import PageHeader from "@/components/console/PageHeader";
-import ArrivalsCard, { type ArrivalsView } from "@/components/app/ArrivalsCard";
+import ArrivalsCard from "@/components/app/ArrivalsCard";
 import CampaignPill from "@/components/app/CampaignPill";
 import MetricInfo from "@/components/app/MetricInfo";
 import OpenTheCount from "@/components/app/OpenTheCount";
+import OrganiseProducts from "@/components/app/OrganiseProducts";
+import ProductList, { nextStepText, openHere } from "@/components/app/ProductList";
 import Scoreboard, { type ScoreboardData } from "@/components/app/Scoreboard";
 import GroundTruthColumn, { type StitchData } from "@/components/app/GroundTruthColumn";
 import Sparkline from "@/components/app/Sparkline";
@@ -36,6 +39,7 @@ import VerdictFix, {
 	type MarkedFix,
 } from "@/components/app/VerdictFix";
 import {
+	PAGE_FLOOR_PCT,
 	adIsTheTarget,
 	campaignFix,
 	pageFix,
@@ -44,6 +48,14 @@ import {
 	splitDecisions,
 	whatWorks,
 } from "../../../../packages/strategy-plan/sections/traffic-fix-steps";
+import {
+	productNextStep,
+	scopeToProduct,
+} from "../../../../packages/strategy-plan/sections/traffic-product-view";
+import type {
+	CampaignRow,
+	TrafficStatement as Statement,
+} from "../../../../packages/strategy-plan/sections/traffic-statement";
 import { useActiveEnvId } from "@/components/app/McpDataProvider";
 import { useTrack } from "@/hooks/useProductTrack";
 
@@ -59,176 +71,11 @@ import { useTrack } from "@/hooks/useProductTrack";
 // scored its clarity at 4.8 and one of them, the least technical, gave
 // it a 2 and said it made her feel stupid. So: no JSON, no charts, no
 // estimates. Counts and one verdict per line.
+//
+// An account that sells several products opens on the list of them, and
+// `?produto=` is this same page about one. With a single product there
+// is no list: the account and the product are the same thing.
 // ──────────────────────────────────────────────
-
-interface CampaignRow {
-	name: string;
-	displayName: string;
-	platformId: string | null;
-	source: string;
-	sessions: number;
-	arrivedBlind: number;
-	arrivedBlindPct: number;
-	medianDurationS: number;
-	reachedAction: number;
-	reachedActionPct: number;
-	completed: number;
-	topLandingPath: string | null;
-	verdict:
-		| "cortar"
-		| "corrigir"
-		| "observar"
-		| "entregando"
-		| "medicao_suspeita"
-		| "parada"
-		| "escalar";
-	leakStep: "chegada" | "acao" | "checkout" | "pagamento" | null;
-	daysSinceLastSession: number | null;
-	activeDays: number;
-	cutUnsafeReason: string | null;
-	falseZeroRiskPct: number;
-	pointsAboveAccount: number;
-	marginPoints: number;
-	blindPctLow: number;
-	excessBlind: number;
-	pauseCostActions: number;
-	pauseCostPurchases: number;
-	pauseCostUnit: "compras" | "contatos";
-	pauseCost: number;
-	contactSessions: number;
-	previousBlindPct: number | null;
-	deltaPoints: number | null;
-	mobileSharePct: number;
-	byDevice: {
-		mobile: { sessions: number; blind: number; blindPct: number } | null;
-		desktop: { sessions: number; blind: number; blindPct: number } | null;
-	};
-	spendBrl: number | null;
-	spendWastedBrl: number | null;
-	costPerResult: number | null;
-	costResults: number | null;
-}
-
-interface Statement {
-	windowStart: string;
-	windowEnd: string;
-	attributedSessions: number;
-	measuredSessions: number;
-	attributionCoveragePct: number;
-	accountMedianBlindPct: number;
-	accountBlindPct: number;
-	notLoaded: { sessions: number; withPaidMarker: number; sharePct: number };
-	conversionSuspect: {
-		blocked: boolean;
-		reason: string | null;
-		purchases: number;
-		checkoutReached: number;
-	};
-	accountVerdict: {
-		blindPctLow: number;
-		marginPoints: number;
-		controlPct: number | null;
-		gapPoints: number | null;
-		campaignsJudged: number;
-	} | null;
-	thresholds: {
-		absoluteBlindPct: number;
-		pointsAboveMedian: number;
-		implausibleBlindPct: number;
-		minSessions: number;
-		minEvents: number;
-	};
-	campaigns: CampaignRow[];
-	totals: {
-		campaignsAboveFloor: number;
-		arrivedBlind: number;
-		sessions: number;
-		purchases: number;
-		spendBrl: number | null;
-		spendWastedBrl: number | null;
-	};
-	belowFloor: { campaigns: number; sessions: number };
-	contactsByChannel: { channel: string; sessions: number }[];
-	/**
-	 * Where inside Meta the click came from, ranked worst first.
-	 *
-	 * This was computed, ranked, and written to TrafficVerdict as a
-	 * scoreable prediction for weeks, and never rendered anywhere: a
-	 * search for "placements" across src/**\/*.tsx returned nothing. So
-	 * the single strongest finding this product has ever produced on the
-	 * live account, Audience Network at 73% mute against Instagram
-	 * Stories at 20%, a 53 point gap whose fix the operator can reach in
-	 * under a minute, existed only in SQL.
-	 *
-	 * It is also the dimension the engine itself expects to settle
-	 * first, which made its absence from the screen the reason the
-	 * scoreboard had nothing to show.
-	 */
-	placements: {
-		name: string;
-		sessions: number;
-		arrivedBlind: number;
-		arrivedBlindPct: number;
-		marginPoints: number;
-		blindPctLow: number;
-		purchases: number;
-		results: number;
-		verdict: "desligar" | "conferir" | "observar" | "entregando";
-		pointsAboveRest: number;
-		restBlindPct: number | null;
-		resultsPer100: number;
-		restResultsPer100: number | null;
-		cost: {
-			spend: number;
-			results: number;
-			perResult: number | null;
-			restPerResult: number | null;
-			standing: "caro" | "sem_resultado" | "ok" | "sem_certeza" | null;
-		} | null;
-	}[];
-	adCost: {
-		since: string;
-		until: string;
-		spend: number;
-		results: number;
-		perResult: number | null;
-	} | null;
-	arrivals: ArrivalsView | null;
-	searchTerms: {
-		term: string;
-		sessions: number;
-		arrivedBlind: number;
-		arrivedBlindPct: number;
-		reachedAction: number;
-		purchases: number;
-		campaigns: number;
-	}[];
-	landingPages: {
-		path: string;
-		sessions: number;
-		arrivedBlind: number;
-		arrivedBlindPct: number;
-		campaigns: number;
-		purchases: number;
-		results: number;
-		campaignsAboveMedian: number;
-		campaignsJudged: number;
-		campaignsDegrading: number;
-		elsewhereMedianPct: number | null;
-		medianLoadMs: number | null;
-		neverLoadedPct: number;
-		verdict: "corrigir" | "anuncio_errado" | "observar" | "entregando" | "medicao_suspeita";
-		marginPoints: number;
-		blindPctLow: number;
-		wasteShare: number;
-	}[];
-	control: {
-		sessions: number;
-		blind: number;
-		blindPct: number;
-		excludedPaidMarker: number;
-	} | null;
-}
 
 const VERDICT: Record<CampaignRow["verdict"], { label: string; cls: string }> = {
 	// Labels say what to do. "desperdício" was a money word on a page
@@ -265,6 +112,10 @@ const VERDICT: Record<CampaignRow["verdict"], { label: string; cls: string }> = 
 	medicao_suspeita: {
 		label: "conferir a medição",
 		cls: "bg-violet-500/8 text-violet-700 dark:text-violet-300 border-violet-500/20",
+	},
+	sem_comparacao: {
+		label: "ainda não dá para julgar",
+		cls: "bg-surface-inset text-content-muted border-edge",
 	},
 	observar: {
 		label: "observar",
@@ -453,7 +304,9 @@ function Delta({ move }: { move?: TrafficMove }) {
 const TITLE = "Onde seus anúncios perdem dinheiro";
 
 export default function TrafficStatementPage() {
-	const [data, setData] = useState<Statement | null>(null);
+	const [whole, setWhole] = useState<Statement | null>(null);
+	const [productsCorrected, setProductsCorrected] = useState(false);
+	const [regrouping, setRegrouping] = useState(false);
 	const [moves, setMoves] = useState<TrafficMove[]>([]);
 	const [platformConversations, setPlatformConversations] = useState<number | null>(null);
 	const [series, setSeries] = useState<TrafficSeries | null>(null);
@@ -469,6 +322,7 @@ export default function TrafficStatementPage() {
 	const [captured, setCaptured] = useState<CapturedPage[]>([]);
 	const [fixes, setFixes] = useState<MarkedFix[]>([]);
 	const [allCampaigns, setAllCampaigns] = useState(false);
+	const [wholeTable, setWholeTable] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
@@ -482,6 +336,17 @@ export default function TrafficStatementPage() {
 	// This is the landing screen, so it carries the visit signal the plan
 	// page used to: who opened the product, and who has gone quiet.
 	const { track } = useTrack();
+	const productKey = useSearchParams().get("produto");
+	const root = useRef<HTMLDivElement>(null);
+	const lastProduct = useRef(productKey);
+	useEffect(() => {
+		if (lastProduct.current === productKey) return;
+		lastProduct.current = productKey;
+		setAllCampaigns(false);
+		setWholeTable(false);
+		root.current?.scrollIntoView({ block: "start" });
+	}, [productKey]);
+
 	const visitFired = useRef(false);
 	useEffect(() => {
 		if (visitFired.current) return;
@@ -495,14 +360,15 @@ export default function TrafficStatementPage() {
 		// The skeleton belongs to an empty screen, not to a refetch. A
 		// save that blanks the panel the operator is typing into reads
 		// as having lost their work.
-		if (data === null) setLoading(true);
+		if (whole === null) setLoading(true);
 		setError(null);
 		fetch("/api/traffic-statement")
 			.then((r) => r.json())
 			.then((body) => {
 				if (!alive) return;
 				if (body.statement) {
-					setData(body.statement);
+					setWhole(body.statement);
+					setProductsCorrected(body.productsCorrected === true);
 					setMoves(Array.isArray(body.moves) ? body.moves : []);
 					setPlatformConversations(
 						typeof body.platformConversations === "number"
@@ -519,11 +385,15 @@ export default function TrafficStatementPage() {
 				} else setError(body.reason ?? "sem dados");
 			})
 			.catch(() => alive && setError("falha ao carregar"))
-			.finally(() => alive && setLoading(false));
+			.finally(() => {
+				if (!alive) return;
+				setLoading(false);
+				setRegrouping(false);
+			});
 		return () => {
 			alive = false;
 		};
-		// `data` is read above only to decide whether to show the
+		// `whole` is read above only to decide whether to show the
 		// skeleton, and including it here would refetch on every
 		// arrival. The nonce is the deliberate reload trigger.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -578,7 +448,7 @@ export default function TrafficStatementPage() {
 	};
 	/** The page works for the other campaigns, so the ad is what to change. */
 	const adAtFaultFor = (path: string | null) =>
-		adIsTheTarget(data?.landingPages.find((p) => p.path === path));
+		adIsTheTarget(whole?.landingPages.find((p) => p.path === path));
 	const pageAt = (path: string | null) => captured.find((p) => p.path === path) ?? null;
 	/** Still waiting for its before and after. Once that is out and the
 	 *  verdict still stands, the button comes back. */
@@ -599,7 +469,7 @@ export default function TrafficStatementPage() {
 		);
 	}
 
-	if (error || !data) {
+	if (error || !whole) {
 		return (
 			<div className="p-6">
 				<PageHeader title={TITLE} />
@@ -617,6 +487,28 @@ export default function TrafficStatementPage() {
 			</div>
 		);
 	}
+
+	// One product when the address names one, the account otherwise. A
+	// name nobody has any more falls back to the account.
+	const scoped = productKey ? scopeToProduct(whole, productKey) : null;
+	const product = scoped ? (whole.products.find((p) => p.key === productKey) ?? null) : null;
+	const data = scoped ?? whole;
+	/** The account, when it sells several things: no average leads. */
+	const byProduct = product === null && whole.products.length > 0;
+	const nameOfProduct = (key: string | null) =>
+		byProduct ? (whole.products.find((p) => p.key === key)?.name ?? null) : null;
+	const inView = (dimension: string, key: string) =>
+		product === null ||
+		(dimension === "page" && data.productPages.some((p) => p.path === key)) ||
+		(dimension === "campaign" && data.campaigns.some((c) => (c.platformId ?? c.name) === key));
+	const movesInView =
+		product === null
+			? moves
+			: moves.filter(
+					(m) =>
+						(m.kind === "page" && data.landingPages.some((p) => p.path === m.label)) ||
+						(m.kind === "campaign" && data.campaigns.some((c) => c.displayName === m.label)),
+				);
 
 	// 27 of 46 campaigns came back "entregando" on the real account and
 	// another 14 "observar". Nine reviewers said the same thing about
@@ -643,9 +535,11 @@ export default function TrafficStatementPage() {
 	// what keeps them from producing noise and also what made the
 	// product go quiet exactly when the customer was worst.
 	const accountVerdict = data.accountVerdict;
+	const productVerdicts = byProduct ? whole.products.filter((p) => p.verdict !== null) : [];
 	const decisionCount =
 		pagesNeedingDecision.length +
 		campaignsNeedingDecision.length +
+		productVerdicts.length +
 		(accountVerdict ? 1 : 0);
 
 	// Kept for the sections below that are genuinely about campaigns:
@@ -653,6 +547,15 @@ export default function TrafficStatementPage() {
 	const needsDecision = data.campaigns.filter(
 		(c) => c.verdict === "cortar" || c.verdict === "corrigir" || c.verdict === "medicao_suspeita",
 	);
+	// With several products each campaign is listed on its product's own
+	// screen, and what is left here are the ones that belong to none.
+	const spreadRows = byProduct ? data.campaigns.filter((c) => c.product === null) : [];
+	const tableRows = byProduct
+		? spreadRows
+		: product && wholeTable
+			? data.campaigns
+			: needsDecision;
+	const unjudged = data.campaigns.filter((c) => c.verdict === "sem_comparacao").length;
 	const cutRows = data.campaigns.filter((c) => c.verdict === "cortar");
 	const fixRows = data.campaigns.filter((c) => c.verdict === "corrigir");
 	const fixKept = fixRows.reduce((n, c) => n + c.pauseCost, 0);
@@ -704,7 +607,7 @@ export default function TrafficStatementPage() {
 	// three movements above a table that did not know anything had
 	// moved. That shape is what reads as a report.
 	const moveOf = new Map<string, TrafficMove>();
-	for (const m of moves) moveOf.set(`${m.kind}:${m.label}`, m);
+	for (const m of movesInView) moveOf.set(`${m.kind}:${m.label}`, m);
 	const badPlacements = data.placements
 		.filter((p) => p.verdict === "desligar" || p.verdict === "conferir")
 		.sort(
@@ -722,7 +625,18 @@ export default function TrafficStatementPage() {
 		conversionModel === "checkout" ||
 		conversionModel === "purchase";
 	const unit: CampaignRow["pauseCostUnit"] = isStore ? "compras" : "contatos";
-	const works = whatWorks(data);
+	const noun = isStore ? "produto" : "serviço";
+	/** The home page and the collections are a group, not a product. */
+	const itself = product && product.kind !== "produto" ? "grupo" : noun;
+	const works = whatWorks({
+		...data,
+		measured: whole.campaigns.some((c) => c.pauseCost > 0),
+	});
+	/** What a page was held against, in the words of this screen. */
+	const pageBar = (elsewhere: number | null) =>
+		elsewhere === null
+			? `${PAGE_FLOOR_PCT}% das visitas`
+			: `o normal nas ${whole.products.length > 0 ? `outras páginas deste ${noun}` : "suas outras páginas"} (${pct(elsewhere)}%)`;
 	const anythingWorks =
 		works.placements.length + works.campaigns.length + works.pages.length > 0;
 	const allResults = data.campaigns.reduce((sum, c) => sum + c.pauseCost, 0);
@@ -732,17 +646,41 @@ export default function TrafficStatementPage() {
 	const each = (v: number | null | undefined) => (v == null ? null : `${cash(v)} cada`);
 	const one = unit.slice(0, -1);
 
+	const step = product && productNextStep(whole, product);
+	const organise = (label: string) => (
+		<OrganiseProducts
+			pages={whole.productPages}
+			corrected={productsCorrected}
+			isStore={isStore}
+			label={label}
+			onSaved={(action) => {
+				track("traffic.products_organised", { action });
+				setRegrouping(true);
+				setNonce((k) => k + 1);
+			}}
+		/>
+	);
+
 	return (
-		<div className="p-6">
+		<div ref={root} className="scroll-mt-6 p-6">
+			{product && (
+				<a
+					href="/app/traffic"
+					onClick={(e) => openHere(e)}
+					className="mb-3 inline-flex min-h-9 items-center gap-1.5 text-[13px] font-medium text-content-secondary hover:text-content"
+				>
+					<span aria-hidden="true">‹</span> Todos os {noun}s
+				</a>
+			)}
 			<PageHeader
-				title={TITLE}
+				title={product ? product.name : TITLE}
 				subtitle={`O que as pessoas fizeram depois de clicar no anúncio, de ${dayMonth(data.windowStart)} a ${dayMonth(data.windowEnd)}`}
 				action={
 					// The history is the customer's. A paid tool that locks the
 					// series is strictly worse than an open source one on an
 					// axis the buyer already checks. It sat as a footnote at the
 					// end of the page, where it was taken for removed.
-					series && series.account.length > 0 ? (
+					!product && series && series.account.length > 0 ? (
 						<a
 							href="/api/traffic-statement/export"
 							className="inline-flex min-h-9 items-center rounded-mid border border-edge bg-surface-card px-3 py-1.5 text-[12.5px] font-medium text-content hover:bg-surface-card-hover"
@@ -757,18 +695,65 @@ export default function TrafficStatementPage() {
 			    verdict. The screen used to open on recommendations about a
 			    metric it had not introduced. */}
 			<section className="mb-5 rounded-card border border-edge bg-surface-card px-5 py-5">
-				<h2 className="text-[18px] font-semibold leading-snug text-content">
-					De cada 100 visitas que seus anúncios trouxeram,{" "}
-					<span className="text-attention">{Math.round(data.accountBlindPct)}</span> foram
-					embora sem fazer nada.
-				</h2>
-				<p className="mt-2 text-[14px] leading-relaxed text-content-secondary">
-					Não rolaram a página, não clicaram, não chamaram. Você pagou para trazer essas
-					pessoas, por isso chamamos cada uma de{" "}
-					<strong className="text-content">visita perdida</strong>{" "}
-					<MetricInfo>{LOST.def}</MetricInfo>. O gerenciador de anúncios mostra quem clicou.
-					Aqui você vê o que aconteceu depois do clique.
-				</p>
+				{byProduct ? (
+					<>
+						<h2 className="text-[18px] font-semibold leading-snug text-content">
+							Seus anúncios trouxeram {n(data.attributedSessions)} visitas para{" "}
+							{whole.products.filter((p) => p.kind === "produto").length} {noun}s.
+						</h2>
+						<p className="mt-2 text-[14px] leading-relaxed text-content-secondary">
+							Cada campanha é comparada com as outras do mesmo {noun}, porque a média de todos
+							juntos não mostra como cada um está indo.
+						</p>
+						<p className="mt-2 text-[14px] leading-relaxed text-content-secondary">
+							De cada 100 visitas, {Math.round(data.accountBlindPct)} foram embora sem fazer
+							nada: não rolaram a página, não clicaram, não chamaram. Você pagou para trazer
+							essas pessoas, por isso chamamos cada uma de{" "}
+							<strong className="text-content">visita perdida</strong>{" "}
+							<MetricInfo>{LOST.def}</MetricInfo>.
+						</p>
+					</>
+				) : (
+					<>
+						<h2 className="text-[18px] font-semibold leading-snug text-content">
+							De cada 100 visitas que seus anúncios trouxeram{product && " para cá"},{" "}
+							<span className="text-attention">{Math.round(data.accountBlindPct)}</span> foram
+							embora sem fazer nada.
+						</h2>
+						{product ? (
+							<>
+								<p className="mt-2 text-[14px] leading-relaxed text-content">
+									Foram {n(product.sessions)} visitas
+									{works.measured &&
+										(product.results > 0 ? (
+											<>
+												{" "}
+												e <strong>{countOf(product.results, unit)}</strong>,{" "}
+												{pct(product.resultsPer100)} a cada 100 visitas
+											</>
+										) : (
+											<> e {noneOf(unit)}</>
+										))}
+									.
+								</p>
+								<p className="mt-2 text-[13px] leading-relaxed text-content-muted">
+									As {LOST.many}{" "}
+									<MetricInfo>{LOST.def}</MetricInfo> dependem muito de como a página é feita.
+									Compare este número com o do próprio {itself} ao longo do tempo, não com o dos
+									outros.
+								</p>
+							</>
+						) : (
+							<p className="mt-2 text-[14px] leading-relaxed text-content-secondary">
+								Não rolaram a página, não clicaram, não chamaram. Você pagou para trazer essas
+								pessoas, por isso chamamos cada uma de{" "}
+								<strong className="text-content">visita perdida</strong>{" "}
+								<MetricInfo>{LOST.def}</MetricInfo>. O gerenciador de anúncios mostra quem
+								clicou. Aqui você vê o que aconteceu depois do clique.
+							</p>
+						)}
+					</>
+				)}
 				{hasSpend && data.totals.spendWastedBrl !== null && (
 					<p className="mt-2 text-[14px] leading-relaxed text-content">
 						Essas visitas custaram cerca de{" "}
@@ -794,7 +779,12 @@ export default function TrafficStatementPage() {
 				<p className="mt-3 border-t border-edge pt-3 text-[13px] leading-relaxed text-content-secondary">
 					{decisionCount > 0 || badPlacements.length > 0 ? (
 						<>
-							Abaixo está onde continuar e o que mudar primeiro. Fez a mudança? Clique em{" "}
+							{byProduct
+								? `Abaixo está como vai cada ${noun} e o que mudar primeiro.`
+								: product && !anythingWorks
+									? "Abaixo está o que mudar primeiro."
+									: "Abaixo está onde continuar e o que mudar primeiro."}{" "}
+							Fez a mudança? Clique em{" "}
 							<strong className="text-content">Fiz isso</strong>{" "}
 							{fixComparable
 								? "e, três semanas depois, mostramos se funcionou."
@@ -802,14 +792,17 @@ export default function TrafficStatementPage() {
 						</>
 					) : (
 						<>
-							Nada pede mudança agora. Abaixo estão os números de cada página, para você
-							acompanhar.
+							{step && product
+								? nextStepText(step, product.kind, isStore)
+								: "Nada pede mudança agora."}{" "}
+							Abaixo estão os números de cada{" "}
+							{byProduct ? noun : "página"}, para você acompanhar.
 						</>
 					)}
 				</p>
 			</section>
 
-			{data.conversionSuspect.blocked && (
+			{!product && data.conversionSuspect.blocked && (
 				<div className="mb-5 rounded-card border border-attention/25 bg-attention-bg px-5 py-4 text-[13.5px] leading-relaxed text-content">
 					<strong>
 						{isStore ? "Não estamos vendo as suas compras." : "Não estamos vendo os seus contatos."}
@@ -836,7 +829,7 @@ export default function TrafficStatementPage() {
 			    campaign has a previous baseline, the account has not
 			    been measured for a full period yet. */}
 			{/* A currency means spend did arrive, so waiting would not help. */}
-			{!hasSpend && adAccount === "connected" && adCurrency !== null && (
+			{!product && !hasSpend && adAccount === "connected" && adCurrency !== null && (
 				<div className="mb-5 rounded-card border border-attention/25 bg-attention-bg px-5 py-4">
 					<p className="text-[13.5px] leading-relaxed text-content">
 						<strong>As campanhas da conta conectada não batem com as visitas do seu site.</strong>{" "}
@@ -851,13 +844,13 @@ export default function TrafficStatementPage() {
 					</a>
 				</div>
 			)}
-			{!hasSpend && adAccount === "connected" && adCurrency === null && (
+			{!product && !hasSpend && adAccount === "connected" && adCurrency === null && (
 				<p className="mb-5 rounded-card border border-edge bg-surface-card px-5 py-4 text-[13.5px] leading-relaxed text-content">
 					<strong>Sua conta de anúncio está conectada.</strong> O custo por {one} aparece aqui
 					quando houver 7 dias completos de visitas medidas para comparar com o gasto.
 				</p>
 			)}
-			{!hasSpend && adAccount === "error" && (
+			{!product && !hasSpend && adAccount === "error" && (
 				<div className="mb-5 rounded-card border border-attention/25 bg-attention-bg px-5 py-4">
 					<p className="text-[13.5px] leading-relaxed text-content">
 						<strong>Perdemos o acesso à sua conta de anúncio.</strong> Conecte de novo para
@@ -871,7 +864,7 @@ export default function TrafficStatementPage() {
 					</a>
 				</div>
 			)}
-			{!hasSpend && adAccount === "none" && isFirstWindow && (
+			{!product && !hasSpend && adAccount === "none" && isFirstWindow && (
 				<div className="mb-5 rounded-card border border-attention/25 bg-attention-bg px-5 py-4">
 					<p className="text-[13.5px] leading-relaxed text-content">
 						<strong>Quer ver isso em dinheiro?</strong> Conecte sua conta de anúncio e
@@ -887,136 +880,160 @@ export default function TrafficStatementPage() {
 				</div>
 			)}
 
-			<WhatWorks
-				lead={
-					!anythingWorks ? (
-						works.measured ? (
+			{byProduct && (
+				<ProductList
+					products={whole.products}
+					pages={whole.productPages}
+					captured={captured}
+					steps={new Map(whole.products.map((p) => [p.key, productNextStep(whole, p)]))}
+					isStore={isStore}
+					measured={works.measured && !whole.conversionSuspect.blocked}
+					cash={cash}
+					hrefOf={(key) => `/app/traffic?produto=${encodeURIComponent(key)}`}
+					onOpen={(p) => track("traffic.product_opened", { kind: p.kind })}
+					reloading={regrouping}
+				>
+					{organise(`Organizar ${noun}s`)}
+				</ProductList>
+			)}
+
+			{!byProduct && (!product || anythingWorks) && (
+				<WhatWorks
+					lead={
+						!anythingWorks ? (
+							works.measured ? (
+								<>
+									Ainda não há um lugar, campanha ou página que traga {unit} sem perder gente
+									demais. Comece pelo que mudar, logo abaixo.
+								</>
+							) : (
+								<>
+									Ainda não há visitas suficientes para dizer onde seus anúncios vão melhor.
+								</>
+							)
+						) : !works.measured ? (
 							<>
-								Ainda não há um lugar, campanha ou página que traga {unit} sem perder gente
-								demais. Comece pelo que mudar, logo abaixo.
+								Aqui as pessoas ficam e olham a página. Ainda não medimos {unit}, então não dá
+								para dizer se elas também {isStore ? "compram" : "chamam você"}.
+							</>
+						) : accountVerdict ? (
+							<>
+								A perda está alta em {product ? "todas as campanhas" : "toda a conta"}, mas é
+								daqui que vêm {unit === "compras" ? "as suas compras" : "os seus contatos"}. Não
+								desligue enquanto corrige o resto.
 							</>
 						) : (
 							<>
-								Ainda não há visitas suficientes para dizer onde seus anúncios vão melhor.
+								Trazem {unit} e não perdem mais visitas do que o normal{" "}
+								{product ? `deste ${itself}` : "da sua conta"}.{" "}
+								{product && pagesNeedingDecision.length > 0
+									? "Pode manter, mas corrija a página, logo abaixo, antes de aumentar a verba."
+									: "Pode manter."}
 							</>
 						)
-					) : !works.measured ? (
-						<>
-							Aqui as pessoas ficam e olham a página. Ainda não medimos {unit}, então não dá
-							para dizer se elas também {isStore ? "compram" : "chamam você"}.
-						</>
-					) : accountVerdict ? (
-						<>
-							A perda está alta em toda a conta, mas é daqui que vêm {unit === "compras" ? "as suas compras" : "os seus contatos"}.
-							Não desligue enquanto corrige o resto.
-						</>
-					) : (
-						<>
-							Trazem {unit} e não perdem mais visitas do que o normal da sua conta. Pode manter.
-						</>
-					)
-				}
-				groups={[
-					{
-						title: "Lugares onde o anúncio aparece",
-						items: works.placements.map((p) => ({
-							key: p.name,
-							name: placementName(p.name),
-							result: resultOf(p.results),
-							cost: each(p.cost?.perResult),
-							lostPct: p.arrivedBlindPct,
-							sessions: p.sessions,
-						})),
-						note: (
-							<>
-								{works.placements.length > 3 && (
-									<span className="block">
-										Também vão bem:{" "}
-										{works.placements
-											.slice(3)
-											.map((p) => placementName(p.name))
-											.join(", ")}
-										.
-									</span>
-								)}
-								{works.weakPlacements.length > 0 && (
-									<span className="mt-1.5 block">
-										Não perdem gente demais, mas quase não trazem {unit}:{" "}
-										{works.weakPlacements.map((p) => placementName(p.name)).join(", ")}.
-									</span>
-								)}
-								{unsurePlacements.length > 0 && (
-									<span className="mt-1.5 block">
-										Perdem mais gente, mas ainda há{" "}
-										{unit === "compras" ? "poucas compras" : "poucos contatos"} para dizer se
-										saem caro:{" "}
-										{unsurePlacements.map((p) => placementName(p.name)).join(", ")}.
-									</span>
-								)}
-							</>
-						),
-					},
-					{
-						title: "Campanhas",
-						items: works.campaigns.map((c) => ({
-							key: c.platformId ?? c.name,
-							name: <CampaignPill name={c.name} label={c.displayName} />,
-							result: resultOf(c.pauseCost),
-							cost: each(c.costPerResult),
-							lostPct: c.arrivedBlindPct,
-							sessions: c.sessions,
-						})),
-						note:
-							works.campaigns.length > 3 &&
-							(works.measured
-								? `Ao todo, ${works.campaigns.length} das ${data.campaigns.length} campanhas medidas vão bem. Elas trouxeram ${n(goodResults)} de ${countOf(allResults, unit)}.`
-								: `Ao todo, ${works.campaigns.length} das ${data.campaigns.length} campanhas medidas vão bem.`),
-					},
-					{
-						title: "Páginas",
-						items: works.pages.map((g) => ({
-							key: g.path,
-							name: <span className="font-mono text-[12.5px]">{g.path}</span>,
-							result: resultOf(g.results),
-							lostPct: g.arrivedBlindPct,
-							sessions: g.sessions,
-						})),
-						note:
-							works.pages.length > 3 &&
-							`E mais ${works.pages.length - 3} ${works.pages.length === 4 ? "página" : "páginas"}.`,
-					},
-				]}
-			>
-				{works.scale && (
-					<p className="mt-4 text-[13.5px] leading-relaxed text-content">
-						<strong>Quer pôr mais verba em algum lugar?</strong> Comece por{" "}
-						<CampaignPill name={works.scale.name} label={works.scale.displayName} />.{" "}
-						Ela trouxe {countOf(works.scale.pauseCost, unit)} em {n(works.scale.sessions)} visitas, mais por
-						visita do que a média das suas campanhas
-						{works.scale.costPerResult != null && data.adCost?.perResult != null && (
-							<>
-								. Cada {one} custou {cash(works.scale.costPerResult)}, contra{" "}
-								{cash(data.adCost.perResult)} na média
-							</>
-						)}
-						.
-					</p>
-				)}
-				{anythingWorks && data.adCost?.perResult != null && (
-					<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-						O custo é o que o Meta cobrou de {dayMonth(data.adCost.since)} a{" "}
-						{dayMonth(data.adCost.until)}, dividido {isStore ? "pelas compras" : "pelos contatos"} que
-						medimos no seu site. O gerenciador de anúncios costuma mostrar outro número, porque
-						conta também quem só viu o anúncio. Se esse custo cabe na sua margem, só você sabe.
-					</p>
-				)}
-				{anythingWorks && works.measured && data.adCost?.perResult == null && (
-					<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-						Esta lista não considera quanto cada um custou. Antes de aumentar a verba, veja o
-						custo por {unit.slice(0, -1)} no gerenciador de anúncios.
-					</p>
-				)}
-			</WhatWorks>
+					}
+					groups={[
+						{
+							title: "Lugares onde o anúncio aparece",
+							items: works.placements.map((p) => ({
+								key: p.name,
+								name: placementName(p.name),
+								result: resultOf(p.results),
+								cost: each(p.cost?.perResult),
+								lostPct: p.arrivedBlindPct,
+								sessions: p.sessions,
+							})),
+							note: (
+								<>
+									{works.placements.length > 3 && (
+										<span className="block">
+											Também vão bem:{" "}
+											{works.placements
+												.slice(3)
+												.map((p) => placementName(p.name))
+												.join(", ")}
+											.
+										</span>
+									)}
+									{works.weakPlacements.length > 0 && (
+										<span className="mt-1.5 block">
+											Não perdem gente demais, mas quase não trazem {unit}:{" "}
+											{works.weakPlacements.map((p) => placementName(p.name)).join(", ")}.
+										</span>
+									)}
+									{unsurePlacements.length > 0 && (
+										<span className="mt-1.5 block">
+											Perdem mais gente, mas ainda há{" "}
+											{unit === "compras" ? "poucas compras" : "poucos contatos"} para dizer se
+											saem caro:{" "}
+											{unsurePlacements.map((p) => placementName(p.name)).join(", ")}.
+										</span>
+									)}
+								</>
+							),
+						},
+						{
+							title: "Campanhas",
+							items: works.campaigns.map((c) => ({
+								key: c.platformId ?? c.name,
+								name: <CampaignPill name={c.name} label={c.displayName} />,
+								result: resultOf(c.pauseCost),
+								cost: each(c.costPerResult),
+								lostPct: c.arrivedBlindPct,
+								sessions: c.sessions,
+							})),
+							note:
+								works.campaigns.length > 3 &&
+								(works.measured
+									? `Ao todo, ${works.campaigns.length} das ${data.campaigns.length} campanhas medidas vão bem. Elas trouxeram ${n(goodResults)} de ${countOf(allResults, unit)}.`
+									: `Ao todo, ${works.campaigns.length} das ${data.campaigns.length} campanhas medidas vão bem.`),
+						},
+						{
+							title: "Páginas",
+							items: works.pages.map((g) => ({
+								key: g.path,
+								name: <span className="font-mono text-[12.5px]">{g.path}</span>,
+								result: resultOf(g.results),
+								lostPct: g.arrivedBlindPct,
+								sessions: g.sessions,
+							})),
+							note:
+								works.pages.length > 3 &&
+								`E mais ${works.pages.length - 3} ${works.pages.length === 4 ? "página" : "páginas"}.`,
+						},
+					]}
+				>
+					{works.scale && (
+						<p className="mt-4 text-[13.5px] leading-relaxed text-content">
+							<strong>Quer pôr mais verba em algum lugar?</strong> Comece por{" "}
+							<CampaignPill name={works.scale.name} label={works.scale.displayName} />.{" "}
+							Ela trouxe {countOf(works.scale.pauseCost, unit)} em {n(works.scale.sessions)} visitas, mais por
+							visita do que a média das {product ? `campanhas deste ${itself}` : "suas campanhas"}
+							{works.scale.costPerResult != null && data.adCost?.perResult != null && (
+								<>
+									. Cada {one} custou {cash(works.scale.costPerResult)}, contra{" "}
+									{cash(data.adCost.perResult)} na média
+								</>
+							)}
+							.
+						</p>
+					)}
+					{anythingWorks && data.adCost?.perResult != null && (
+						<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
+							O custo é o que o Meta cobrou de {dayMonth(data.adCost.since)} a{" "}
+							{dayMonth(data.adCost.until)}, dividido {isStore ? "pelas compras" : "pelos contatos"} que
+							medimos no seu site. O gerenciador de anúncios costuma mostrar outro número, porque
+							conta também quem só viu o anúncio. Se esse custo cabe na sua margem, só você sabe.
+						</p>
+					)}
+					{anythingWorks && works.measured && data.adCost?.perResult == null && (
+						<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
+							Esta lista não considera quanto cada um custou. Antes de aumentar a verba, veja o
+							custo por {unit.slice(0, -1)} no gerenciador de anúncios.
+						</p>
+					)}
+				</WhatWorks>
+			)}
 
 			{/* What moved, above the statement. Sixteen of twenty reviewers
 			    scored "would you pay again in month two" lowest, for one
@@ -1059,7 +1076,8 @@ export default function TrafficStatementPage() {
 							<p className="text-[13.5px] leading-relaxed text-[#D3EDE2]">
 								O problema não está em uma campanha nem em uma página:{" "}
 								<strong className="text-white">
-									{pct(data.accountBlindPct)}% de todas as visitas dos seus anúncios
+									{pct(data.accountBlindPct)}% de todas as visitas{" "}
+									{product ? "que os anúncios trazem para cá" : "dos seus anúncios"}
 								</strong>{" "}
 								se perdem, e as {accountVerdict.campaignsJudged} campanhas medidas estão no
 								mesmo nível.
@@ -1097,6 +1115,21 @@ export default function TrafficStatementPage() {
 						</div>
 					)}
 
+					{productVerdicts.map((p) => (
+						<div key={p.key} className="mx-5 mt-4 rounded-mid bg-white/10 px-4 py-3.5">
+							<p className="text-[13.5px] leading-relaxed text-[#D3EDE2]">
+								<strong className="text-white">{p.name}</strong>: o problema não está em uma
+								campanha nem em uma página.{" "}
+								<strong className="text-white">{pct(p.arrivedBlindPct)}% das visitas</strong> se
+								perdem, e as {p.verdict!.campaignsJudged} campanhas medidas estão no mesmo nível.
+							</p>
+							<p className="mt-2 text-[12.5px] leading-relaxed text-[#9ECFBC]">
+								Desligar uma campanha não resolve. Reveja para quem os anúncios aparecem e o que
+								eles prometem.
+							</p>
+						</div>
+					))}
+
 					{/* The page comes first because that is where the waste
 					    is. On the live account this single row covers 71,6%
 					    of everything wasted in the month, which no campaign
@@ -1111,13 +1144,26 @@ export default function TrafficStatementPage() {
 										<span className="rounded-pill bg-white/15 px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-white">
 											{g.verdict === "corrigir" ? "corrigir a página" : "trocar os anúncios"}
 										</span>
-										<span className="font-mono text-[12.5px] text-white">{g.path}</span>
+										{nameOfProduct(g.product) && (
+											<span className="text-[13.5px] font-semibold text-white">
+												{nameOfProduct(g.product)}
+											</span>
+										)}
+										<span className="break-all font-mono text-[12.5px] text-white">
+											{g.path}
+										</span>
 									</div>
 									<p className="mt-1.5 text-[13.5px] leading-relaxed text-[#D3EDE2]">
 										<strong className="text-white">{pct(g.arrivedBlindPct)}%</strong> das
-										visitas que seus anúncios trazem para cá vão embora sem fazer nada. Isso
-										é <strong className="text-white">{pct(g.wasteShare)}%</strong> de todas
-										as suas {LOST.many}.{" "}
+										visitas que seus anúncios trazem para cá vão embora sem fazer nada.{" "}
+										{/* A product with a single page: the share says nothing. */}
+										{!(product && data.landingPages.length === 1) && (
+											<>
+												Isso é{" "}
+												<strong className="text-white">{pct(g.wasteShare)}%</strong> de todas as{" "}
+												{product ? `${LOST.many} deste ${itself}` : `suas ${LOST.many}`}.{" "}
+											</>
+										)}
 										{/* Justified with the number that produced the
 										    verdict, which is the comparison against
 										    campaigns landing elsewhere on this site, not
@@ -1128,20 +1174,12 @@ export default function TrafficStatementPage() {
 										{g.verdict === "corrigir" ? (
 											<>
 												{g.campaignsDegrading} das {g.campaignsJudged} campanhas que trazem
-												gente para cá perdem mais do que o normal nas suas outras páginas
-												{g.elsewhereMedianPct !== null && (
-													<> ({pct(g.elsewhereMedianPct)}%)</>
-												)}
-												. Por isso o problema é a página, não os anúncios.
+												gente para cá perdem mais do que {pageBar(g.elsewhereMedianPct)}. Por isso o problema é a página, não os anúncios.
 											</>
 										) : (
 											<>
 												Mas só {g.campaignsDegrading} das {g.campaignsJudged} campanhas perdem
-												mais do que o normal nas suas outras páginas
-												{g.elsewhereMedianPct !== null && (
-													<> ({pct(g.elsewhereMedianPct)}%)</>
-												)}
-												. As outras funcionam nesta mesma página, então o problema são os
+												mais do que {pageBar(g.elsewhereMedianPct)}. As outras funcionam nesta mesma página, então o problema são os
 												anúncios.
 											</>
 										)}
@@ -1190,7 +1228,7 @@ export default function TrafficStatementPage() {
 					    produced, and listing them as three problems invites
 					    three investigations of one cause. */}
 					{(() => {
-						const grouped = sharedPath(moves);
+						const grouped = sharedPath(movesInView);
 						if (!grouped) return null;
 						return (
 							<p className="mx-5 mt-4 flex gap-2.5 rounded-mid bg-white/10 px-4 py-3 text-[13.5px] leading-relaxed text-[#D3EDE2]">
@@ -1246,6 +1284,11 @@ export default function TrafficStatementPage() {
 											</span>
 										)}
 										<CampaignPill name={c.name} label={c.displayName} tone="deep" />
+										{nameOfProduct(c.product) && (
+											<span className="text-[13px] font-semibold text-white">
+												{nameOfProduct(c.product)}
+											</span>
+										)}
 									</div>
 									<p className="mt-2 text-[13px] leading-relaxed text-[#D3EDE2]">
 										{c.verdict === "medicao_suspeita" ? (
@@ -1371,8 +1414,8 @@ export default function TrafficStatementPage() {
 			    week even when the customer's site does not, because it
 			    is measuring us rather than their store. That is the
 			    month-two problem solving itself. */}
-			<FixResults fixes={fixes} />
-			{scoreboard && <Scoreboard data={scoreboard} />}
+			<FixResults fixes={fixes.filter((f) => inView(f.dimension, f.key))} />
+			{!product && scoreboard && <Scoreboard data={scoreboard} />}
 
 			{/* Where inside Meta the click came from.
 			    Placed here, above everything about campaigns and pages,
@@ -1389,6 +1432,11 @@ export default function TrafficStatementPage() {
 						<h2 className="text-[14.5px] font-semibold text-content">
 							{badPlacements.length === 1 ? "Um lugar para rever" : "Lugares para rever"}
 						</h2>
+						{product && (
+							<p className="mt-0.5 text-[12.5px] leading-relaxed text-content-muted">
+								Só nas campanhas deste {itself}. Nos outros, o mesmo lugar pode ir bem.
+							</p>
+						)}
 						<div className="divide-y divide-attention/20">
 							{badPlacements.map((p) => {
 								const c = p.cost;
@@ -1463,6 +1511,7 @@ export default function TrafficStatementPage() {
 											marked={waiting("placement", p.name)}
 											actions={fixActions}
 											tone="light"
+											canMark={!product}
 										/>
 									</div>
 								);
@@ -1477,7 +1526,7 @@ export default function TrafficStatementPage() {
 			    dentist on the council described and nobody else saw: "o meu
 			    CPL dobrou em seis meses e nunca cruzou nenhum limite. O
 			    padrão é que apodreceu." */}
-			{series && series.account.length >= 3 && (
+			{!product && series && series.account.length >= 3 && (
 				<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 					<h2 className="mb-2 text-[14.5px] font-semibold text-content">
 						Está melhorando ou piorando?
@@ -1597,11 +1646,13 @@ export default function TrafficStatementPage() {
 			    costura." A form that takes two numbers and returns
 			    nothing is data entry, and nobody does data entry for a
 			    vendor twice. */}
-			<GroundTruthColumn
-				stitch={stitch}
-				conversionModel={conversionModel}
-				onSaved={() => setNonce((k) => k + 1)}
-			/>
+			{!product && (
+				<GroundTruthColumn
+					stitch={stitch}
+					conversionModel={conversionModel}
+					onSaved={() => setNonce((k) => k + 1)}
+				/>
+			)}
 
 			{/* Contact, for the businesses that close off the site. The
 			    esthetician had exactly one question, "quantas mensagens
@@ -1647,7 +1698,7 @@ export default function TrafficStatementPage() {
 			    that exists. Shown with the dependency named, because
 			    reducing exactly this dependency is the product's reason
 			    to exist. */}
-			{platformConversations !== null && (
+			{!product && platformConversations !== null && (
 				<div className="mb-6 rounded-card border border-edge bg-surface-inset/40 px-5 py-4">
 					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconMessage /></span><span className="text-[14px] font-semibold text-content">Conversas que começaram direto no anúncio</span></div>
 					<p className="text-[14px] leading-relaxed text-content">
@@ -1666,7 +1717,7 @@ export default function TrafficStatementPage() {
 			{/* The page view. Promoted because the campaign floor excludes
 			    the small advertiser and the fast tester alike, and both
 			    ends of the review proposed this same way out. */}
-			{pages.length > 0 && (
+			{!byProduct && pages.length > 0 && (
 				<div className="mb-6 overflow-hidden rounded-card border border-edge">
 					<div className="flex items-center gap-3 border-b border-edge px-4 py-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconPage /></span><div><h2 className="text-[14.5px] font-semibold text-content">Página por página</h2><p className="text-[12.5px] leading-relaxed text-content-muted">Para onde seus anúncios levam. As primeiras são as que mais perdem gente.</p></div></div>
 					<table className="w-full border-collapse text-[13px]">
@@ -1797,7 +1848,7 @@ export default function TrafficStatementPage() {
 				</div>
 			)}
 
-			{needsDecision.length > 0 ? (
+			{tableRows.length > 0 ? (
 				<div className="overflow-hidden rounded-card border border-edge">
 					<div className="flex items-center gap-3 border-b border-edge px-4 py-3">
 						<span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary">
@@ -1805,10 +1856,14 @@ export default function TrafficStatementPage() {
 						</span>
 						<div>
 							<h2 className="text-[14.5px] font-semibold text-content">
-								Campanha por campanha
+								{byProduct ? `Campanhas que não são de um ${noun} só` : "Campanha por campanha"}
 							</h2>
 							<p className="text-[12.5px] leading-relaxed text-content-muted">
-								Só as que pedem mudança, com o que você perderia se desligasse cada uma.
+								{byProduct
+									? `Levam gente para páginas de ${noun}s diferentes, ou para páginas com poucas visitas.`
+									: tableRows === needsDecision
+										? "Só as que pedem mudança, com o que você perderia se desligasse cada uma."
+										: `Todas as deste ${itself}, com o que você perderia se desligasse cada uma.`}
 							</p>
 						</div>
 					</div>
@@ -1839,8 +1894,9 @@ export default function TrafficStatementPage() {
 									<span className="inline-flex items-center gap-1.5">
 										além do normal
 										<MetricInfo align="right">
-											Quantas visitas esta campanha perdeu a mais do que uma campanha típica sua
-											perderia com o mesmo movimento.
+											{whole.products.length > 0
+												? `Quantas visitas esta campanha perdeu a mais do que as outras do mesmo ${noun} costumam perder.`
+												: "Quantas visitas esta campanha perdeu a mais do que uma campanha típica sua perderia com o mesmo movimento."}
 										</MetricInfo>
 									</span>
 								</th>
@@ -1861,7 +1917,7 @@ export default function TrafficStatementPage() {
 							</tr>
 						</thead>
 						<tbody>
-							{needsDecision.map((c) => (
+							{tableRows.map((c) => (
 								<tr
 									key={c.platformId ?? c.name}
 									className="border-t border-edge align-top hover:bg-surface-card-hover"
@@ -1959,8 +2015,14 @@ export default function TrafficStatementPage() {
 										<Delta move={moveOf.get(`campaign:${c.displayName}`)} />
 									</td>
 									<td className="px-3 py-3 text-right tabular-nums">
-										<div className="text-content">{n(c.excessBlind)}</div>
-										<div className="text-[11px] text-content-muted">visitas</div>
+										{c.verdict === "sem_comparacao" ? (
+											<span className="text-[11px] text-content-faint">sem comparação</span>
+										) : (
+											<>
+												<div className="text-content">{n(c.excessBlind)}</div>
+												<div className="text-[11px] text-content-muted">visitas</div>
+											</>
+										)}
 									</td>
 									<td className="px-3 py-3 text-right tabular-nums">
 										<div className="text-content">{n(c.pauseCost)}</div>
@@ -1995,15 +2057,35 @@ export default function TrafficStatementPage() {
 					</table>
 					</div>
 				</div>
-			) : (
+			) : byProduct || (product && unjudged === data.campaigns.length) ? null : (
 				<div className="rounded-card border border-edge bg-surface-card px-5 py-4 text-[13.5px] leading-relaxed text-content">
 					Nenhuma campanha pede mudança agora. Uma campanha entra aqui quando perde mais de{" "}
-					{pct(data.thresholds.absoluteBlindPct)}% das visitas e bem mais do que as suas
-					outras.
+					{pct(data.thresholds.absoluteBlindPct)}% das visitas e bem mais do que as{" "}
+					{product ? `outras deste ${itself}` : "suas outras"}.
 				</div>
 			)}
+			{product && data.campaigns.length > needsDecision.length && (
+				<button
+					type="button"
+					onClick={() => setWholeTable(!wholeTable)}
+					aria-expanded={wholeTable}
+					className="mt-3 inline-flex min-h-9 items-center rounded-mid border border-edge bg-surface-card px-3 py-1.5 text-[12.5px] font-medium text-content hover:bg-surface-card-hover"
+				>
+					{wholeTable
+						? "Mostrar só as que pedem mudança"
+						: `Ver ${data.campaigns.length === 1 ? "a campanha" : `as ${data.campaigns.length} campanhas`} deste ${itself}`}
+				</button>
+			)}
+			{product && unjudged > 0 && (
+				<p className="mt-3 text-[12.5px] leading-relaxed text-content-secondary">
+					{unjudged === 1
+						? "Ainda não dá para julgar 1 campanha"
+						: `Ainda não dá para julgar ${unjudged} campanhas`}
+					: este {itself} não tem outras com visitas suficientes para comparar.
+				</p>
+			)}
 
-			{fixKept > 0 && (
+			{!byProduct && fixKept > 0 && (
 				<div className="mt-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconFix /></span><span className="text-[14px] font-semibold text-content">Por que corrigir em vez de desligar</span></div>
 					<p className="text-[14px] leading-relaxed text-content">
@@ -2025,7 +2107,7 @@ export default function TrafficStatementPage() {
 				</div>
 			)}
 
-			{cutRows.length > 0 && (
+			{!byProduct && cutRows.length > 0 && (
 				<div className="mt-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 					<div className="mb-3 flex items-center gap-3"><span className="grid h-8 w-8 place-items-center rounded-mid bg-surface-inset text-content-secondary"><IconVerdict /></span><span className="text-[14px] font-semibold text-content">O que acontece se você desligar {cutRows.length === 1 ? "essa campanha" : `essas ${cutRows.length} campanhas`}</span></div>
 					<p className="text-[14px] leading-relaxed text-content">
@@ -2055,7 +2137,7 @@ export default function TrafficStatementPage() {
 			    customer, so the sensitivity is now printed next to it,
 			    computed rather than written down: move the cut five
 			    points and the list changes size. */}
-			{watching > 0 && (
+			{!byProduct && watching > 0 && (
 				<p className="mt-5 text-[12.5px] leading-relaxed text-content-secondary">
 					{watching === 1
 						? "Outra campanha perde mais do que o normal, mas ainda não"
@@ -2079,9 +2161,17 @@ export default function TrafficStatementPage() {
 					<li>
 						Uma campanha pede mudança quando perde mais de{" "}
 						{pct(data.thresholds.absoluteBlindPct)}% das visitas, já descontada a margem de
-						erro, e pelo menos {pct(data.thresholds.pointsAboveMedian)} pontos a mais do que a
-						sua campanha típica, que hoje perde {pct(data.accountMedianBlindPct)}%.
+						erro, e pelo menos {pct(data.thresholds.pointsAboveMedian)} pontos a mais do que{" "}
+						{whole.products.length > 0
+							? `as outras campanhas do mesmo ${noun} costumam perder.`
+							: `a sua campanha típica, que hoje perde ${pct(data.accountMedianBlindPct)}%.`}
 					</li>
+					{whole.products.length > 0 && (
+						<li>
+							Sabemos o {noun} pela página em que a visita caiu. Uma campanha é de um {noun}{" "}
+							quando quase todas as visitas dela caem nas páginas dele.
+						</li>
+					)}
 					<li>
 						Esse limite de {pct(data.thresholds.absoluteBlindPct)}% é uma escolha nossa. Hoje{" "}
 						{atFloor} {atFloor === 1 ? "campanha passa" : "campanhas passam"} dele. Se fosse 5
@@ -2089,11 +2179,13 @@ export default function TrafficStatementPage() {
 						{nearFloor > 0 &&
 							` ${nearFloor === 1 ? "Uma está" : `${nearFloor} estão`} a menos de 2 pontos do limite.`}
 					</li>
-					<li>
-						Medimos {n(data.measuredSessions)} visitas ao site no período. Em{" "}
-						{pct(data.attributionCoveragePct)}% delas dá para saber qual campanha trouxe a
-						pessoa, e só essas entram aqui.
-					</li>
+					{!product && (
+						<li>
+							Medimos {n(data.measuredSessions)} visitas ao site no período. Em{" "}
+							{pct(data.attributionCoveragePct)}% delas dá para saber qual campanha trouxe a
+							pessoa, e só essas entram aqui.
+						</li>
+					)}
 					{data.belowFloor.campaigns > 0 && (
 						<li>
 							{data.belowFloor.campaigns === 1
@@ -2111,6 +2203,9 @@ export default function TrafficStatementPage() {
 					)}
 				</ul>
 			</details>
+			{!product && !byProduct && whole.productPages.length > 1 && (
+				<div className="mt-3 px-5">{organise(`Anuncia mais de um ${noun}? Separe por página`)}</div>
+			)}
 		</div>
 	);
 }

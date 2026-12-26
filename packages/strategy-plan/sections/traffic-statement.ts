@@ -62,6 +62,13 @@ import {
 	type PlacementCost,
 	type SpendRow,
 } from "./traffic-cost";
+import {
+	ELSEWHERE,
+	groupPages,
+	type PageGroup,
+	type PageKind,
+	type ProductCorrections,
+} from "./traffic-products";
 
 /**
  * Below this a rate is not a rate, it is a handful of visits.
@@ -282,6 +289,40 @@ export const PAGE_POINTS_ABOVE_POOL = 5;
  * and only one of those is worth the operator's Monday.
  */
 export const PAGE_MIN_WASTE_SHARE = 15;
+
+/**
+ * Where a page is bad on its own account, on the cautious end.
+ *
+ * A product with one page has no other page of its own to be compared
+ * with, and the pages of other products are not a ruler: on the
+ * instrumented account they run from 1% to 53% on layout alone. Under
+ * ABSOLUTE_BLIND_FLOOR for the reason given at PAGE_POINTS_ABOVE_POOL:
+ * a page averages its good and bad campaigns.
+ */
+export const PAGE_ALONE_FLOOR = 40;
+
+/**
+ * The campaign's absolute bar, when it is judged inside its product.
+ *
+ * 45 was written for an account whose normal is around 30. Beside a page
+ * that loses 2% of its visits, a campaign losing 30% is broken and would
+ * never reach it.
+ */
+export const LOWEST_BLIND_FLOOR = 20;
+
+/** Visits the rest of a product needs to stand in for a median, when there
+ *  are not two other campaigns to take one from. */
+const MIN_SESSIONS_FOR_PRODUCT_NORMAL = 150;
+
+/** Share of a campaign's visits on one product before it is that
+ *  product's campaign. Below it, a catalogue ad. */
+const PRODUCT_CAMPAIGN_SHARE = 0.8;
+
+/** Past this the list is a catalogue, and the rest goes under "Outros". */
+export const MAX_PRODUCTS = 12;
+
+/** Visits a page needs to be worth offering for a change of product. */
+const MIN_SESSIONS_TO_ORGANISE = 10;
 
 /**
  * The fewest paid sessions an account-wide condemnation can rest on.
@@ -573,6 +614,15 @@ export function browserKindOf(
 }
 
 export interface CampaignRow {
+	/** The platform's id, or the name when there is none. */
+	key: string;
+	/** Key of the product it sells. Null on an account with one product,
+	 *  and for a campaign that spreads over several. */
+	product: string | null;
+	/** What this campaign was compared with: the typical loss of the other
+	 *  campaigns of its product, or of the account when there is only one.
+	 *  Null when there was nothing to compare with. */
+	normalBlindPct: number | null;
 	/** Campaign name as the operator wrote it in the ad platform. */
 	name: string;
 	/**
@@ -630,6 +680,8 @@ export interface CampaignRow {
 		| "entregando"
 		| "medicao_suspeita"
 		| "parada"
+		/** Its product has nothing else to compare it with yet. */
+		| "sem_comparacao"
 		| "escalar";
 	/**
 	 * Which rung of the ladder this campaign loses most people on,
@@ -776,7 +828,35 @@ export interface CampaignRow {
 	excessBlind: number;
 }
 
+export interface ProductRow {
+	key: string;
+	name: string;
+	kind: PageKind;
+	/** The page most of its visits land on. */
+	mainPath: string | null;
+	/** Visits that landed on its pages, whichever campaign brought them. */
+	sessions: number;
+	arrivedBlind: number;
+	arrivedBlindPct: number;
+	/** Purchases or contacts, in the unit the business earns in. */
+	results: number;
+	resultsPer100: number;
+	/** Half-width of `resultsPer100`, in the same unit. */
+	resultsMargin: number;
+	/** Spend and results of the campaigns that sell this product. */
+	cost: Cost | null;
+	/** The whole product as the defendant. See `accountVerdict`. */
+	verdict: TrafficStatement["accountVerdict"];
+	/** Where its ads ran, compared inside the product. */
+	placements: TrafficStatement["placements"];
+}
+
 export interface TrafficStatement {
+	/** Most visits first. Empty when the account sells one product, and
+	 *  then everything is judged against the account as a whole. */
+	products: ProductRow[];
+	/** Every page with its product, for the customer to correct. */
+	productPages: { path: string; sessions: number; key: string; name: string; kind: PageKind }[];
 	windowStart: string;
 	windowEnd: string;
 	/** Sessions that passed the bot gate and carried a campaign. */
@@ -960,6 +1040,8 @@ export interface TrafficStatement {
 		campaigns: number;
 	}[];
 	landingPages: {
+		/** Key of the product it sells. Null on an account with one. */
+		product: string | null;
 		path: string;
 		sessions: number;
 		arrivedBlind: number;
@@ -1705,6 +1787,17 @@ function placementOf(ft: Record<string, unknown>): string | null {
 	return term && !term.includes("{{") ? term : null;
 }
 
+function firstTouchOf(row: StatementSessionInput): Record<string, unknown> | undefined {
+	return (row.aggregate.attribution as { first_touch?: Record<string, unknown> } | undefined)
+		?.first_touch;
+}
+
+function campaignOfRow(row: StatementSessionInput): string | null {
+	const ft = firstTouchOf(row);
+	if (typeof ft?.campaign !== "string") return null;
+	return campaignKeyOf(ft.campaign, typeof ft.utm_id === "string" ? ft.utm_id : null).key;
+}
+
 /** Sessions per campaign and place, counted the way the statement counts. */
 function tallyForCost(rows: StatementSessionInput[], isCommerce: boolean): CostTally[] {
 	const out = new Map<string, CostTally>();
@@ -1821,71 +1914,103 @@ function reachedAction(a: Record<string, unknown>, model: string): boolean {
 	}
 }
 
-export function buildTrafficStatement(
+interface StatementOptions {
+	windowStart: string;
+	windowEnd: string;
+	/** BusinessProfile.conversionModel. Decides what "the action"
+	 *  means, so a service business is not judged on checkouts. */
+	conversionModel?: string | null;
+	minSessions?: number;
+	/**
+	 * What the operator typed about their own business, from the
+	 * weekly ground-truth column.
+	 *
+	 * It is the only number in the product that did not come from
+	 * our own pixel, and until now no section read it. That matters
+	 * most in one specific place: it is the only thing that can
+	 * tell us our conversion measurement is broken.
+	 *
+	 * The account-level guard already catches a store with zero
+	 * measured purchases while sessions reach the checkout. It
+	 * cannot catch a service business at all, because a dentist has
+	 * no checkout to reach. If he declared 40 patients and we
+	 * measured zero contacts, the measurement is wrong and no
+	 * campaign may be told to cut. Nothing could see that before.
+	 *
+	 * Account level and weekly, never per campaign, so it is used
+	 * to audit the proxy rather than to price one campaign's pause.
+	 * Pricing a campaign from an account total would be the kind of
+	 * number that looks like money and is not.
+	 */
+	declared?: {
+		/** Weeks the operator actually filled. */
+		weeks: number;
+		booked: number;
+		showed: number;
+		revenueBrl: number;
+	} | null;
+	/**
+	 * Spend per campaign, from a connected ad account.
+	 *
+	 * Keyed by the platform's campaign id AND by the lowercased
+	 * campaign name, because the two platforms identify a campaign
+	 * differently in the landing URL: Meta passes a numeric id that
+	 * the pixel captures, Google Ads passes the name in utm_campaign
+	 * and no id at all. Joining on the id alone meant spend could
+	 * never appear for a Google advertiser, which is the entire
+	 * budget of three of the twenty reviewers.
+	 */
+	spendByCampaignId?: Map<string, number> | null;
+	/**
+	 * Spend split by campaign and placement, and the sessions of
+	 * exactly those days. Separate from `rows` because the ad
+	 * account's days and this window's do not line up, and a cost
+	 * is only a cost when both sides cover the same ones.
+	 */
+	adSpend?: {
+		since: string;
+		until: string;
+		campaigns: SpendRow[];
+		rows: StatementSessionInput[];
+	} | null;
+	/** Sessions from the previous window of equal length, for the
+	 *  month-over-month comparison. Omitted on a first run. */
+	previous?: StatementSessionInput[] | null;
+	/** What the customer said about which page sells what. */
+	products?: ProductCorrections | null;
+}
+
+/** How a set of rows is judged when it is not a whole account. */
+interface Scope {
+	/** The product a page sells, so places are compared like with like. */
+	productOf?: (path: string | null) => string;
+	/** Set when the rows are one product of a larger account. */
+	within?: {
+		/** Counted on the account: a product that sold nothing yet is not a
+		 *  broken measurement. */
+		conversionSuspect: TrafficStatement["conversionSuspect"];
+		convRate: number;
+		/** Expected loss per campaign key, for the ones that spread over
+		 *  several products. Null when it cannot be told. */
+		normals?: Map<string, number | null>;
+	};
+}
+
+function landingPathOf(ft: Record<string, unknown> | undefined): string | null {
+	const landing = typeof ft?.landing_url === "string" ? ft.landing_url : null;
+	if (!landing) return null;
+	try {
+		return new URL(landing).pathname;
+	} catch {
+		// A malformed URL is still a label.
+		return landing;
+	}
+}
+
+function judgeRows(
 	rows: StatementSessionInput[],
-	options: {
-		windowStart: string;
-		windowEnd: string;
-		/** BusinessProfile.conversionModel. Decides what "the action"
-		 *  means, so a service business is not judged on checkouts. */
-		conversionModel?: string | null;
-		minSessions?: number;
-		/**
-		 * What the operator typed about their own business, from the
-		 * weekly ground-truth column.
-		 *
-		 * It is the only number in the product that did not come from
-		 * our own pixel, and until now no section read it. That matters
-		 * most in one specific place: it is the only thing that can
-		 * tell us our conversion measurement is broken.
-		 *
-		 * The account-level guard already catches a store with zero
-		 * measured purchases while sessions reach the checkout. It
-		 * cannot catch a service business at all, because a dentist has
-		 * no checkout to reach. If he declared 40 patients and we
-		 * measured zero contacts, the measurement is wrong and no
-		 * campaign may be told to cut. Nothing could see that before.
-		 *
-		 * Account level and weekly, never per campaign, so it is used
-		 * to audit the proxy rather than to price one campaign's pause.
-		 * Pricing a campaign from an account total would be the kind of
-		 * number that looks like money and is not.
-		 */
-		declared?: {
-			/** Weeks the operator actually filled. */
-			weeks: number;
-			booked: number;
-			showed: number;
-			revenueBrl: number;
-		} | null;
-		/**
-		 * Spend per campaign, from a connected ad account.
-		 *
-		 * Keyed by the platform's campaign id AND by the lowercased
-		 * campaign name, because the two platforms identify a campaign
-		 * differently in the landing URL: Meta passes a numeric id that
-		 * the pixel captures, Google Ads passes the name in utm_campaign
-		 * and no id at all. Joining on the id alone meant spend could
-		 * never appear for a Google advertiser, which is the entire
-		 * budget of three of the twenty reviewers.
-		 */
-		spendByCampaignId?: Map<string, number> | null;
-		/**
-		 * Spend split by campaign and placement, and the sessions of
-		 * exactly those days. Separate from `rows` because the ad
-		 * account's days and this window's do not line up, and a cost
-		 * is only a cost when both sides cover the same ones.
-		 */
-		adSpend?: {
-			since: string;
-			until: string;
-			campaigns: SpendRow[];
-			rows: StatementSessionInput[];
-		} | null;
-		/** Sessions from the previous window of equal length, for the
-		 *  month-over-month comparison. Omitted on a first run. */
-		previous?: StatementSessionInput[] | null;
-	},
+	options: StatementOptions,
+	scope: Scope = {},
 ): TrafficStatement {
 	const model = options.conversionModel ?? "checkout";
 	// A store earns in completed purchases. Everyone else earns in
@@ -1946,13 +2071,21 @@ export function buildTrafficStatement(
 		purchases: number;
 		campaigns: Set<string>;
 	}
+	interface PlaceTally {
+		sessions: number;
+		blind: number;
+		results: number;
+	}
+	/** Split by product: a place that carries the product everyone leaves
+	 *  is not a bad place. */
+	type PlaceAcc = PlaceTally & { purchases: number; byProduct: Map<string, PlaceTally> };
 	const byTerm = new Map<string, TermAcc>();
 	/** The ad layer, keyed by whatever the operator named the ad. */
 	const byCreative = new Map<string, TermAcc>();
 	/** Ad sets, from utm_medium. Present in the data all along. */
 	const byAdSet = new Map<string, TermAcc>();
 	/** Where the ad was shown, from utm_term. */
-	const byPlacement = new Map<string, TermAcc & { results: number }>();
+	const byPlacement = new Map<string, PlaceAcc>();
 	const contactsByChannel = new Map<string, number>();
 
 	// Paid clicks that never became a readable session. See the gate
@@ -2061,6 +2194,7 @@ export function buildTrafficStatement(
 			acc.days.add(row.startedAt.toISOString().slice(0, 10));
 		}
 		const blind = sawNothing(a);
+		const path = landingPathOf(ft);
 		if (blind) acc.blind++;
 		const dev = deviceOf(row.userAgent);
 		const dv = acc.dev.get(dev) ?? { n: 0, blind: 0 };
@@ -2105,20 +2239,22 @@ export function buildTrafficStatement(
 		// "{{placement}}" is the platform's macro arriving unfilled. It
 		// is not a place anyone can switch off.
 		if (placement && placement.length <= 60 && !placement.includes("{{")) {
-			const pl = byPlacement.get(placement) ?? {
+			const pl: PlaceAcc = byPlacement.get(placement) ?? {
 				sessions: 0,
 				blind: 0,
-				action: 0,
 				purchases: 0,
 				results: 0,
-				campaigns: new Set<string>(),
+				byProduct: new Map(),
 			};
-			pl.sessions++;
-			if (blind) pl.blind++;
-			if (reachedAction(a, model)) pl.action++;
+			const product = scope.productOf?.(path) ?? "";
+			const part = pl.byProduct.get(product) ?? { sessions: 0, blind: 0, results: 0 };
+			pl.byProduct.set(product, part);
+			for (const t of [pl, part]) {
+				t.sessions++;
+				if (blind) t.blind++;
+				if (isCommerce ? a.reached_thank_you : contacted(a)) t.results++;
+			}
 			if (a.reached_thank_you) pl.purchases++;
-			if (isCommerce ? a.reached_thank_you : contacted(a)) pl.results++;
-			pl.campaigns.add(key);
 			byPlacement.set(placement, pl);
 		}
 
@@ -2143,14 +2279,7 @@ export function buildTrafficStatement(
 		for (const ch of channelsOf(a)) {
 			contactsByChannel.set(ch, (contactsByChannel.get(ch) ?? 0) + 1);
 		}
-		const landing = typeof ft?.landing_url === "string" ? ft.landing_url : null;
-		if (landing) {
-			let path = landing;
-			try {
-				path = new URL(landing).pathname;
-			} catch {
-				// keep the raw value; a malformed URL is still a label
-			}
+		if (path !== null) {
 			acc.landing.set(path, (acc.landing.get(path) ?? 0) + 1);
 			// Accumulated outside the floor on purpose: this is the view
 			// that has to work for an account whose campaigns are all
@@ -2208,7 +2337,7 @@ export function buildTrafficStatement(
 	// windows cannot disagree about what a blind session is.
 	const previousRate = new Map<string, number>();
 	if (options.previous && options.previous.length > 0) {
-		const prev = buildTrafficStatement(options.previous, {
+		const prev = judgeRows(options.previous, {
 			...options,
 			previous: null,
 			// Same floor, so a campaign too small to judge now is also
@@ -2243,7 +2372,8 @@ export function buildTrafficStatement(
 	const measuredOutcome = isCommerce ? totalCompleted : totalContacts;
 
 	const conversionSuspect: TrafficStatement["conversionSuspect"] =
-		isCommerce && totalCompleted === 0 && totalCheckout > 0
+		scope.within?.conversionSuspect ??
+		(isCommerce && totalCompleted === 0 && totalCheckout > 0
 			? {
 					blocked: true,
 					reason:
@@ -2269,7 +2399,7 @@ export function buildTrafficStatement(
 						purchases: totalCompleted,
 						checkoutReached: totalCheckout,
 					}
-				: { blocked: false, reason: null, purchases: totalCompleted, checkoutReached: totalCheckout };
+				: { blocked: false, reason: null, purchases: totalCompleted, checkoutReached: totalCheckout });
 
 	// A broken conversion count would price every campaign at infinity.
 	const costs =
@@ -2283,27 +2413,35 @@ export function buildTrafficStatement(
 		: null;
 
 	/** Account conversion rate, used to ask whether a zero is evidence. */
-	const accountConvRate = totalActionSessions > 0 ? totalCompleted / totalActionSessions : 0;
+	const ownConvRate = totalActionSessions > 0 ? totalCompleted / totalActionSessions : 0;
+	// Inside a product, the lower of the two: a product that rarely sells
+	// makes a zero ordinary, and one that never sold says nothing.
+	const accountConvRate = !scope.within
+		? ownConvRate
+		: ownConvRate > 0
+			? Math.min(ownConvRate, scope.within.convRate)
+			: scope.within.convRate;
 
-		const accountMedian = median(above.map((c) => (100 * c.blind) / c.sessions));
+	const accountMedian = median(above.map((c) => (100 * c.blind) / c.sessions));
 
 	// The ladder's median at each rung, so a campaign can be judged on
 	// the rung it loses people on rather than only on arrival. Each rate
 	// is conditional on having reached the rung above, which is what
 	// makes the comparison a drop and not a share of the whole.
-	const rungMedian = {
+	const rungMedianOf = (of: Acc[]) => ({
 		acao: median(
-			above
+			of
 				.filter((c) => c.sessions - c.blind > 0)
 				.map((c) => (100 * c.action) / (c.sessions - c.blind)),
 		),
 		checkout: median(
-			above.filter((c) => c.action > 0).map((c) => (100 * c.checkout) / c.action),
+			of.filter((c) => c.action > 0).map((c) => (100 * c.checkout) / c.action),
 		),
 		pagamento: median(
-			above.filter((c) => c.checkout > 0).map((c) => (100 * c.completed) / c.checkout),
+			of.filter((c) => c.checkout > 0).map((c) => (100 * c.completed) / c.checkout),
 		),
-	};
+	});
+	const accountRungs = rungMedianOf(above);
 
 	// The page's reference is the pooled account rate, not the campaign
 	// median. A page aggregates many campaigns, so comparing it to the
@@ -2332,11 +2470,26 @@ export function buildTrafficStatement(
 			// product is trying to reach and the one it has no real
 			// data for yet.
 			const peers = above.filter((o) => o !== c);
-			const peerMedian =
-				peers.length > 0
-					? median(peers.map((o) => (100 * o.blind) / o.sessions))
-					: accountMedian;
-			const points = blindPct - peerMedian;
+			const typical = () => median(peers.map((o) => (100 * o.blind) / o.sessions));
+			let normal: number | null;
+			let normalMargin = 0;
+			if (!scope.within) {
+				normal = peers.length > 0 ? typical() : accountMedian;
+			} else if (scope.within.normals) {
+				normal = scope.within.normals.get(c.key) ?? null;
+			} else if (peers.length > 1) {
+				normal = typical();
+			} else {
+				// Too few campaigns for a median. The rest of the product
+				// still says what is ordinary for it, small ones included.
+				const rest = accountSessionTotal - c.sessions;
+				normal =
+					rest >= MIN_SESSIONS_FOR_PRODUCT_NORMAL
+						? (100 * (accountBlindTotal - c.blind)) / rest
+						: null;
+				normalMargin = normal === null ? 0 : marginOfError(normal, rest);
+			}
+			const points = normal === null ? 0 : blindPct - normal;
 			// Two gates, not one. The relative gate alone was circular,
 			// and a reviewer who audits financial statements for a
 			// living named it as the weakest sentence on the page:
@@ -2381,6 +2534,9 @@ export function buildTrafficStatement(
 			const engaged = c.sessions - c.blind;
 			const rungs: { step: NonNullable<CampaignRow["leakStep"]>; gap: number }[] = [];
 			if (points > 0) rungs.push({ step: "chegada", gap: points });
+			const rungMedian = scope.within
+				? rungMedianOf(peers.length >= MIN_CAMPAIGNS_FOR_PAGE_VERDICT ? peers : [])
+				: accountRungs;
 			if (engaged > 0 && rungMedian.acao > 0) {
 				rungs.push({
 					step: "acao",
@@ -2412,8 +2568,12 @@ export function buildTrafficStatement(
 			// condemned, but only when even the pessimistic reading
 			// condemns it.
 			const blindLow = Math.round((blindPct - margin) * 10) / 10;
-			const unusual = points - margin >= POINTS_ABOVE_MEDIAN;
-			const bad = blindLow >= ABSOLUTE_BLIND_FLOOR;
+			const unusual = points - margin - normalMargin >= POINTS_ABOVE_MEDIAN;
+			const bad =
+				blindLow >=
+				(scope.within && normal !== null
+					? Math.min(ABSOLUTE_BLIND_FLOOR, Math.max(LOWEST_BLIND_FLOOR, 3 * normal))
+					: ABSOLUTE_BLIND_FLOOR);
 			const verdict: CampaignRow["verdict"] = stopped
 				? // Nothing to recommend about money nobody is spending.
 					// This branch is first on purpose: it has to win over
@@ -2433,6 +2593,8 @@ export function buildTrafficStatement(
 					// its smallest campaigns.
 					blindLow >= IMPLAUSIBLE_BLIND_PCT
 					? "medicao_suspeita"
+					: normal === null
+						? "sem_comparacao"
 					: unusual && bad
 						? // Pausing is only advice when pausing is free, and
 							// "free" has to be read in the unit this business
@@ -2471,7 +2633,7 @@ export function buildTrafficStatement(
 								// cautious end, the campaign actually produces in the
 								// unit this business earns in, and it has enough
 								// volume for the claim to mean something.
-								peerMedian - (blindPct + margin) >= POINTS_BELOW_MEDIAN_TO_SCALE &&
+								normal - normalMargin - (blindPct + margin) >= POINTS_BELOW_MEDIAN_TO_SCALE &&
 								  (isCommerce ? c.completed : c.contacts) > 0
 								? "escalar"
 								: "entregando";
@@ -2522,6 +2684,10 @@ export function buildTrafficStatement(
 				pauseCost: isCommerce ? c.completed : c.contacts,
 				contactSessions: c.contacts,
 				excessBlind: Math.max(0, Math.round((c.sessions * points) / 100)),
+				key: c.key,
+				// Filled in when the account has several.
+				product: null,
+				normalBlindPct: normal === null ? null : Math.round(normal * 10) / 10,
 				name: c.name,
 				// Overwritten below, once every row is known.
 				displayName: "",
@@ -2605,7 +2771,12 @@ export function buildTrafficStatement(
 			// entire verdict.
 			const worseThanPool = blindLow - accountPooled >= PAGE_POINTS_ABOVE_POOL;
 			const bigEnough = wasteShare >= PAGE_MIN_WASTE_SHARE;
-			const bad = worseThanPool && bigEnough;
+			// Inside a product the main page IS the pool, so it also has
+			// to answer for itself.
+			const alone = scope.within !== undefined && blindLow >= PAGE_ALONE_FLOOR;
+			const bad =
+				bigEnough &&
+				(alone || (worseThanPool && (!scope.within || blindLow >= LOWEST_BLIND_FLOOR)));
 
 			// Is the page the common factor, or is it one ad lying?
 			//
@@ -2625,19 +2796,19 @@ export function buildTrafficStatement(
 			// the operator wants to know whether this traffic would
 			// do better landing somewhere else on their own site.
 			const elsewhere = campaigns.filter((c) => c.topLandingPath !== path);
-			const elsewhereMedian =
-				elsewhere.length > 0
+			const elsewhereMedian = alone
+				? null
+				: elsewhere.length > 0
 					? median(elsewhere.map((c) => c.arrivedBlindPct))
 					: null;
+			const bar = alone ? PAGE_ALONE_FLOOR : elsewhereMedian;
 			const degrading =
-				elsewhereMedian === null
-					? 0
-					: judged.filter((c) => c.arrivedBlindPct > elsewhereMedian).length;
+				bar === null ? 0 : judged.filter((c) => c.arrivedBlindPct > bar).length;
 			const share = judged.length > 0 ? degrading / judged.length : 0;
 			// With nowhere to compare to, blame cannot be
 			// apportioned at all, and saying so beats guessing.
 			const canApportion =
-				elsewhereMedian !== null && judged.length >= MIN_CAMPAIGNS_FOR_PAGE_VERDICT;
+				bar !== null && judged.length >= MIN_CAMPAIGNS_FOR_PAGE_VERDICT;
 			const commonFactor = canApportion && share >= PAGE_COMMON_FACTOR_SHARE;
 
 			const verdict: TrafficStatement["landingPages"][number]["verdict"] =
@@ -2667,11 +2838,12 @@ export function buildTrafficStatement(
 							// A page can hold every mute visit in the account
 							// simply by being the only page, and flagging that
 							// would make "observar" mean nothing but "big".
-							blindLow > accountPooled
+							alone || blindLow > accountPooled
 							? "observar"
 							: "entregando";
 
 			return {
+				product: null,
 				path,
 				sessions: p.sessions,
 				arrivedBlind: p.blind,
@@ -2750,6 +2922,8 @@ export function buildTrafficStatement(
 			: null;
 
 	return {
+		products: [],
+		productPages: [],
 		windowStart: options.windowStart,
 		windowEnd: options.windowEnd,
 		attributedSessions: attributed,
@@ -2887,12 +3061,24 @@ export function buildTrafficStatement(
 			const eligible = [...byPlacement.entries()].filter(
 				([, c]) => c.sessions >= MIN_SESSIONS_PER_PLACEMENT,
 			);
-			const all = [...byPlacement.values()];
-			const total = {
-				sessions: all.reduce((n, c) => n + c.sessions, 0),
-				blind: all.reduce((n, c) => n + c.blind, 0),
-				results: all.reduce((n, c) => n + c.results, 0),
-			};
+			const total: PlaceTally = { sessions: 0, blind: 0, results: 0 };
+			const totalOf = new Map<string, PlaceTally>();
+			for (const place of byPlacement.values()) {
+				for (const [product, part] of place.byProduct) {
+					const t = totalOf.get(product) ?? { sessions: 0, blind: 0, results: 0 };
+					totalOf.set(product, t);
+					for (const sum of [total, t]) {
+						sum.sessions += part.sessions;
+						sum.blind += part.blind;
+						sum.results += part.results;
+					}
+				}
+			}
+			const minus = (whole: PlaceTally, part: PlaceTally): PlaceTally => ({
+				sessions: whole.sessions - part.sessions,
+				blind: whole.blind - part.blind,
+				results: whole.results - part.results,
+			});
 			const per100 = (part: number, whole: number) => Math.round((1000 * part) / whole) / 10;
 			return eligible.map(([name, c]) => {
 				const pct = per100(c.blind, c.sessions);
@@ -2901,15 +3087,30 @@ export function buildTrafficStatement(
 				// Everything else this advertiser buys, pooled. Relative to
 				// their own inventory like before, but no single small
 				// placement can set the bar anymore.
-				const restSessions = total.sessions - c.sessions;
-				const comparable = restSessions >= MIN_SESSIONS_PER_PLACEMENT;
-				const restPct = comparable ? per100(total.blind - c.blind, restSessions) : null;
+				const everythingElse = minus(total, c);
+				const comparable = everythingElse.sessions >= MIN_SESSIONS_PER_PLACEMENT;
+				// And with the same products in the same proportions, or the
+				// place would answer for the page it sends people to.
+				let restBlind = 0;
+				let restRate = 0;
+				let variance = 0;
+				if (comparable) {
+					for (const [product, part] of c.byProduct) {
+						const same = minus(totalOf.get(product)!, part);
+						const rest = same.sessions >= MIN_SESSIONS_PER_PLACEMENT ? same : everythingElse;
+						const share = part.sessions / c.sessions;
+						const lost = rest.blind / rest.sessions;
+						restBlind += share * lost;
+						restRate += (share * rest.results) / rest.sessions;
+						variance += (share * marginOfError(100 * lost, rest.sessions)) ** 2;
+					}
+				}
+				const restPct = comparable ? Math.round(1000 * restBlind) / 10 : null;
 				const above =
 					restPct === null
 						? 0
-						: Math.round((low - restPct - marginOfError(restPct, restSessions)) * 10) / 10;
+						: Math.round((low - restPct - Math.sqrt(variance)) * 10) / 10;
 				const rate = c.results / c.sessions;
-				const restRate = comparable ? (total.results - c.results) / restSessions : 0;
 				// The same test a campaign gets before a zero may count
 				// against it.
 				const zeroMeansSomething =
@@ -2941,7 +3142,7 @@ export function buildTrafficStatement(
 					pointsAboveRest: above,
 					restBlindPct: restPct,
 					resultsPer100: per100(c.results, c.sessions),
-					restResultsPer100: comparable ? per100(total.results - c.results, restSessions) : null,
+					restResultsPer100: comparable ? Math.round(1000 * restRate) / 10 : null,
 					cost,
 				};
 			});
@@ -2994,5 +3195,207 @@ export function buildTrafficStatement(
 						excludedPaidMarker: controlExcluded,
 					}
 				: null,
+	};
+}
+
+export function buildTrafficStatement(
+	rows: StatementSessionInput[],
+	options: StatementOptions,
+): TrafficStatement {
+	const isCommerce = ["checkout", "purchase"].includes(options.conversionModel ?? "checkout");
+
+	interface Visit {
+		row: StatementSessionInput;
+		campaign: string;
+		path: string | null;
+	}
+	const visits: Visit[] = [];
+	const perPath = new Map<string, number>();
+	for (const row of rows) {
+		if (row.eventCount < MIN_EVENTS_INTERACTIVE) continue;
+		const campaign = campaignOfRow(row);
+		if (!campaign) continue;
+		const path = landingPathOf(firstTouchOf(row));
+		visits.push({ row, campaign, path });
+		if (path !== null) perPath.set(path, (perPath.get(path) ?? 0) + 1);
+	}
+
+	const groupOfPath = groupPages(perPath, options.products ?? undefined);
+	const productPages = [...perPath]
+		.filter(([, sessions]) => sessions >= MIN_SESSIONS_TO_ORGANISE)
+		.sort((a, b) => b[1] - a[1])
+		.map(([path, sessions]) => ({ path, sessions, ...groupOfPath.get(path)! }));
+
+	const groups = new Map<string, { group: PageGroup; sessions: number }>();
+	for (const [path, sessions] of perPath) {
+		const group = groupOfPath.get(path)!;
+		const g = groups.get(group.key) ?? { group, sessions: 0 };
+		g.sessions += sessions;
+		groups.set(group.key, g);
+	}
+	const shown = [...groups.values()]
+		.filter((g) => g.group.kind !== "fora" && g.sessions >= MIN_SESSIONS_PER_CAMPAIGN)
+		.sort((a, b) => b.sessions - a.sessions)
+		.slice(0, MAX_PRODUCTS)
+		.map((g) => g.group);
+	// One product is the account, and the account is already judged whole.
+	if (shown.filter((g) => g.kind === "produto").length < 2) {
+		return { ...judgeRows(rows, options), productPages };
+	}
+
+	const shownKeys = new Set(shown.map((g) => g.key));
+	const productOf = (path: string | null): string => {
+		const key = path === null ? undefined : groupOfPath.get(path)?.key;
+		return key !== undefined && shownKeys.has(key) ? key : ELSEWHERE.key;
+	};
+	const whole = judgeRows(rows, options, { productOf });
+
+	interface Tally {
+		sessions: number;
+		blind: number;
+		results: number;
+	}
+	const zero = (): Tally => ({ sessions: 0, blind: 0, results: 0 });
+	const tallies = new Map<string, Tally>();
+	const perCampaign = new Map<string, Map<string, Tally>>();
+	for (const v of visits) {
+		const key = productOf(v.path);
+		const own = perCampaign.get(v.campaign) ?? new Map<string, Tally>();
+		perCampaign.set(v.campaign, own);
+		const total = tallies.get(key) ?? zero();
+		const part = own.get(key) ?? zero();
+		tallies.set(key, total);
+		own.set(key, part);
+		const a = v.row.aggregate;
+		for (const t of [total, part]) {
+			t.sessions++;
+			if (sawNothing(a)) t.blind++;
+			if (isCommerce ? a.reached_thank_you : contacted(a)) t.results++;
+		}
+	}
+
+	/** Campaign to the one product it sells. A catalogue ad has none, and
+	 *  neither does one that sells what is under "Outros". */
+	const soldBy = new Map<string, string>();
+	/** What a campaign that spreads should lose, given where it lands. */
+	const normals = new Map<string, number | null>();
+	for (const [campaign, own] of perCampaign) {
+		const sessions = [...own.values()].reduce((n, t) => n + t.sessions, 0);
+		const [top, most] = [...own].sort((a, b) => b[1].sessions - a[1].sessions)[0];
+		if (shownKeys.has(top) && most.sessions >= PRODUCT_CAMPAIGN_SHARE * sessions) {
+			soldBy.set(campaign, top);
+			continue;
+		}
+		let known = 0;
+		let expected = 0;
+		for (const [key, part] of own) {
+			const total = tallies.get(key)!;
+			const rest = total.sessions - part.sessions;
+			if (!shownKeys.has(key) || rest < MIN_SESSIONS_FOR_PRODUCT_NORMAL) continue;
+			known += part.sessions;
+			expected += (part.sessions * (total.blind - part.blind)) / rest;
+		}
+		normals.set(
+			campaign,
+			known >= PRODUCT_CAMPAIGN_SHARE * sessions ? (100 * expected) / known : null,
+		);
+	}
+
+	const paidSessions = visits.length;
+	const within = {
+		conversionSuspect: whole.conversionSuspect,
+		convRate:
+			paidSessions > 0
+				? visits.filter((v) => v.row.aggregate.reached_thank_you).length / paidSessions
+				: 0,
+	};
+	const judge = (
+		belongs: (v: Visit) => boolean,
+		sells: (campaign: string) => boolean,
+		normalOf?: typeof normals,
+	) =>
+		judgeRows(
+			visits.filter(belongs).map((v) => v.row),
+			{
+				...options,
+				// Carried over from the whole account below.
+				previous: null,
+				declared: null,
+				adSpend: options.adSpend && {
+					...options.adSpend,
+					rows: options.adSpend.rows.filter((row) => {
+						const campaign = campaignOfRow(row);
+						return campaign !== null && sells(campaign);
+					}),
+				},
+			},
+			{ within: { ...within, normals: normalOf } },
+		);
+
+	const judgedCampaigns = new Map<string, CampaignRow>();
+	const judgedPages = new Map<string, TrafficStatement["landingPages"][number]>();
+	const products: ProductRow[] = [];
+	for (const group of [...shown, ELSEWHERE]) {
+		const total = tallies.get(group.key);
+		if (!total) continue;
+		// Its campaigns whole, and its pages whole: a stray visit from
+		// another product's campaign still landed here.
+		const own = judge(
+			(v) => soldBy.get(v.campaign) === group.key || productOf(v.path) === group.key,
+			(campaign) => soldBy.get(campaign) === group.key,
+		);
+		for (const c of own.campaigns) {
+			if (soldBy.get(c.key) === group.key) judgedCampaigns.set(c.key, { ...c, product: group.key });
+		}
+		for (const p of own.landingPages) {
+			if (productOf(p.path) === group.key) judgedPages.set(p.path, { ...p, product: group.key });
+		}
+		const rate = (100 * total.results) / total.sessions;
+		products.push({
+			...group,
+			mainPath: productPages.find((p) => productOf(p.path) === group.key)?.path ?? null,
+			sessions: total.sessions,
+			arrivedBlind: total.blind,
+			arrivedBlindPct: Math.round((1000 * total.blind) / total.sessions) / 10,
+			results: total.results,
+			resultsPer100: Math.round(10 * rate) / 10,
+			resultsMargin: marginOfError(rate, total.sessions),
+			cost: own.adCost && {
+				spend: own.adCost.spend,
+				results: own.adCost.results,
+				perResult: own.adCost.perResult,
+			},
+			// "Neither a campaign nor a page" takes several campaigns losing
+			// alike. One campaign on one page cannot tell the two apart.
+			verdict:
+				group.kind === "produto" &&
+				(own.accountVerdict?.campaignsJudged ?? 0) >= MIN_CAMPAIGNS_FOR_PAGE_VERDICT
+					? own.accountVerdict
+					: null,
+			placements: own.placements,
+		});
+	}
+	const spread = judge((v) => normals.has(v.campaign), (campaign) => normals.has(campaign), normals);
+	for (const c of spread.campaigns) judgedCampaigns.set(c.key, c);
+
+	return {
+		...whole,
+		products,
+		productPages,
+		// Each product answers for itself. One sentence about all of them
+		// is the average this exists to avoid.
+		accountVerdict: null,
+		campaigns: whole.campaigns
+			.map((c) => ({
+				...judgedCampaigns.get(c.key)!,
+				displayName: c.displayName,
+				previousBlindPct: c.previousBlindPct,
+				deltaPoints: c.deltaPoints,
+			}))
+			.sort((a, b) => b.excessBlind - a.excessBlind || b.arrivedBlind - a.arrivedBlind),
+		landingPages: whole.landingPages.map((p) => ({
+			...judgedPages.get(p.path)!,
+			wasteShare: p.wasteShare,
+		})),
 	};
 }

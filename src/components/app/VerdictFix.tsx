@@ -163,6 +163,7 @@ export default function VerdictFix({
 	actions,
 	tone = "dark",
 	startOpen = false,
+	canMark = true,
 }: {
 	dimension: DecisionDimension;
 	itemKey: string;
@@ -173,6 +174,8 @@ export default function VerdictFix({
 	actions: FixActions;
 	tone?: keyof typeof TONE;
 	startOpen?: boolean;
+	/** False where the row is only part of what a mark would be about. */
+	canMark?: boolean;
 }) {
 	const c = TONE[tone];
 	const dateId = useId();
@@ -198,7 +201,7 @@ export default function VerdictFix({
 	return (
 		<div className="mt-3">
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-				{marked ? (
+				{!canMark ? null : marked ? (
 					<>
 						<span className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${c.strong}`}>
 							<IconCheck size={14} />

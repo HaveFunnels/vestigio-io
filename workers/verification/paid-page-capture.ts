@@ -26,8 +26,9 @@ import {
 	type PageCopy,
 	type PageFacts,
 } from "../../packages/strategy-plan/sections/traffic-fix-steps";
+import { groupPages } from "../../packages/strategy-plan/sections/traffic-products";
 
-const MAX_PAGES = 8;
+const MAX_PAGES = 12;
 const NAV_TIMEOUT_MS = 20_000;
 const SETTLE_MS = 1_500;
 /** Two and a half screens: enough to show a button that sits too low. */
@@ -307,10 +308,36 @@ interface Target {
 }
 
 /** Pages someone said they changed first (they are waiting for the new
- *  picture), then pages we flagged, then wherever the waste is. */
+ *  picture), then pages we flagged, then the main page of each product,
+ *  which is how the screen tells products apart, then wherever the waste
+ *  is. */
+export function choosePages<R extends { path: string; rank: number; sessions: bigint | number }>(
+	rows: R[],
+): R[] {
+	const open = rows.filter((r) => !isPrivateRecordPath(r.path));
+	const groups = groupPages(new Map(open.map((r) => [r.path, Number(r.sessions)])));
+	const main = new Map<string, R>();
+	for (const r of open) {
+		const group = groups.get(r.path);
+		if (group?.kind !== "produto") continue;
+		const best = main.get(group.key);
+		if (!best || Number(r.sessions) > Number(best.sessions)) main.set(group.key, r);
+	}
+	const asked = open.filter((r) => r.rank < 2);
+	const faces = [...main.values()].sort((a, b) => Number(b.sessions) - Number(a.sessions));
+	return [...new Set([...asked, ...faces, ...open])].slice(0, MAX_PAGES);
+}
+
 async function selectPages(prisma: PrismaClient, environmentId: string): Promise<Target[]> {
 	const rows = await prisma.$queryRawUnsafe<
-		{ path: string; domain: string; blind: bigint; sessions: bigint; account: number | null }[]
+		{
+			path: string;
+			domain: string;
+			rank: number;
+			blind: bigint;
+			sessions: bigint;
+			account: number | null;
+		}[]
 	>(
 		`WITH r AS (
 		   SELECT "key" AS path, SUM("blind") AS blind, SUM("sessions") AS sessions
@@ -330,7 +357,7 @@ async function selectPages(prisma: PrismaClient, environmentId: string): Promise
 		   UNION ALL
 		   SELECT path, 2 FROM r WHERE sessions >= $2
 		 )
-		 SELECT w.path, e."domain",
+		 SELECT w.path, e."domain", MIN(w.rank)::int AS rank,
 		        COALESCE(MAX(r.blind),0)::bigint AS blind,
 		        COALESCE(MAX(r.sessions),0)::bigint AS sessions,
 		        (SELECT rate FROM a)::float8 AS account
@@ -343,7 +370,7 @@ async function selectPages(prisma: PrismaClient, environmentId: string): Promise
 		environmentId,
 		MIN_SESSIONS,
 	);
-	const picked = rows.filter((r) => !isPrivateRecordPath(r.path)).slice(0, MAX_PAGES);
+	const picked = choosePages(rows);
 	if (picked.length === 0) return [];
 	const known = await prisma.pageInventoryItem.findMany({
 		where: {

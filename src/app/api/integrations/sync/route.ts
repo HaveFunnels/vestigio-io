@@ -5,6 +5,7 @@ import { prisma } from "@/libs/prismaDb";
 import { withErrorTracking } from "@/libs/error-tracker";
 import { decryptConfig } from "@/libs/integration-crypto";
 import { z } from "zod";
+import { topCampaigns } from "../../../../../packages/integrations/ad-spend-summary";
 
 // ──────────────────────────────────────────────
 // Integration Sync — POST (manual trigger)
@@ -299,40 +300,26 @@ export const POST = withErrorTracking(async function POST(request: Request) {
       break;
     }
     case "meta_ads": {
-      const { pollMetaAdsData: pollMeta } = await import("../../../../../workers/meta-ads/poller");
-      const metaPollResult = await pollMeta({
-        access_token: config.access_token,
-        ad_account_id: config.ad_account_id,
-      });
-      syncResult = {
-        ok: metaPollResult.errors.length === 0,
+      // Stores its own result: a renewed token and the kept parts of the
+      // metadata have to go in with it.
+      const { syncMetaAdsConnection } = await import("@/libs/meta-ads-sync");
+      const metaResult = await syncMetaAdsConnection(prisma, connection);
+      if (metaResult.failed) {
+        return NextResponse.json(
+          { status: "error", provider, message: metaResult.errors[0] },
+          { status: 200 },
+        );
+      }
+      return NextResponse.json({
+        status: "connected",
+        provider,
         summary: {
-          ad_spend_30d: metaPollResult.data.ad_spend_30d,
-          currency: metaPollResult.data.currency,
-          creative_count: metaPollResult.data.creatives.length,
-          // Spend per campaign, which the traffic statement joins to the
-          // pixel's own campaign id. Capped at 200 so a large account
-          // cannot bloat the cached blob; the statement only reports
-          // campaigns above its session floor anyway.
-          campaigns: metaPollResult.data.campaigns.slice(0, 200),
-          // Messaging conversations ride along: for a click-to-message
-          // campaign the visitor never loads the site, so the pixel
-          // records nothing and this is the only number that exists.
-          messaging_conversations_30d: metaPollResult.data.campaigns.reduce(
-            (n, c) =>
-              c.messaging_conversations_30d === null
-                ? n
-                : n + c.messaging_conversations_30d,
-            0,
-          ),
-          has_messaging_campaigns: metaPollResult.data.campaigns.some(
-            (c) => c.messaging_conversations_30d !== null,
-          ),
+          ad_spend_30d: metaResult.data.ad_spend_30d,
+          currency: metaResult.data.currency,
+          creative_count: metaResult.data.creatives.length,
           synced_at: new Date().toISOString(),
         },
-        error: metaPollResult.errors[0] || undefined,
-      };
-      break;
+      });
     }
     case "google_ads": {
       const { pollGoogleAdsData: pollGoogle } = await import("../../../../../workers/google-ads/poller");
@@ -350,13 +337,7 @@ export const POST = withErrorTracking(async function POST(request: Request) {
           ad_spend_30d: googlePollResult.data.ad_spend_30d,
           currency: googlePollResult.data.currency,
           campaign_count: googlePollResult.data.campaigns.length,
-          // Spend per campaign, same as Meta. Only the three fields the
-          // traffic statement joins on: the creative text the poller
-          // also returns is for a different consumer and would bloat
-          // the cached blob. Capped at 200.
-          campaigns: googlePollResult.data.campaigns
-            .slice(0, 200)
-            .map((c) => ({ id: c.id, name: c.name, spend_30d: c.spend_30d })),
+          campaigns: topCampaigns(googlePollResult.data.campaigns),
           synced_at: new Date().toISOString(),
         },
         error: googlePollResult.errors[0] || undefined,

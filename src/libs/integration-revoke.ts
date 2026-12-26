@@ -1,4 +1,5 @@
 import { decryptConfig } from "@/libs/integration-crypto";
+import { META_ADS_GRAPH_BASE } from "../../packages/integrations/meta-ads-version";
 
 // ──────────────────────────────────────────────
 // Provider-side token revocation on disconnect.
@@ -83,7 +84,7 @@ async function revokeMetaAds(config: Record<string, string>): Promise<RevokeOutc
 		return { attempted: false, ok: false, reason: "missing_token_or_user_id" };
 	}
 	const res = await fetch(
-		`https://graph.facebook.com/v21.0/${encodeURIComponent(userId)}/permissions?access_token=${encodeURIComponent(token)}`,
+		`${META_ADS_GRAPH_BASE}/${encodeURIComponent(userId)}/permissions?access_token=${encodeURIComponent(token)}`,
 		{ method: "DELETE", signal: AbortSignal.timeout(5_000) },
 	);
 	if (!res.ok) {

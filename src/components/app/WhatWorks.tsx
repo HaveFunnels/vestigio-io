@@ -16,6 +16,8 @@ export interface WorkingItem {
 	name: ReactNode;
 	/** "219 compras". Null when this account's results are not measured. */
 	result: string | null;
+	/** "R$ 38 cada". Null when the ad account did not say. */
+	cost?: string | null;
 	lostPct: number;
 	sessions: number;
 }
@@ -64,7 +66,7 @@ export default function WhatWorks({
 											{i.result && (
 												<>
 													<strong className="font-semibold text-accent-text">{i.result}</strong>
-													,{" "}
+													{i.cost && `, ${i.cost}`},{" "}
 												</>
 											)}
 											{Math.round(i.lostPct)} de cada 100 visitas perdidas

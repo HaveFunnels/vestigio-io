@@ -139,6 +139,25 @@ export interface MetaAdsSnapshotData {
   // we can flag overattribution from last-click windows. `null` when the
   // poller hasn't shipped the field yet (Phase 2 backfill).
   attributed_revenue_30d: number | null;
+  /**
+   * Spend per campaign and placement over whole days the pixel also saw.
+   *
+   * Separate from the 30-day totals because dividing money by results only
+   * means something when both cover the same days. Null when the caller did
+   * not say since when the pixel runs, when that is too recent, or when
+   * Meta did not answer in full.
+   */
+  matched_spend: MetaAdsMatchedSpend | null;
+}
+
+export interface MetaAdsMatchedSpend {
+  /** First and last day, inclusive, in the ad account's time zone. */
+  since: string;
+  until: string;
+  /** Hours from UTC of that time zone, to cut the pixel's visits alike. */
+  utc_offset_hours: number;
+  /** Placement keys come from meta-ads-placements.ts. */
+  campaigns: { id: string; name: string; placements: Record<string, number> }[];
 }
 
 export interface GoogleAdsSnapshotData {

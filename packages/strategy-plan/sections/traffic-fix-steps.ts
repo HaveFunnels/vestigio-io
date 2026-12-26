@@ -92,6 +92,11 @@ interface Judged {
 	arrivedBlindPct: number;
 }
 
+/** What the ad account says about a place. See PlacementCost. */
+interface Priced {
+	cost?: { standing: string | null } | null;
+}
+
 /**
  * Where to keep advertising: what loses no more people than usual and,
  * when this account's results are measured at all, actually produces.
@@ -100,13 +105,14 @@ interface Judged {
  * left it asking whether anywhere was good.
  */
 export function whatWorks<
-	P extends Judged & { results: number },
-	C extends Judged & { pauseCost: number },
+	P extends Judged & { results: number } & Priced,
+	C extends Judged & { pauseCost: number; costPerResult?: number | null },
 	G extends Judged & { results: number },
 >(input: {
 	placements: P[];
 	campaigns: C[];
 	landingPages: G[];
+	adCost?: { perResult: number | null } | null;
 }): {
 	measured: boolean;
 	placements: P[];
@@ -125,23 +131,35 @@ export function whatWorks<
 	// times in 766 visits, against 1.8 per hundred everywhere.
 	const produces = (r: Judged, results: number) =>
 		!measured || (results > 0 && results / r.sessions >= average / 2);
-	const pick = <T extends Judged>(rows: T[], results: (row: T) => number): T[] =>
+	// Few results per visit is fine where the visits are cheap enough, and
+	// the ad account just said they are.
+	const paysOff = (r: Judged & Priced, results: number) =>
+		r.cost?.standing === "ok" || produces(r, results);
+	const pick = <T extends Judged & Priced>(rows: T[], results: (row: T) => number): T[] =>
 		rows
-			.filter((r) => healthy(r) && produces(r, results(r)))
+			.filter((r) => healthy(r) && paysOff(r, results(r)))
 			.sort((a, b) => results(b) - results(a) || b.sessions - a.sessions);
 	const campaigns = pick(input.campaigns, (c) => c.pauseCost);
 
 	// More budget is only worth suggesting where a visit also produces
-	// more than the account's average. Losing few people is not enough.
+	// more than the account's average. Losing few people is not enough, and
+	// neither is producing at a higher price than the rest.
+	const usual = input.adCost?.perResult ?? null;
+	const dear = (c: C) =>
+		usual !== null && typeof c.costPerResult === "number" && c.costPerResult > usual;
 	const scale =
 		campaigns.find(
-			(c) => c.verdict === "escalar" && c.pauseCost >= 5 && c.pauseCost / c.sessions > average,
+			(c) =>
+				c.verdict === "escalar" &&
+				c.pauseCost >= 5 &&
+				c.pauseCost / c.sessions > average &&
+				!dear(c),
 		) ?? null;
 
 	return {
 		measured,
 		placements: pick(input.placements, (p) => p.results),
-		weakPlacements: input.placements.filter((p) => healthy(p) && !produces(p, p.results)),
+		weakPlacements: input.placements.filter((p) => healthy(p) && !paysOff(p, p.results)),
 		campaigns,
 		pages: pick(input.landingPages, (g) => g.results),
 		scale,
@@ -348,8 +366,30 @@ export function campaignFix(input: {
 	};
 }
 
-export function placementFix(raw: string, verdict = "desligar", unit = "compra"): Fix {
+export function placementFix(
+	raw: string,
+	verdict = "desligar",
+	unit = "compra",
+	/** The reason is what it cost, not the visits it lost. */
+	dear = false,
+): Fix {
 	const name = placementName(raw);
+	// Meta offers this on sales and leads campaigns, and with it on the
+	// place is never really off.
+	const refuse = `Se aparecer a opção de gastar até 5% nos lugares desmarcados, deixe desligada.`;
+	if (dear) {
+		return {
+			// One ad set first, on purpose. Meta buys the cheap results of a
+			// place before the dear ones, so an expensive average does not
+			// prove that the money does better elsewhere. Trying it does.
+			steps: [
+				"No gerenciador de anúncios, edite o conjunto de anúncios que mais gasta e abra Posicionamentos.",
+				`Escolha a opção manual e desmarque ${name}. ${refuse}`,
+				`Espere duas semanas e olhe o custo por ${unit} desse conjunto. Se não subiu, repita nos outros.`,
+			],
+			copy: [],
+		};
+	}
 	if (verdict === "conferir") {
 		return {
 			steps: [
@@ -363,7 +403,7 @@ export function placementFix(raw: string, verdict = "desligar", unit = "compra")
 	return {
 		steps: [
 			"No gerenciador de anúncios, edite o conjunto de anúncios e abra Posicionamentos.",
-			`Escolha a opção manual e desmarque ${name}.`,
+			`Escolha a opção manual e desmarque ${name}. ${refuse}`,
 			"Repita nos outros conjuntos ativos. A verba vai para os lugares que sobraram.",
 		],
 		copy: [],

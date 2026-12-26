@@ -5,6 +5,7 @@ import type { readStitch } from "../../../../packages/strategy-plan/sections/tra
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { resolveOrgContext } from "@/libs/resolve-org";
+import { readAdSpend, spendPeriod } from "../../../../packages/integrations/ad-spend-summary";
 import {
 	buildTrafficStatement,
 	detectTrafficMoves,
@@ -19,8 +20,8 @@ import {
  * nothing. Reads session aggregates the pixel has been collecting for
  * months and never grouped by campaign.
  *
- * Window is 30 days by default. No money in the response on purpose:
- * see the module header in traffic-statement.ts.
+ * Window is 30 days by default. The only money in the response is what
+ * the advertiser's own ad account says it spent.
  */
 const WINDOW_DAYS = 30;
 /** Sessions pulled per request. 30 days on the instrumented account is
@@ -117,63 +118,50 @@ export async function GET(request: Request) {
 		const parsed = parse(rows);
 		const parsedPrev = parse(prevRows);
 
-		// Spend per campaign, when an ad account is connected. The
-		// poller caches it in syncMetadata, so this is a cheap read and
-		// not a Graph call on every page load. Null when nothing is
-		// connected, and the statement then reports counts only.
-		// Both ad platforms, not just Meta. Three of the twenty reviewers
-		// spend their entire budget on Google search, and one of them
-		// put it plainly: "todo o meu dinheiro está no Google, e o
-		// Google não aparece na peça". The poller already collected it.
+		// Spend, when an ad account is connected. The sync caches it in
+		// syncMetadata, so this is a cheap read and not a Graph call on
+		// every page load. Without it the statement reports counts only.
 		//
-		// Keyed twice on purpose. Meta passes a numeric campaign id in
-		// the landing URL and the pixel captures it; Google Ads passes
-		// the campaign NAME in utm_campaign and no id, so an id-only
-		// join could never match a Google campaign.
-		let spendByCampaignId: Map<string, number> | null = null;
-		// Conversations the platform says it started. Declared out here
-		// because the response needs it; read inside the same try as
-		// spend, from the same cached snapshot.
-		let platformConversations: number | null = null;
+		// Both ad platforms, not just Meta: three of the twenty reviewers
+		// spend their entire budget on Google search.
+		let ads: ReturnType<typeof readAdSpend> = { spend: null, conversations: null };
+		let adAccount: "none" | "connected" | "error" = "none";
 		try {
 			const conns = await prisma.integrationConnection.findMany({
 				where: {
 					environmentId: orgCtx.envId,
 					provider: { in: ["meta_ads", "google_ads"] },
-					status: "connected",
+					status: { in: ["connected", "error"] },
 				},
-				select: { syncMetadata: true },
+				select: { provider: true, status: true, syncMetadata: true },
 			});
-			const merged = new Map<string, number>();
+			const live = conns.filter((c) => c.status === "connected");
+			adAccount = live.length > 0 ? "connected" : conns.length > 0 ? "error" : "none";
+			ads = readAdSpend(live, end);
+		} catch (err) {
+			// The money is lost, never the statement. Counts are the
+			// product; spend is the upgrade.
+			console.error("[traffic-statement] ad spend", err);
+		}
 
-			for (const conn of conns) {
-				if (!conn.syncMetadata) continue;
-				let parsed: {
-					campaigns?: { id?: string; name?: string; spend_30d?: number }[];
-					messaging_conversations_30d?: number;
-					has_messaging_campaigns?: boolean;
+		// Cost needs the visits of exactly the days the money covers. They
+		// are already here when both windows arrived whole; when they did
+		// not, half the results would be missing and every price inflated.
+		const matched = ads.spend?.matched ?? null;
+		const whole = rows.length < MAX_ROWS && prevRows.length < MAX_ROWS;
+		let adSpend: Parameters<typeof buildTrafficStatement>[1]["adSpend"] = null;
+		if (matched && whole) {
+			const { from, to } = spendPeriod(matched);
+			if (from >= prevStart && to <= end) {
+				adSpend = {
+					since: matched.since,
+					until: matched.until,
+					campaigns: matched.campaigns,
+					rows: [...parsedPrev, ...parsed].filter(
+						(r) => r.startedAt >= from && r.startedAt < to,
+					),
 				};
-				try {
-					parsed = JSON.parse(conn.syncMetadata);
-				} catch {
-					// One malformed snapshot must not cost the other's spend.
-					continue;
-				}
-				if (typeof parsed.messaging_conversations_30d === "number" && parsed.has_messaging_campaigns) {
-					platformConversations =
-						(platformConversations ?? 0) + parsed.messaging_conversations_30d;
-				}
-				if (!Array.isArray(parsed.campaigns)) continue;
-				for (const c of parsed.campaigns) {
-					const spend = Number(c.spend_30d) || 0;
-					if (c.id) merged.set(String(c.id), spend);
-					if (c.name) merged.set(String(c.name).trim().toLowerCase(), spend);
-				}
 			}
-			if (merged.size > 0) spendByCampaignId = merged;
-		} catch {
-			// A malformed or absent snapshot drops the money, never the
-			// statement. Counts are the product; spend is the upgrade.
 		}
 
 		// The operator's own numbers, read for the first time by anything
@@ -219,7 +207,8 @@ export async function GET(request: Request) {
 			windowStart: start.toISOString().slice(0, 10),
 			windowEnd: end.toISOString().slice(0, 10),
 			conversionModel: profile?.conversionModel ?? null,
-			spendByCampaignId,
+			spendByCampaignId: ads.spend?.byCampaign ?? null,
+			adSpend,
 			previous: parsedPrev.length > 0 ? parsedPrev : null,
 			declared,
 		});
@@ -238,7 +227,6 @@ export async function GET(request: Request) {
 			windowStart: lastWeekStart.toISOString().slice(0, 10),
 			windowEnd: end.toISOString().slice(0, 10),
 			conversionModel: profile?.conversionModel ?? null,
-			spendByCampaignId,
 			previous: null,
 			minSessions: MIN_SESSIONS_PER_MOVE,
 		};
@@ -317,7 +305,9 @@ export async function GET(request: Request) {
 			// has answered nothing yet is exactly the case that matters.
 			conversionModel: profile?.conversionModel ?? null,
 			statement,
-			platformConversations,
+			platformConversations: ads.conversations,
+			adAccount,
+			adCurrency: ads.spend?.currency ?? null,
 			series,
 			scoreboard,
 			stitch,

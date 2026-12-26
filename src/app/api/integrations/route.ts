@@ -4,6 +4,7 @@ import { authOptions } from "@/libs/auth";
 import { prisma } from "@/libs/prismaDb";
 import { withErrorTracking } from "@/libs/error-tracker";
 import { encryptConfig } from "@/libs/integration-crypto";
+import { syncMetaAdsInBackground } from "@/libs/meta-ads-sync";
 import { verifyMetaAdsConnection } from "../../../../workers/meta-ads/poller";
 import { verifyGoogleAdsConnection } from "../../../../workers/google-ads/poller";
 import { verifyStripeConnection } from "../../../../workers/stripe/poller";
@@ -277,6 +278,10 @@ export const POST = withErrorTracking(async function POST(request: Request) {
       syncError: verificationResult.ok ? null : verificationResult.error,
     },
   });
+
+  if (provider === "meta_ads" && verificationResult.ok) {
+    syncMetaAdsInBackground(prisma, updatedConnection);
+  }
 
   return NextResponse.json(
     {

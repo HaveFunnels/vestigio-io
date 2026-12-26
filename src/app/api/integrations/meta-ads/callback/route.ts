@@ -4,6 +4,8 @@ import { authOptions } from "@/libs/auth";
 import { prisma } from "@/libs/prismaDb";
 import { encryptConfig } from "@/libs/integration-crypto";
 import { decodeOAuthState } from "@/libs/oauth-state";
+import { syncMetaAdsInBackground } from "@/libs/meta-ads-sync";
+import { META_ADS_GRAPH_BASE as GRAPH_BASE } from "../../../../../../packages/integrations/meta-ads-version";
 
 // ──────────────────────────────────────────────
 // Meta Ads OAuth — Callback
@@ -19,7 +21,6 @@ import { decodeOAuthState } from "@/libs/oauth-state";
 
 const META_APP_ID = process.env.META_ADS_APP_ID || process.env.META_APP_ID || "";
 const META_APP_SECRET = process.env.META_ADS_APP_SECRET || process.env.META_APP_SECRET || "";
-const GRAPH_BASE = "https://graph.facebook.com/v21.0";
 
 function getBaseUrl(): string {
 	return process.env.SITE_URL || process.env.NEXTAUTH_URL || "http://localhost:3000";
@@ -240,7 +241,7 @@ export async function GET(request: Request) {
 		token_type: tokenType,
 	});
 
-	await prisma.integrationConnection.upsert({
+	const connection = await prisma.integrationConnection.upsert({
 		where: {
 			environmentId_provider: { environmentId, provider: "meta_ads" },
 		},
@@ -270,6 +271,8 @@ export async function GET(request: Request) {
 			}),
 		},
 	});
+
+	syncMetaAdsInBackground(prisma, connection);
 
 	return redirectResult({ meta_ads_connected: "true", ad_account: active.name });
 }

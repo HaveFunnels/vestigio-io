@@ -100,6 +100,8 @@ interface CampaignRow {
 	};
 	spendBrl: number | null;
 	spendWastedBrl: number | null;
+	costPerResult: number | null;
+	costResults: number | null;
 }
 
 interface Statement {
@@ -171,7 +173,21 @@ interface Statement {
 		restBlindPct: number | null;
 		resultsPer100: number;
 		restResultsPer100: number | null;
+		cost: {
+			spend: number;
+			results: number;
+			perResult: number | null;
+			restPerResult: number | null;
+			standing: "caro" | "sem_resultado" | "ok" | "sem_certeza" | null;
+		} | null;
 	}[];
+	adCost: {
+		since: string;
+		until: string;
+		spend: number;
+		results: number;
+		perResult: number | null;
+	} | null;
 	searchTerms: {
 		term: string;
 		sessions: number;
@@ -283,11 +299,13 @@ function countOf(v: number, unit: CampaignRow["pauseCostUnit"]): string {
 	return `${n(v)} ${v === 1 ? unit.slice(0, -1) : unit}`;
 }
 
-function brl(v: number): string {
+/** In the ad account's own currency. Cents only where they matter. */
+function money(v: number, currency: string): string {
 	return v.toLocaleString("pt-BR", {
 		style: "currency",
-		currency: "BRL",
-		maximumFractionDigits: 0,
+		currency,
+		maximumFractionDigits: v > 0 && v < 10 ? 2 : 0,
+		minimumFractionDigits: v > 0 && v < 10 ? 2 : 0,
 	});
 }
 
@@ -434,6 +452,8 @@ export default function TrafficStatementPage() {
 	const [scoreboard, setScoreboard] = useState<ScoreboardData | null>(null);
 	const [stitch, setStitch] = useState<StitchData | null>(null);
 	const [conversionModel, setConversionModel] = useState<string | null>(null);
+	const [adAccount, setAdAccount] = useState<"none" | "connected" | "error">("none");
+	const [adCurrency, setAdCurrency] = useState<string | null>(null);
 	/** Bumped when the operator saves a week or logs a change, so the
 	 *  stitch they just fed comes back stitched. */
 	const [nonce, setNonce] = useState(0);
@@ -484,6 +504,8 @@ export default function TrafficStatementPage() {
 					setScoreboard(body.scoreboard ?? null);
 					setStitch(body.stitch ?? null);
 					setConversionModel(body.conversionModel ?? null);
+					setAdAccount(body.adAccount ?? "none");
+					setAdCurrency(body.adCurrency ?? null);
 				} else setError(body.reason ?? "sem dados");
 			})
 			.catch(() => alive && setError("falha ao carregar"))
@@ -668,7 +690,14 @@ export default function TrafficStatementPage() {
 	for (const m of moves) moveOf.set(`${m.kind}:${m.label}`, m);
 	const badPlacements = data.placements
 		.filter((p) => p.verdict === "desligar" || p.verdict === "conferir")
-		.sort((a, b) => b.pointsAboveRest - a.pointsAboveRest);
+		.sort(
+			(a, b) =>
+				Number(b.verdict === "desligar") - Number(a.verdict === "desligar") ||
+				b.pointsAboveRest - a.pointsAboveRest,
+		);
+	const unsurePlacements = data.placements.filter(
+		(p) => p.verdict === "observar" && p.cost?.standing === "sem_certeza",
+	);
 	// A service business has no purchases to count, and "0 compras" on
 	// its own rows reads as failure. Same rule as isCommerce in the engine.
 	const isStore =
@@ -682,6 +711,9 @@ export default function TrafficStatementPage() {
 	const allResults = data.campaigns.reduce((sum, c) => sum + c.pauseCost, 0);
 	const goodResults = works.campaigns.reduce((sum, c) => sum + c.pauseCost, 0);
 	const resultOf = (v: number) => (works.measured ? countOf(v, unit) : null);
+	const cash = (v: number) => money(v, adCurrency ?? "BRL");
+	const each = (v: number | null | undefined) => (v == null ? null : `${cash(v)} cada`);
+	const one = unit.slice(0, -1);
 
 	return (
 		<div className="p-6">
@@ -722,8 +754,17 @@ export default function TrafficStatementPage() {
 				</p>
 				{hasSpend && data.totals.spendWastedBrl !== null && (
 					<p className="mt-2 text-[14px] leading-relaxed text-content">
-						Essas visitas custaram <strong>{brl(data.totals.spendWastedBrl)}</strong> no
-						período.
+						Essas visitas custaram cerca de{" "}
+						<strong>{cash(data.totals.spendWastedBrl)}</strong>
+						{data.adCost
+							? `, de ${dayMonth(data.adCost.since)} a ${dayMonth(data.adCost.until)}.`
+							: " no período."}
+						{data.adCost?.perResult != null && (
+							<>
+								{" "}
+								Na média, cada {one} custou <strong>{cash(data.adCost.perResult)}</strong>.
+							</>
+						)}
 					</p>
 				)}
 				{data.control && (
@@ -775,11 +816,48 @@ export default function TrafficStatementPage() {
 			    First window is detectable without a new field: if no
 			    campaign has a previous baseline, the account has not
 			    been measured for a full period yet. */}
-			{!hasSpend && isFirstWindow && (
+			{/* A currency means spend did arrive, so waiting would not help. */}
+			{!hasSpend && adAccount === "connected" && adCurrency !== null && (
 				<div className="mb-5 rounded-card border border-attention/25 bg-attention-bg px-5 py-4">
 					<p className="text-[13.5px] leading-relaxed text-content">
-						<strong>Quer ver isso em reais?</strong> Conecte sua conta de anúncio e
-						mostramos quanto você gastou com {LOST.many} em cada campanha.
+						<strong>As campanhas da conta conectada não batem com as visitas do seu site.</strong>{" "}
+						Confira se é a conta que anuncia este site. Se for, os links dos anúncios precisam
+						levar o nome ou o número da campanha.
+					</p>
+					<a
+						href="/app/settings/data-sources"
+						className="mt-2 inline-flex rounded-mid border border-edge bg-surface-card px-3 py-1.5 text-[12.5px] font-medium text-content hover:bg-surface-card-hover"
+					>
+						Ver a conta conectada
+					</a>
+				</div>
+			)}
+			{!hasSpend && adAccount === "connected" && adCurrency === null && (
+				<p className="mb-5 rounded-card border border-edge bg-surface-card px-5 py-4 text-[13.5px] leading-relaxed text-content">
+					<strong>Sua conta de anúncio está conectada.</strong> O custo por {one} aparece aqui
+					quando houver 7 dias completos de visitas medidas para comparar com o gasto.
+				</p>
+			)}
+			{!hasSpend && adAccount === "error" && (
+				<div className="mb-5 rounded-card border border-attention/25 bg-attention-bg px-5 py-4">
+					<p className="text-[13.5px] leading-relaxed text-content">
+						<strong>Perdemos o acesso à sua conta de anúncio.</strong> Conecte de novo para
+						voltar a ver o custo por {one}.
+					</p>
+					<a
+						href="/app/settings/data-sources"
+						className="mt-2 inline-flex rounded-mid border border-edge bg-surface-card px-3 py-1.5 text-[12.5px] font-medium text-content hover:bg-surface-card-hover"
+					>
+						Conectar de novo
+					</a>
+				</div>
+			)}
+			{!hasSpend && adAccount === "none" && isFirstWindow && (
+				<div className="mb-5 rounded-card border border-attention/25 bg-attention-bg px-5 py-4">
+					<p className="text-[13.5px] leading-relaxed text-content">
+						<strong>Quer ver isso em dinheiro?</strong> Conecte sua conta de anúncio e
+						mostramos quanto custou cada {one}, por campanha e por lugar onde o anúncio
+						aparece.
 					</p>
 					<a
 						href="/app/settings/data-sources"
@@ -826,6 +904,7 @@ export default function TrafficStatementPage() {
 							key: p.name,
 							name: placementName(p.name),
 							result: resultOf(p.results),
+							cost: each(p.cost?.perResult),
 							lostPct: p.arrivedBlindPct,
 							sessions: p.sessions,
 						})),
@@ -847,6 +926,14 @@ export default function TrafficStatementPage() {
 										{works.weakPlacements.map((p) => placementName(p.name)).join(", ")}.
 									</span>
 								)}
+								{unsurePlacements.length > 0 && (
+									<span className="mt-1.5 block">
+										Perdem mais gente, mas ainda há{" "}
+										{unit === "compras" ? "poucas compras" : "poucos contatos"} para dizer se
+										saem caro:{" "}
+										{unsurePlacements.map((p) => placementName(p.name)).join(", ")}.
+									</span>
+								)}
 							</>
 						),
 					},
@@ -856,6 +943,7 @@ export default function TrafficStatementPage() {
 							key: c.platformId ?? c.name,
 							name: <CampaignPill name={c.name} label={c.displayName} />,
 							result: resultOf(c.pauseCost),
+							cost: each(c.costPerResult),
 							lostPct: c.arrivedBlindPct,
 							sessions: c.sessions,
 						})),
@@ -885,10 +973,25 @@ export default function TrafficStatementPage() {
 						<strong>Quer pôr mais verba em algum lugar?</strong> Comece por{" "}
 						<CampaignPill name={works.scale.name} label={works.scale.displayName} />.{" "}
 						Ela trouxe {countOf(works.scale.pauseCost, unit)} em {n(works.scale.sessions)} visitas, mais por
-						visita do que a média das suas campanhas.
+						visita do que a média das suas campanhas
+						{works.scale.costPerResult != null && data.adCost?.perResult != null && (
+							<>
+								. Cada {one} custou {cash(works.scale.costPerResult)}, contra{" "}
+								{cash(data.adCost.perResult)} na média
+							</>
+						)}
+						.
 					</p>
 				)}
-				{anythingWorks && works.measured && (
+				{anythingWorks && data.adCost?.perResult != null && (
+					<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
+						O custo é o que o Meta cobrou de {dayMonth(data.adCost.since)} a{" "}
+						{dayMonth(data.adCost.until)}, dividido {isStore ? "pelas compras" : "pelos contatos"} que
+						medimos no seu site. O gerenciador de anúncios costuma mostrar outro número, porque
+						conta também quem só viu o anúncio. Se esse custo cabe na sua margem, só você sabe.
+					</p>
+				)}
+				{anythingWorks && works.measured && data.adCost?.perResult == null && (
 					<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
 						Esta lista não considera quanto cada um custou. Antes de aumentar a verba, veja o
 						custo por {unit.slice(0, -1)} no gerenciador de anúncios.
@@ -1268,57 +1371,83 @@ export default function TrafficStatementPage() {
 							{badPlacements.length === 1 ? "Um lugar para rever" : "Lugares para rever"}
 						</h2>
 						<div className="divide-y divide-attention/20">
-							{badPlacements.map((p) => (
-								<div key={p.name} className="py-3 last:pb-0">
-									<div className="mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-										<h3 className="text-[15px] font-semibold text-content">
-											{placementName(p.name)}
-										</h3>
-										<span className="rounded-pill border border-attention/25 bg-attention-bg px-2.5 py-0.5 text-[11.5px] font-medium text-attention">
-											{p.verdict === "desligar" ? "desligar" : "comparar o custo"}
-										</span>
-									</div>
-									<p className="text-[14px] leading-relaxed text-content">
-										<strong className="text-attention">{pct(p.arrivedBlindPct)}%</strong> das
-										visitas de lá vão embora sem fazer nada
-										{p.restBlindPct !== null && (
-											<>. Nos outros lugares, são {pct(p.restBlindPct)}%</>
-										)}
-										.{" "}
-										{p.results > 0 ? (
-											<>
-												Mesmo assim vieram{" "}
-												<strong>{countOf(p.results, unit)}</strong>, {pct(p.resultsPer100)} a cada
-												100 visitas
-												{p.restResultsPer100 !== null && (
-													<>, contra {pct(p.restResultsPer100)} nos outros lugares</>
+							{badPlacements.map((p) => {
+								const c = p.cost;
+								const byCost = c?.standing === "caro" || c?.standing === "sem_resultado";
+								return (
+									<div key={p.name} className="py-3 last:pb-0">
+										<div className="mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+											<h3 className="text-[15px] font-semibold text-content">
+												{placementName(p.name)}
+											</h3>
+											<span className="rounded-pill border border-attention/25 bg-attention-bg px-2.5 py-0.5 text-[11.5px] font-medium text-attention">
+												{p.verdict === "desligar" ? "desligar" : "comparar o custo"}
+											</span>
+										</div>
+										{c && c.restPerResult !== null && byCost && (
+											<p className="text-[14px] leading-relaxed text-content">
+												{c.perResult !== null ? (
+													<>
+														Cada {one} que veio de lá custou{" "}
+														<strong className="text-attention">{cash(c.perResult)}</strong>. Nas
+														mesmas campanhas, os outros lugares custaram{" "}
+														{cash(c.restPerResult)} por {one}.
+													</>
+												) : (
+													<>
+														Você gastou{" "}
+														<strong className="text-attention">{cash(c.spend)}</strong> lá e não
+														veio {noneOf(unit)}. Nos outros lugares das mesmas campanhas, esse
+														valor traria cerca de{" "}
+														{countOf(Math.round(c.spend / c.restPerResult), unit)}.
+													</>
 												)}
-												. Só vale a pena se o clique lá for bem mais barato.
-											</>
-										) : p.verdict === "desligar" ? (
-											<>Não veio {noneOf(unit)} de lá em {n(p.sessions)} visitas.</>
-										) : (
-											<>
-												Não medimos {noneOf(unit)} de lá, mas ainda não dá para ter certeza.
-											</>
+											</p>
 										)}
-									</p>
-									{placementName(p.name) === "Audience Network" && (
-										<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
-											São aplicativos e sites de terceiros onde o Meta também exibe seus
-											anúncios.
-										</p>
-									)}
-									<VerdictFix
-										dimension="placement"
-										itemKey={p.name}
-										fix={placementFix(p.name, p.verdict, unit.slice(0, -1))}
-										marked={waiting("placement", p.name)}
-										actions={fixActions}
-										tone="light"
-									/>
-								</div>
-							))}
+										{!byCost && (
+											<p className="text-[14px] leading-relaxed text-content">
+												<strong className="text-attention">{pct(p.arrivedBlindPct)}%</strong> das
+												visitas de lá vão embora sem fazer nada
+												{p.restBlindPct !== null && (
+													<>. Nos outros lugares, são {pct(p.restBlindPct)}%</>
+												)}
+												.{" "}
+												{p.results > 0 ? (
+													<>
+														Mesmo assim vieram{" "}
+														<strong>{countOf(p.results, unit)}</strong>, {pct(p.resultsPer100)} a cada
+														100 visitas
+														{p.restResultsPer100 !== null && (
+															<>, contra {pct(p.restResultsPer100)} nos outros lugares</>
+														)}
+														. Só vale a pena se o clique lá for bem mais barato.
+													</>
+												) : p.verdict === "desligar" ? (
+													<>Não veio {noneOf(unit)} de lá em {n(p.sessions)} visitas.</>
+												) : (
+													<>
+														Não medimos {noneOf(unit)} de lá, mas ainda não dá para ter certeza.
+													</>
+												)}
+											</p>
+										)}
+										{placementName(p.name) === "Audience Network" && (
+											<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
+												São aplicativos e sites de terceiros onde o Meta também exibe seus
+												anúncios.
+											</p>
+										)}
+										<VerdictFix
+											dimension="placement"
+											itemKey={p.name}
+											fix={placementFix(p.name, p.verdict, one, byCost)}
+											marked={waiting("placement", p.name)}
+											actions={fixActions}
+											tone="light"
+										/>
+									</div>
+								);
+							})}
 						</div>
 					</div>
 				);
@@ -1801,11 +1930,18 @@ export default function TrafficStatementPage() {
 									{hasSpend ? (
 										<td className="px-3 py-3 text-right tabular-nums">
 											<div className="text-content">
-												{c.spendWastedBrl === null ? "sem dado" : brl(c.spendWastedBrl)}
+												{c.spendWastedBrl === null ? "sem dado" : cash(c.spendWastedBrl)}
 											</div>
 											<div className="text-[11px] text-content-muted">
-												{c.spendBrl === null ? "campanha nova" : `de ${brl(c.spendBrl)}`}
+												{c.spendBrl === null
+													? "gasto não encontrado"
+													: `de ${cash(c.spendBrl)}`}
 											</div>
+											{c.costPerResult !== null && (
+												<div className="text-[11px] text-content-muted">
+													{cash(c.costPerResult)} por {one}
+												</div>
+											)}
 										</td>
 									) : (
 										<td className="px-3 py-3 text-right">

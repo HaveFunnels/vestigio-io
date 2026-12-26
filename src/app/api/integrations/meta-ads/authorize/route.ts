@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { prisma } from "@/libs/prismaDb";
 import { encodeOAuthState } from "@/libs/oauth-state";
+import { META_ADS_API_VERSION } from "../../../../../../packages/integrations/meta-ads-version";
 
 // ──────────────────────────────────────────────
 // Meta Ads OAuth — Authorize
@@ -19,7 +20,7 @@ import { encodeOAuthState } from "@/libs/oauth-state";
 // ──────────────────────────────────────────────
 
 const META_APP_ID = process.env.META_ADS_APP_ID || process.env.META_APP_ID || "";
-const META_OAUTH_DIALOG = "https://www.facebook.com/v21.0/dialog/oauth";
+const META_OAUTH_DIALOG = `https://www.facebook.com/${META_ADS_API_VERSION}/dialog/oauth`;
 
 function getBaseUrl(): string {
 	return process.env.SITE_URL || process.env.NEXTAUTH_URL || "http://localhost:3000";

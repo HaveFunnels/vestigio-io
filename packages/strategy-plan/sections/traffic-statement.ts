@@ -43,17 +43,24 @@
 //    sentence that needs no market data. When the cohort lands this
 //    upgrades to a market comparison without changing the shape.
 //
-// 3. NO MONEY IN THIS VERSION.
+// 3. NO MONEY OF OUR OWN.
 //    The money model was found to compute every R$ from a constant
 //    (FALLBACK_INPUTS.monthly_revenue = 50_000), and twenty reviewers
 //    scored confidence in the numbers at 3.6 out of 10. Counting is
-//    not contestable. Spend per campaign is one API parameter away
-//    (the Meta poller fetches level=account and needs level=campaign)
-//    and belongs here the moment it exists, as spend wasted, never as
-//    revenue lost.
+//    not contestable. The only money here is what the advertiser's own
+//    ad account says it spent, divided by results we counted (see
+//    traffic-cost.ts): spend wasted and cost per result, never revenue
+//    lost.
 // ──────────────────────────────────────────────
 
 import { MIN_EVENTS_INTERACTIVE } from "./measured-friction";
+import {
+	adCosts,
+	type Cost,
+	type CostTally,
+	type PlacementCost,
+	type SpendRow,
+} from "./traffic-cost";
 
 /**
  * Below this a rate is not a rate, it is a handful of visits.
@@ -756,6 +763,11 @@ export interface CampaignRow {
 	 *  Proportional to sessions, which is the honest apportionment: the
 	 *  platform charges per click, not per scroll. */
 	spendWastedBrl: number | null;
+	/** What each result cost, over the period in adCost. Null when the ad
+	 *  account did not say, or when nothing came (then costResults is 0). */
+	costPerResult: number | null;
+	/** Results in that period. Null when there is no cost to read. */
+	costResults: number | null;
 	/** Arrivals wasted ABOVE what this account wastes normally. The
 	 *  ranking key: combines how big the campaign is with how much
 	 *  worse than normal it behaves. Zero or negative when at or
@@ -1162,6 +1174,10 @@ export interface TrafficStatement {
 		 * the rest of the inventory rather than returning it. That is
 		 * the fourth unit this file has had to think about separately,
 		 * after the campaign, the page and the account.
+		 *
+		 * When the ad account says what each result cost there, that
+		 * decides, and the visits lost no longer do: people who leave
+		 * are already in the price of the ones who bought.
 		 */
 		verdict: "desligar" | "conferir" | "observar" | "entregando";
 		/** Points above the rest of the account, on the cautious end of
@@ -1172,7 +1188,13 @@ export interface TrafficStatement {
 		/** Results per 100 sessions, here and in the rest. */
 		resultsPer100: number;
 		restResultsPer100: number | null;
+		/** Null without an ad account, or when its spend cannot be
+		 *  assigned to this place. */
+		cost: PlacementCost | null;
 	}[];
+	/** What the results cost across the campaigns the ad account and the
+	 *  pixel both know, with the dates it covers. */
+	adCost: (Cost & { since: string; until: string }) | null;
 	creativePower: {
 		comparable: number;
 		detectablePoints: number | null;
@@ -1673,6 +1695,52 @@ function contacted(a: Record<string, unknown>): boolean {
 	return Array.isArray(a.contact_channels) && a.contact_channels.length > 0;
 }
 
+/** Sessions per campaign and place, counted the way the statement counts. */
+function tallyForCost(rows: StatementSessionInput[], isCommerce: boolean): CostTally[] {
+	const out = new Map<string, CostTally>();
+	for (const row of rows) {
+		if (row.eventCount < MIN_EVENTS_INTERACTIVE) continue;
+		const a = row.aggregate;
+		const ft = (a.attribution as { first_touch?: Record<string, unknown> } | undefined)
+			?.first_touch;
+		if (typeof ft?.campaign !== "string" || !ft.campaign) continue;
+		const { key, name } = campaignKeyOf(
+			ft.campaign,
+			typeof ft.utm_id === "string" ? ft.utm_id : null,
+		);
+		const term = typeof ft.utm_term === "string" ? ft.utm_term.trim() : "";
+		const placement = term && !term.includes("{{") ? term : null;
+		const id = `${key}\n${placement ?? ""}`;
+		const t = out.get(id) ?? { campaign: key, name, placement, sessions: 0, results: 0 };
+		t.sessions++;
+		if (isCommerce ? a.reached_thank_you : contacted(a)) t.results++;
+		out.set(id, t);
+	}
+	return [...out.values()];
+}
+
+type PlacementVerdict = TrafficStatement["placements"][number]["verdict"];
+
+/** What the visits say, corrected by what the results cost. */
+function placementVerdict(
+	byVisits: PlacementVerdict,
+	standing: PlacementCost["standing"],
+): PlacementVerdict {
+	switch (standing) {
+		case "caro":
+		case "sem_resultado":
+			return "desligar";
+		case "ok":
+			return "entregando";
+		case "sem_certeza":
+			// "conferir" asks the person to go and read the cost. We just
+			// did, and it does not settle the question yet.
+			return byVisits === "conferir" ? "observar" : byVisits;
+		default:
+			return byVisits;
+	}
+}
+
 /**
  * Did this session reach the action that matters?
  *
@@ -1756,6 +1824,18 @@ export function buildTrafficStatement(
 		 * budget of three of the twenty reviewers.
 		 */
 		spendByCampaignId?: Map<string, number> | null;
+		/**
+		 * Spend split by campaign and placement, and the sessions of
+		 * exactly those days. Separate from `rows` because the ad
+		 * account's days and this window's do not line up, and a cost
+		 * is only a cost when both sides cover the same ones.
+		 */
+		adSpend?: {
+			since: string;
+			until: string;
+			campaigns: SpendRow[];
+			rows: StatementSessionInput[];
+		} | null;
 		/** Sessions from the previous window of equal length, for the
 		 *  month-over-month comparison. Omitted on a first run. */
 		previous?: StatementSessionInput[] | null;
@@ -1768,6 +1848,7 @@ export function buildTrafficStatement(
 	const floor = options.minSessions ?? MIN_SESSIONS_PER_CAMPAIGN;
 
 	interface Acc {
+		key: string;
 		name: string;
 		platformId: string | null;
 		source: string;
@@ -1908,6 +1989,7 @@ export function buildTrafficStatement(
 		const acc: Acc =
 			byCampaign.get(key) ??
 			{
+				key,
 				name,
 				platformId,
 				source: typeof ft?.source === "string" ? ft.source : "?",
@@ -2143,6 +2225,12 @@ export function buildTrafficStatement(
 					}
 				: { blocked: false, reason: null, purchases: totalCompleted, checkoutReached: totalCheckout };
 
+	// A broken conversion count would price every campaign at infinity.
+	const costs =
+		options.adSpend && !conversionSuspect.blocked
+			? adCosts(tallyForCost(options.adSpend.rows, isCommerce), options.adSpend.campaigns)
+			: null;
+
 	/** Account conversion rate, used to ask whether a zero is evidence. */
 	const accountConvRate = totalActionSessions > 0 ? totalCompleted / totalActionSessions : 0;
 
@@ -2342,8 +2430,10 @@ export function buildTrafficStatement(
 			const spend = !spendMap
 				? null
 				: (c.platformId ? spendMap.get(c.platformId) : undefined) ??
+					spendMap.get(c.key.toLowerCase()) ??
 					spendMap.get(c.name.trim().toLowerCase()) ??
 					null;
+			const own = costs?.campaigns.get(c.key) ?? null;
 			const devRow = (k: "mobile" | "desktop") => {
 				const d = c.dev.get(k);
 				// Was 50, which is why the split showed on one row of
@@ -2373,6 +2463,8 @@ export function buildTrafficStatement(
 				spendBrl: spend,
 				spendWastedBrl:
 					spend === null ? null : Math.round((spend * c.blind) / c.sessions),
+				costPerResult: own?.perResult ?? null,
+				costResults: own?.results ?? null,
 				pauseCostActions: c.action,
 				pauseCostPurchases: c.completed,
 				pauseCostUnit: (isCommerce ? "compras" : "contatos") as "compras" | "contatos",
@@ -2772,16 +2864,8 @@ export function buildTrafficStatement(
 				const zeroMeansSomething =
 					!conversionSuspect.blocked &&
 					Math.pow(1 - restRate, c.sessions) <= MAX_FALSE_ZERO_RISK;
-				return {
-					name,
-					sessions: c.sessions,
-					arrivedBlind: c.blind,
-					arrivedBlindPct: pct,
-					marginPoints: Math.round(m * 10) / 10,
-					blindPctLow: low,
-					purchases: c.purchases,
-					results: c.results,
-					verdict: (above >= PLACEMENT_POINTS_ABOVE_REST
+				const byVisits =
+					above >= PLACEMENT_POINTS_ABOVE_REST
 						? c.results > 0 && rate >= restRate
 							? // Loses more people and still produces as much
 								// per visit as everywhere else. Nothing to do.
@@ -2791,11 +2875,23 @@ export function buildTrafficStatement(
 								: "conferir"
 						: above >= MATERIAL_POINTS
 							? "observar"
-							: "entregando") as "desligar" | "conferir" | "observar" | "entregando",
+							: "entregando";
+				const cost = costs?.placements.get(name.toLowerCase()) ?? null;
+				return {
+					name,
+					sessions: c.sessions,
+					arrivedBlind: c.blind,
+					arrivedBlindPct: pct,
+					marginPoints: Math.round(m * 10) / 10,
+					blindPctLow: low,
+					purchases: c.purchases,
+					results: c.results,
+					verdict: placementVerdict(byVisits, cost?.standing ?? null),
 					pointsAboveRest: above,
 					restBlindPct: restPct,
 					resultsPer100: per100(c.results, c.sessions),
 					restResultsPer100: comparable ? per100(total.results - c.results, restSessions) : null,
+					cost,
 				};
 			});
 		})()
@@ -2804,6 +2900,14 @@ export function buildTrafficStatement(
 			// question is which placement is worst, not which holds the
 			// most money.
 			.sort((a, b) => b.arrivedBlindPct - a.arrivedBlindPct),
+		adCost:
+			costs && options.adSpend && costs.account.spend > 0
+				? {
+						...costs.account,
+						since: options.adSpend.since,
+						until: options.adSpend.until,
+					}
+				: null,
 		creativePower: (() => {
 			const ok = [...byCreative.values()]
 				.filter((c) => c.sessions >= MIN_SESSIONS_PER_CREATIVE)

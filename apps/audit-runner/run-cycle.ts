@@ -38,7 +38,8 @@ import { pollShopifyData } from "../../workers/shopify/poller";
 import { mapPollResultToSnapshotData as mapShopifyPollResult } from "../../packages/shopify-adapter/snapshot-mapper";
 import { pollNuvemshopData } from "../../workers/nuvemshop/poller";
 import { mapPollResultToSnapshotData as mapNuvemshopPollResult } from "../../packages/nuvemshop-adapter/snapshot-mapper";
-import { pollMetaAdsData } from "../../workers/meta-ads/poller";
+import { syncMetaAdsConnection } from "@/libs/meta-ads-sync";
+import { topCampaigns } from "../../packages/integrations/ad-spend-summary";
 import { pollGoogleAdsData } from "../../workers/google-ads/poller";
 import { pollStripeData } from "../../workers/stripe/poller";
 import { decryptConfig } from "@/libs/integration-crypto";
@@ -1524,15 +1525,9 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 					const metaAdsConn = integrationConnections.find(c => c.provider === 'meta_ads');
 					if (metaAdsConn) {
 						try {
-							const config = decryptConfig(metaAdsConn.config);
-							const metaPollResult = await pollMetaAdsData({
-								access_token: config.access_token,
-								ad_account_id: config.ad_account_id,
-								token_issued_at: config.token_issued_at ? Number(config.token_issued_at) : undefined,
-								token_expires_in_sec: config.token_expires_in_sec ? Number(config.token_expires_in_sec) : undefined,
-							});
+							const metaPollResult = await syncMetaAdsConnection(prisma, metaAdsConn);
 
-							if (metaPollResult.errors.length === 0 || metaPollResult.data.ad_spend_30d > 0) {
+							if (!metaPollResult.failed) {
 								integrationSnapshots.push({
 									provider: 'meta_ads',
 									fetched_at: new Date().toISOString(),
@@ -1540,55 +1535,6 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 									data: metaPollResult.data,
 								});
 							}
-
-							// If token was refreshed, update stored credentials with new token.
-							if (metaPollResult.refreshed_token) {
-								try {
-									const updatedConfig = {
-										...config,
-										access_token: metaPollResult.refreshed_token.access_token,
-										token_issued_at: String(metaPollResult.refreshed_token.token_issued_at),
-										token_expires_in_sec: String(metaPollResult.refreshed_token.token_expires_in_sec),
-									};
-									const { encryptConfig } = await import("@/libs/integration-crypto");
-									const reEncrypted = encryptConfig(updatedConfig);
-									await prisma.integrationConnection.update({
-										where: { id: metaAdsConn.id },
-										data: { config: reEncrypted },
-									});
-									console.log(`[audit-runner ${cycleId}] Meta Ads token refreshed successfully`);
-								} catch (refreshErr) {
-									console.warn(`[audit-runner ${cycleId}] Meta Ads token refresh persist failed:`, refreshErr);
-								}
-							}
-
-							// Filter out token_refresh_warning from error count for status determination
-							const realErrors = metaPollResult.errors.filter(e => !e.startsWith("token_refresh_warning:"));
-							const tokenExpiresAt = metaPollResult.refreshed_token
-								? metaPollResult.refreshed_token.token_issued_at + metaPollResult.refreshed_token.token_expires_in_sec * 1000
-								: (config.token_issued_at && config.token_expires_in_sec
-									? Number(config.token_issued_at) + Number(config.token_expires_in_sec) * 1000
-									: null);
-
-							await prisma.integrationConnection.update({
-								where: { id: metaAdsConn.id },
-								data: {
-									lastSyncedAt: new Date(),
-									status: realErrors.length > 0 ? 'error' : 'connected',
-									syncError: realErrors[0] ?? null,
-									syncMetadata: JSON.stringify({
-										ad_spend_30d: metaPollResult.data.ad_spend_30d,
-										// ONDA 2.2 — the plan's ad ledger reads spend AND
-										// platform-attributed revenue from here (the full
-										// snapshot only lives in-memory during the cycle).
-										attributed_revenue_30d: metaPollResult.data.attributed_revenue_30d ?? null,
-										currency: metaPollResult.data.currency,
-										creative_count: metaPollResult.data.creatives.length,
-										synced_at: new Date().toISOString(),
-										...(tokenExpiresAt ? { token_expires_at: tokenExpiresAt } : {}),
-									}),
-								},
-							});
 
 							console.log(
 								`[audit-runner ${cycleId}] Meta Ads integration synced (spend_30d=${metaPollResult.data.ad_spend_30d} ${metaPollResult.data.currency}, creatives=${metaPollResult.data.creatives.length}, errors=${metaPollResult.errors.length})`,
@@ -1652,6 +1598,8 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 										attributed_revenue_30d: googlePollResult.data.attributed_revenue_30d ?? null,
 										currency: googlePollResult.data.currency,
 										campaign_count: googlePollResult.data.campaigns.length,
+										// The traffic statement joins these to the pixel's visits.
+										campaigns: topCampaigns(googlePollResult.data.campaigns),
 										synced_at: new Date().toISOString(),
 										...(googlePollResult.token_revoked ? { token_revoked: true } : {}),
 									}),

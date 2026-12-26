@@ -1,10 +1,13 @@
-import type { MetaAdsSnapshotData } from "../../packages/integrations/types";
+import type { MetaAdsMatchedSpend, MetaAdsSnapshotData } from "../../packages/integrations/types";
+import { placementKeyFromInsights } from "../../packages/integrations/meta-ads-placements";
+import { META_ADS_GRAPH_BASE as GRAPH_BASE } from "../../packages/integrations/meta-ads-version";
 
 // ──────────────────────────────────────────────
-// Meta Ads Poller — Graph Marketing API v21.0
+// Meta Ads Poller — Graph Marketing API
 //
-// Reads: account insights (total spend 30d) + top ads with creative
-// content and per-ad spend. Read-only.
+// Reads: account insights (total spend 30d), spend per campaign and per
+// placement, and top ads with creative content and per-ad spend.
+// Read-only.
 //
 // Authentication: long-lived access token (System User token for
 // business assets, or 60-day extended user token). Same static-
@@ -13,8 +16,6 @@ import type { MetaAdsSnapshotData } from "../../packages/integrations/types";
 // Failure modes: returns non-fatal errors in the result's `errors`
 // array; the caller logs and continues. Never throws.
 // ──────────────────────────────────────────────
-
-const GRAPH_BASE = "https://graph.facebook.com/v21.0";
 
 export interface MetaAdsCredentials {
 	/** Long-lived access token (System User recommended). */
@@ -25,11 +26,18 @@ export interface MetaAdsCredentials {
 	token_issued_at?: number;
 	/** Seconds until expiry from issue time — used for refresh logic. */
 	token_expires_in_sec?: number;
+	/** First visit the pixel recorded. Spend from before it has no results
+	 *  to be divided by. Without it, matched_spend stays null. */
+	pixel_since?: Date | null;
 }
 
 export interface MetaAdsPollResult {
 	data: MetaAdsSnapshotData;
 	errors: string[];
+	/** The account total did not arrive, so there is nothing new to keep. */
+	failed: boolean;
+	/** Meta refused the token. Polling again will not fix it. */
+	auth_failed: boolean;
 	duration_ms: number;
 	/** Set when the token was proactively refreshed (< 5 days remaining). */
 	refreshed_token?: {
@@ -39,13 +47,11 @@ export interface MetaAdsPollResult {
 	};
 }
 
-interface CampaignInsightsResponse {
-	data?: {
-		campaign_id?: string;
-		campaign_name?: string;
-		spend?: string;
-		actions?: { action_type?: string; value?: string }[];
-	}[];
+interface CampaignInsightsRow {
+	campaign_id?: string;
+	campaign_name?: string;
+	spend?: string;
+	actions?: { action_type?: string; value?: string }[];
 }
 
 /**
@@ -91,19 +97,13 @@ interface InsightsResponse {
 	}[];
 }
 
-// Meta reports "purchase" attribution under several action_type aliases
-// depending on how the pixel/CAPI is wired:
-//   - "purchase"            → standard pixel event
-//   - "omni_purchase"       → unified pixel + offline + app
-//   - "onsite_web_purchase" → on-Facebook checkout (Shops)
-// We sum across all three because a single account can mix sources;
-// using only "purchase" undercounts Shops/CAPI revenue. Meta dedupes
-// these server-side, so we won't double-count from the same event.
-const META_PURCHASE_ACTION_TYPES = new Set<string>([
-	"purchase",
-	"omni_purchase",
-	"onsite_web_purchase",
-]);
+// Meta reports the same purchase under several action types:
+//   - "omni_purchase"       → every channel, already deduplicated
+//   - "purchase"            → the same total, older name
+//   - "onsite_web_purchase" → only checkouts inside Meta (Shops)
+// They contain one another, so the first one present is the answer.
+// Adding them up counted each sale two or three times.
+const META_PURCHASE_ACTION_TYPES = ["omni_purchase", "purchase", "onsite_web_purchase"];
 
 // Currencies we accept without conversion. The signal/inference layer
 // compares ad-attributed revenue against Stripe MRR; if currencies
@@ -113,18 +113,16 @@ const META_PURCHASE_ACTION_TYPES = new Set<string>([
 // responsible for the org-currency match check + skipping mismatches.
 const META_SUPPORTED_CURRENCIES = new Set<string>(["USD", "BRL", "EUR"]);
 
-function sumPurchaseActionValues(
+function purchaseValue(
 	actionValues: { action_type?: string; value?: string }[] | undefined,
 ): number {
-	if (!actionValues) return 0;
-	let total = 0;
-	for (const av of actionValues) {
-		if (!av.action_type) continue;
-		if (!META_PURCHASE_ACTION_TYPES.has(av.action_type)) continue;
-		const v = parseFloat(av.value ?? "0");
-		if (Number.isFinite(v)) total += v;
+	for (const type of META_PURCHASE_ACTION_TYPES) {
+		const row = actionValues?.find((av) => av.action_type === type);
+		if (!row) continue;
+		const v = parseFloat(row.value ?? "0");
+		return Number.isFinite(v) ? v : 0;
 	}
-	return total;
+	return 0;
 }
 
 interface AdsListResponse {
@@ -166,7 +164,7 @@ async function graphGet<T>(
 	path: string,
 	accessToken: string,
 	timeoutMs = 15_000,
-): Promise<{ ok: boolean; data?: T; error?: string; status: number }> {
+): Promise<{ ok: boolean; data?: T; error?: string; status: number; code?: number }> {
 	try {
 		const url = `${GRAPH_BASE}${path}${path.includes("?") ? "&" : "?"}access_token=${encodeURIComponent(accessToken)}`;
 		const res = await fetch(url, {
@@ -181,13 +179,79 @@ async function graphGet<T>(
 
 		if (!res.ok) {
 			const msg = body?.error?.message || `HTTP ${res.status}`;
-			return { ok: false, error: msg, status: res.status };
+			return { ok: false, error: msg, status: res.status, code: body?.error?.code };
 		}
 		return { ok: true, data: body as T, status: res.status };
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : String(err);
 		return { ok: false, error: msg, status: 0 };
 	}
+}
+
+/** Expired or revoked tokens come back as code 190, often on a plain 400. */
+function isAuthError(res: { status: number; code?: number }): boolean {
+	return res.status === 401 || res.status === 403 || res.code === 190;
+}
+
+/** More pages than this is not an account we can hold in one read. */
+const MAX_PAGES = 30;
+
+/** Every page or an error, never half: a partial sum looks like a real one. */
+async function graphGetAll<R>(
+	path: string,
+	accessToken: string,
+): Promise<{ ok: true; rows: R[] } | { ok: false; error: string }> {
+	const rows: R[] = [];
+	let after: string | null = null;
+	for (let page = 0; page < MAX_PAGES; page++) {
+		const res: Awaited<ReturnType<typeof graphGet<PagedResponse<R>>>> = await graphGet(
+			after ? `${path}&after=${encodeURIComponent(after)}` : path,
+			accessToken,
+			30_000,
+		);
+		if (!res.ok) return { ok: false, error: res.error ?? "unknown" };
+		rows.push(...(res.data?.data ?? []));
+		// `next` is what says there is another page; the cursor is present
+		// on the last one too.
+		if (!res.data?.paging?.next) return { ok: true, rows };
+		const cursor = res.data.paging.cursors?.after;
+		if (!cursor || cursor === after) return { ok: false, error: "pagination stopped early" };
+		after = cursor;
+	}
+	return { ok: false, error: `more than ${MAX_PAGES} pages` };
+}
+
+interface PagedResponse<R> {
+	data?: R[];
+	paging?: { next?: string; cursors?: { after?: string } };
+}
+
+/** Four whole weeks, so no weekday weighs more than another. */
+const MATCHED_DAYS = 28;
+
+/** Meta may spend 75% over the daily budget on a given day and make up for
+ *  it later in the week, so less than a week says nothing about cost. */
+const MIN_MATCHED_DAYS = 7;
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The days to ask spend for: whole ones, ending yesterday, none of them
+ * before the pixel's first complete day. All in the ad account's time
+ * zone, because that is how Meta cuts a day.
+ */
+export function matchedPeriod(
+	pixelSince: Date,
+	utcOffsetHours: number,
+	now: Date,
+): { since: string; until: string } | null {
+	const localDay = (d: Date) =>
+		Math.floor((d.getTime() + utcOffsetHours * 3_600_000) / DAY_MS);
+	const until = localDay(now) - 1;
+	const since = Math.max(until - MATCHED_DAYS + 1, localDay(pixelSince) + 1);
+	if (until - since + 1 < MIN_MATCHED_DAYS) return null;
+	const iso = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
+	return { since: iso(since), until: iso(until) };
 }
 
 export async function pollMetaAdsData(
@@ -248,6 +312,13 @@ export async function pollMetaAdsData(
 
 	const accountId = normaliseAccountId(credentials.ad_account_id);
 
+	// 0. The account's own currency and time zone. Insights only says the
+	// currency when there was spend, and never says the time zone.
+	const accountRes = await graphGet<{ currency?: string; timezone_offset_hours_utc?: number }>(
+		`/${accountId}?fields=currency,timezone_offset_hours_utc`,
+		activeToken,
+	);
+
 	// 1. Account insights — total spend 30d + currency + purchase attribution.
 	// `actions` and `action_values` are free additions to the field mask and
 	// give us per-event purchase counts + revenue for the same 30d window.
@@ -257,7 +328,7 @@ export async function pollMetaAdsData(
 	);
 
 	let adSpend30d = 0;
-	let currency = "USD";
+	let currency = accountRes.data?.currency ?? "";
 	// null = "we don't know" (field absent, request failed, or conversion
 	// tracking not configured). 0 with no errors = "tracking on, no sales".
 	let attributedRevenue30d: number | null = null;
@@ -266,7 +337,7 @@ export async function pollMetaAdsData(
 	} else {
 		const rec = insightsRes.data?.data?.[0];
 		adSpend30d = parseFloat(rec?.spend ?? "0") || 0;
-		currency = rec?.account_currency ?? "USD";
+		currency = rec?.account_currency ?? currency;
 
 		// Only populate attributed revenue when:
 		//   (a) Meta returned an action_values array (i.e. pixel/CAPI is
@@ -274,7 +345,7 @@ export async function pollMetaAdsData(
 		//   (b) currency is in our supported allowlist (no FX conversion yet).
 		// Otherwise leave as null so the engine layer can skip the signal.
 		if (rec?.action_values && META_SUPPORTED_CURRENCIES.has(currency)) {
-			attributedRevenue30d = sumPurchaseActionValues(rec.action_values);
+			attributedRevenue30d = purchaseValue(rec.action_values);
 		}
 	}
 
@@ -290,7 +361,7 @@ export async function pollMetaAdsData(
 	// degrades to counts, which is still useful, rather than losing the
 	// whole snapshot over a permissions edge case on one endpoint.
 	const campaigns: MetaAdsSnapshotData["campaigns"] = [];
-	const campaignRes = await graphGet<CampaignInsightsResponse>(
+	const campaignRes = await graphGetAll<CampaignInsightsRow>(
 		// actions comes along for messaging conversations, which is the
 		// only readable signal for a click-to-message campaign whose
 		// traffic never loads the site and therefore never runs the
@@ -299,9 +370,9 @@ export async function pollMetaAdsData(
 		activeToken,
 	);
 	if (!campaignRes.ok) {
-		errors.push(`campaign_insights: ${campaignRes.error ?? "unknown"}`);
+		errors.push(`campaign_insights: ${campaignRes.error}`);
 	} else {
-		for (const rec of campaignRes.data?.data ?? []) {
+		for (const rec of campaignRes.rows) {
 			if (!rec.campaign_id) continue;
 			campaigns.push({
 				id: rec.campaign_id,
@@ -309,6 +380,55 @@ export async function pollMetaAdsData(
 				spend_30d: parseFloat(rec.spend ?? "0") || 0,
 				messaging_conversations_30d: messagingConversations(rec.actions),
 			});
+		}
+	}
+
+	// 1c. The same money split by campaign AND placement, over days the
+	// pixel was already running. Per campaign because an account may also
+	// pay for ads that never lead to the site, and their spend must not
+	// land on the cost of the ones that do.
+	let matchedSpend: MetaAdsMatchedSpend | null = null;
+	const offset = accountRes.data?.timezone_offset_hours_utc;
+	const period =
+		credentials.pixel_since && typeof offset === "number"
+			? matchedPeriod(credentials.pixel_since, offset, new Date())
+			: null;
+	if (credentials.pixel_since && !accountRes.ok) {
+		errors.push(`account: ${accountRes.error ?? "unknown"}`);
+	}
+	if (period && typeof offset === "number") {
+		const placementRes = await graphGetAll<{
+			campaign_id?: string;
+			campaign_name?: string;
+			spend?: string;
+			publisher_platform?: string;
+			platform_position?: string;
+		}>(
+			`/${accountId}/insights?fields=campaign_id,campaign_name,spend&level=campaign` +
+				`&breakdowns=publisher_platform,platform_position` +
+				`&time_range=${encodeURIComponent(JSON.stringify(period))}&limit=500`,
+			activeToken,
+		);
+		if (!placementRes.ok) {
+			errors.push(`placement_insights: ${placementRes.error}`);
+		} else {
+			const byCampaign = new Map<string, MetaAdsMatchedSpend["campaigns"][number]>();
+			for (const rec of placementRes.rows) {
+				const spend = parseFloat(rec.spend ?? "0") || 0;
+				if (!rec.campaign_id || spend <= 0) continue;
+				const c = byCampaign.get(rec.campaign_id) ?? {
+					id: rec.campaign_id,
+					name: rec.campaign_name ?? rec.campaign_id,
+					placements: {},
+				};
+				const key = placementKeyFromInsights(
+					rec.publisher_platform ?? "",
+					rec.platform_position ?? "",
+				);
+				c.placements[key] = Math.round(((c.placements[key] ?? 0) + spend) * 100) / 100;
+				byCampaign.set(rec.campaign_id, c);
+			}
+			matchedSpend = { ...period, utc_offset_hours: offset, campaigns: [...byCampaign.values()] };
 		}
 	}
 
@@ -365,8 +485,11 @@ export async function pollMetaAdsData(
 			currency,
 			campaigns,
 			creatives,
+			matched_spend: matchedSpend,
 		},
 		errors,
+		failed: !insightsRes.ok,
+		auth_failed: !insightsRes.ok && isAuthError(insightsRes),
 		duration_ms: durationMs,
 		refreshed_token: refreshedToken,
 	};
@@ -381,7 +504,7 @@ export async function verifyMetaAdsConnection(
 		credentials.access_token,
 	);
 	if (!res.ok) {
-		if (res.status === 401 || res.status === 403) {
+		if (isAuthError(res)) {
 			return { ok: false, error: "Invalid Meta Ads access token or account id" };
 		}
 		return { ok: false, error: res.error ?? `HTTP ${res.status}` };

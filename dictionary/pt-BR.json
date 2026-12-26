@@ -751,36 +751,38 @@
 		}
 	},
 	"footer": {
-		"tagline": "Receba um Plano de Estratégia por mês mostrando onde seu faturamento vaza e o que fazer.",
-		"social": {
-			"twitter": "Twitter",
-			"github": "GitHub"
-		},
-		"product": {
-			"title": "Produto",
-			"features": "Recursos",
-			"solutions": "Soluções",
+		"home_aria": "Vestigio, página inicial",
+		"title": "Veja onde seu funil perde vendas.",
+		"text": "A Vestigio olha seu site e seus anúncios todo mês, mostra onde o faturamento vaza, quanto isso custa em R$ e o que corrigir primeiro. Você recebe um extrato, não um painel.",
+		"cta": "Rodar diagnóstico gratuito",
+		"copyright": "© {year} Vestigio. Feito no Brasil.",
+		"status_aria": "Como a Vestigio funciona",
+		"chip_ready": "Diagnóstico pronto em 60 segundos",
+		"chip_monthly": "Uma análise nova por mês",
+		"chip_guarantee": "Garantia 4×, 30 dias",
+		"menu": {
+			"title": "Menu",
+			"how_it_works": "Como funciona",
 			"pricing": "Preços",
-			"demo": "Demonstração"
-		},
-		"resources": {
-			"title": "Recursos",
+			"index": "Vestigio Index",
 			"blog": "Blog",
+			"sign_in": "Entrar"
+		},
+		"essentials": {
+			"title": "Essenciais",
 			"support": "Suporte",
-			"changelog": "Novidades"
+			"free_diagnostic": "Diagnóstico gratuito",
+			"privacy": "Política de privacidade",
+			"terms": "Termos de uso",
+			"refund": "Política de reembolso"
 		},
-		"company": {
-			"title": "Empresa",
-			"about": "Sobre",
-			"contact": "Contato"
-		},
-		"legal": {
-			"title": "Legal",
-			"terms": "Termos de Uso",
-			"privacy": "Política de Privacidade",
-			"refund": "Política de Reembolso"
-		},
-		"copyright": "© {year} Vestigio. Todos os direitos reservados."
+		"index": {
+			"title": "Vestigio Index",
+			"ecommerce": "Ecommerce",
+			"saas_b2b": "SaaS B2B",
+			"infoprodutos": "Infoprodutos",
+			"all": "Todas as edições"
+		}
 	},
 	"signInPage": {
 		"title": "Bem-vindo de volta.",

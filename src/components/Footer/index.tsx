@@ -1,174 +1,133 @@
 "use client";
-import { useBranding, useFeatureFlags } from "@/components/BrandingProvider";
+
+// Footer da home (2026-12-26). Spec: "Driftbar Meadow Footer" do Motion
+// Sites, com a marca Vestigio: papel claro, bloco da marca e três colunas
+// de links em cima; campina ao anoitecer em vídeo embaixo; a palavra
+// "Vestigio" em vidro fosco afundando numa névoa esmeralda. As medidas e
+// a resposta a cada largura ficam em Footer.module.css.
+//
+// O vídeo e o pôster são servidos daqui (public/videos, public/images):
+// a CSP da home só aceita media-src 'self'.
+
+import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import AwardsStrip from "@/components/shared/AwardsStrip";
+import { useBranding, useFeatureFlags } from "@/components/BrandingProvider";
+import s from "./Footer.module.css";
+
+const INDEX_VERTICALS = [
+	{ slug: "ecommerce", key: "ecommerce" },
+	{ slug: "saas-b2b", key: "saas_b2b" },
+	{ slug: "infoprodutos", key: "infoprodutos" },
+] as const;
 
 const Footer = () => {
 	const branding = useBranding();
 	const flags = useFeatureFlags();
-	const logoSrc = branding.logo_light?.dataUrl || "/images/logo/logo-light.png";
 	const t = useTranslations("footer");
 	const year = new Date().getFullYear();
+	const logoSrc = branding.logo_dark?.dataUrl;
+
+	// `autoplay` costuma bastar; alguns navegadores só começam depois de um
+	// play() explícito quando o vídeo entra na página fora da tela.
+	const videoRef = useRef<HTMLVideoElement>(null);
+	useEffect(() => {
+		videoRef.current?.play().catch(() => {});
+	}, []);
 
 	return (
-		<footer className='relative z-1 mt-auto overflow-hidden border-t border-white/5 bg-[#090911] py-12 sm:py-16 lg:py-20'>
-			<div className='mx-auto max-w-[1170px] px-4 sm:px-8 xl:px-0'>
-				<div className='flex flex-wrap gap-8 sm:gap-10 lg:justify-between xl:flex-nowrap xl:gap-20'>
-					{/* Logo & description */}
-					<div className='w-full sm:max-w-[300px]'>
-						<Link href='/'>
-							{branding.logo_light?.dataUrl ? (
-								<img src={logoSrc} alt="Vestigio" className="h-5 w-auto sm:h-7" />
-							) : (
-								<Image src="/images/logo/logo-light.png" alt="Vestigio" width={214} height={40} className="h-5 w-auto sm:h-7" />
-							)}
-						</Link>
-						<p className='mt-5 text-sm text-zinc-500'>{t("tagline")}</p>
+		<footer className={s.footer}>
+			<div className={s.stage} aria-hidden="true">
+				<video
+					ref={videoRef}
+					className={s.video}
+					src="/videos/footer-meadow.mp4"
+					poster="/images/footer-meadow-poster.jpg"
+					autoPlay
+					muted
+					loop
+					playsInline
+					preload="auto"
+				/>
+			</div>
 
-						<ul className='mt-8 flex items-center gap-3'>
-							<li>
-								<a
-									href='https://x.com/vestigio_io'
-									target='_blank'
-									rel='noopener noreferrer'
-									aria-label={t("social.twitter")}
-									className='flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-500 transition-colors hover:border-white/20 hover:text-white'
-								>
-									<svg className='h-4 w-4 fill-current' viewBox='0 0 24 24'>
-										<path d='M13.063 9L16.558 13.475L20.601 9H23.055L17.696 14.931L24 23H19.062L15.196 18.107L10.771 23H8.316L14.051 16.658L8 9H13.063ZM12.323 10.347H10.866L19.741 21.579H21.101L12.323 10.347Z' />
-									</svg>
-								</a>
-							</li>
-							<li>
-								<a
-									href='https://github.com/vestigio-io'
-									target='_blank'
-									rel='noopener noreferrer'
-									aria-label={t("social.github")}
-									className='flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 text-zinc-500 transition-colors hover:border-white/20 hover:text-white'
-								>
-									<svg className='h-4 w-4 fill-current' viewBox='0 0 24 24'>
-										<path d='M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.604-3.369-1.341-3.369-1.341-.454-1.155-1.11-1.463-1.11-1.463-.908-.62.069-.607.069-.607 1.003.07 1.531 1.031 1.531 1.031.892 1.529 2.341 1.088 2.91.831.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.111-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0112 6.836c.85.004 1.705.114 2.504.336 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z' />
-									</svg>
-								</a>
-							</li>
-						</ul>
-					</div>
+			<p className={s.wordmark} aria-hidden="true">
+				Vestigio
+			</p>
+			<div className={s.fog} aria-hidden="true" />
 
-					<div className='grid w-full grid-cols-2 gap-8 sm:w-auto sm:flex sm:flex-row sm:gap-10 xl:gap-20'>
-						{/* Product */}
-						<div className='w-full sm:w-auto'>
-							<h2 className='mb-5 text-sm font-semibold uppercase tracking-wider text-white'>
-								{t("product.title")}
-							</h2>
-							<ul className='flex flex-col gap-3'>
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/#features'>
-										{t("product.features")}
-									</Link>
-								</li>
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/#solutions'>
-										{t("product.solutions")}
-									</Link>
-								</li>
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/#pricing'>
-										{t("product.pricing")}
-									</Link>
-								</li>
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/auth/signin'>
-										{t("product.demo")}
-									</Link>
-								</li>
-							</ul>
-						</div>
-
-						{/* Resources */}
-						<div className='w-full sm:w-auto'>
-							<h2 className='mb-5 text-sm font-semibold uppercase tracking-wider text-white'>
-								{t("resources.title")}
-							</h2>
-							<ul className='flex flex-col gap-3'>
-								{flags.blog_enabled && (
-									<li>
-										<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/blog'>
-											{t("resources.blog")}
-										</Link>
-									</li>
-								)}
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/support'>
-										{t("resources.support")}
-									</Link>
-								</li>
-								{flags.blog_enabled && (
-									<li>
-										<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/blog'>
-											{t("resources.changelog")}
-										</Link>
-									</li>
-								)}
-							</ul>
-						</div>
-
-						{/* Company */}
-						<div className='w-full sm:w-auto'>
-							<h2 className='mb-5 text-sm font-semibold uppercase tracking-wider text-white'>
-								{t("company.title")}
-							</h2>
-							<ul className='flex flex-col gap-3'>
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/support'>
-										{t("company.about")}
-									</Link>
-								</li>
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/support'>
-										{t("company.contact")}
-									</Link>
-								</li>
-							</ul>
-						</div>
-
-						{/* Legal */}
-						<div className='w-full sm:w-auto'>
-							<h2 className='mb-5 text-sm font-semibold uppercase tracking-wider text-white'>
-								{t("legal.title")}
-							</h2>
-							<ul className='flex flex-col gap-3'>
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/terms'>
-										{t("legal.terms")}
-									</Link>
-								</li>
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/privacy'>
-										{t("legal.privacy")}
-									</Link>
-								</li>
-								<li>
-									<Link className='text-sm text-zinc-500 transition-colors hover:text-white' href='/refund-policy'>
-										{t("legal.refund")}
-									</Link>
-								</li>
-							</ul>
-						</div>
-					</div>
+			<div className={s.content}>
+				<div className={s.brand}>
+					<Link href="/" className={s.brandLogo} aria-label={t("home_aria")}>
+						{logoSrc ? (
+							<img src={logoSrc} alt="Vestigio" />
+						) : (
+							<Image src="/images/logo/logo.png" alt="Vestigio" width={120} height={24} priority={false} />
+						)}
+					</Link>
+					<h2 className={s.brandTitle}>{t("title")}</h2>
+					<p className={s.brandText}>{t("text")}</p>
+					<Link href="/audit" className={s.brandCta} data-vtg-cta="footer-primary">
+						<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+							<path d="M5 12h14M13 6l6 6-6 6" />
+						</svg>
+						{t("cta")}
+					</Link>
+					<p className={s.brandCopy}>{t("copyright", { year })}</p>
+					<ul className={s.brandStatus} aria-label={t("status_aria")}>
+						<li className={s.chip}>
+							<span className={s.chipDot} aria-hidden="true" />
+							{t("chip_ready")}
+						</li>
+						<li className={s.chip}>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M20 11a8 8 0 1 0-2.3 5.7" />
+								<path d="M20 4v7h-7" />
+							</svg>
+							{t("chip_monthly")}
+						</li>
+						<li className={s.chip}>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M12 3l7 3v5c0 4.6-3 8.5-7 10-4-1.5-7-5.4-7-10V6Z" />
+								<path d="m9 12 2 2 4-4" />
+							</svg>
+							{t("chip_guarantee")}
+						</li>
+					</ul>
 				</div>
 
-				{/* Bottom bar */}
-				<div className='mt-10 border-t border-white/5 pt-6 sm:mt-12 sm:pt-8'>
-					<div className="mb-5">
-						<AwardsStrip compact only={["Product Hunt"]} />
-					</div>
-					<p className='text-center text-xs text-zinc-600'>
-						{t("copyright", { year })}
-					</p>
-				</div>
+				<nav className={`${s.col} ${s.colMenu}`} aria-label={t("menu.title")}>
+					<h3 className={s.colTitle}>{t("menu.title")}</h3>
+					<ul className={s.colList}>
+						<li><Link href="/#product-tour">{t("menu.how_it_works")}</Link></li>
+						<li><Link href="/pricing">{t("menu.pricing")}</Link></li>
+						<li><Link href="/vestigio-index">{t("menu.index")}</Link></li>
+						{flags.blog_enabled && <li><Link href="/blog">{t("menu.blog")}</Link></li>}
+						<li><Link href="/auth/signin">{t("menu.sign_in")}</Link></li>
+					</ul>
+				</nav>
+
+				<nav className={s.col} aria-label={t("essentials.title")}>
+					<h3 className={s.colTitle}>{t("essentials.title")}</h3>
+					<ul className={s.colList}>
+						<li><Link href="/support">{t("essentials.support")}</Link></li>
+						<li><Link href="/audit">{t("essentials.free_diagnostic")}</Link></li>
+						<li><Link href="/privacy">{t("essentials.privacy")}</Link></li>
+						<li><Link href="/terms">{t("essentials.terms")}</Link></li>
+						<li><Link href="/refund-policy">{t("essentials.refund")}</Link></li>
+					</ul>
+				</nav>
+
+				<nav className={s.col} aria-label={t("index.title")}>
+					<h3 className={s.colTitle}>{t("index.title")}</h3>
+					<ul className={s.colList}>
+						{INDEX_VERTICALS.map((v) => (
+							<li key={v.slug}><Link href={`/vestigio-index/${v.slug}`}>{t(`index.${v.key}`)}</Link></li>
+						))}
+						<li><Link href="/vestigio-index">{t("index.all")}</Link></li>
+					</ul>
+				</nav>
 			</div>
 		</footer>
 	);

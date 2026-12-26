@@ -751,36 +751,38 @@
 		}
 	},
 	"footer": {
-		"tagline": "Get a Strategy Plan once a month showing where your revenue leaks and what to do.",
-		"social": {
-			"twitter": "Twitter",
-			"github": "GitHub"
-		},
-		"product": {
-			"title": "Product",
-			"features": "Features",
-			"solutions": "Solutions",
+		"home_aria": "Vestigio home",
+		"title": "See where your funnel loses sales.",
+		"text": "Every month Vestigio looks at your site and your ads, shows where revenue leaks, what it costs in dollars and what to fix first. You get a statement, not a dashboard.",
+		"cta": "Run the free diagnostic",
+		"copyright": "© {year} Vestigio. Made in Brazil.",
+		"status_aria": "How Vestigio works",
+		"chip_ready": "Diagnostic ready in 60 seconds",
+		"chip_monthly": "A new analysis every month",
+		"chip_guarantee": "4× guarantee, 30 days",
+		"menu": {
+			"title": "Menu",
+			"how_it_works": "How it works",
 			"pricing": "Pricing",
-			"demo": "Demo"
-		},
-		"resources": {
-			"title": "Resources",
+			"index": "Vestigio Index",
 			"blog": "Blog",
+			"sign_in": "Sign in"
+		},
+		"essentials": {
+			"title": "Essentials",
 			"support": "Support",
-			"changelog": "Changelog"
+			"free_diagnostic": "Free diagnostic",
+			"privacy": "Privacy policy",
+			"terms": "Terms of use",
+			"refund": "Refund policy"
 		},
-		"company": {
-			"title": "Company",
-			"about": "About",
-			"contact": "Contact"
-		},
-		"legal": {
-			"title": "Legal",
-			"terms": "Terms of Use",
-			"privacy": "Privacy Policy",
-			"refund": "Refund Policy"
-		},
-		"copyright": "© {year} Vestigio. All rights reserved."
+		"index": {
+			"title": "Vestigio Index",
+			"ecommerce": "Ecommerce",
+			"saas_b2b": "B2B SaaS",
+			"infoprodutos": "Digital products",
+			"all": "All editions"
+		}
 	},
 	"signInPage": {
 		"title": "Welcome back.",

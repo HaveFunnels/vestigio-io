@@ -747,36 +747,38 @@
 		}
 	},
 	"footer": {
-		"tagline": "Erhalten Sie einen Strategieplan pro Monat, der zeigt, wo Ihr Umsatz leckt und was zu tun ist.",
-		"social": {
-			"twitter": "Twitter",
-			"github": "GitHub"
-		},
-		"product": {
-			"title": "Produkt",
-			"features": "Funktionen",
-			"solutions": "Lösungen",
+		"home_aria": "Vestigio Startseite",
+		"title": "Sehen Sie, wo Ihr Funnel Verkäufe verliert.",
+		"text": "Jeden Monat prüft Vestigio Ihre Website und Ihre Anzeigen, zeigt, wo Umsatz verloren geht, was das kostet und was zuerst zu beheben ist. Sie bekommen einen Auszug, kein Dashboard.",
+		"cta": "Kostenlose Diagnose starten",
+		"copyright": "© {year} Vestigio. Hergestellt in Brasilien.",
+		"status_aria": "So funktioniert Vestigio",
+		"chip_ready": "Diagnose in 60 Sekunden fertig",
+		"chip_monthly": "Jeden Monat eine neue Analyse",
+		"chip_guarantee": "4×-Garantie, 30 Tage",
+		"menu": {
+			"title": "Menü",
+			"how_it_works": "So funktioniert es",
 			"pricing": "Preise",
-			"demo": "Demo"
-		},
-		"resources": {
-			"title": "Ressourcen",
+			"index": "Vestigio Index",
 			"blog": "Blog",
+			"sign_in": "Anmelden"
+		},
+		"essentials": {
+			"title": "Wesentliches",
 			"support": "Support",
-			"changelog": "Änderungsprotokoll"
-		},
-		"company": {
-			"title": "Unternehmen",
-			"about": "Über uns",
-			"contact": "Kontakt"
-		},
-		"legal": {
-			"title": "Rechtliches",
+			"free_diagnostic": "Kostenlose Diagnose",
+			"privacy": "Datenschutz",
 			"terms": "Nutzungsbedingungen",
-			"privacy": "Datenschutzrichtlinie",
-			"refund": "Rückerstattungsrichtlinie"
+			"refund": "Rückerstattung"
 		},
-		"copyright": "© {year} Vestigio. Alle Rechte vorbehalten."
+		"index": {
+			"title": "Vestigio Index",
+			"ecommerce": "E-Commerce",
+			"saas_b2b": "B2B-SaaS",
+			"infoprodutos": "Digitale Produkte",
+			"all": "Alle Ausgaben"
+		}
 	},
 	"signInPage": {
 		"title": "Willkommen zurück.",

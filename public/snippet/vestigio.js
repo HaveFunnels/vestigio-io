@@ -1,5 +1,14 @@
 /**
- * Vestigio Behavioral Intelligence Snippet v2.7
+ * Vestigio Behavioral Intelligence Snippet v2.8
+ *
+ * v2.8 (2026-12-31): one `interaction` event per page load, for the first
+ * thing the person did with their own hand: tap, scroll, swipe or key.
+ * Until now the pixel inferred it from how the page was built (a button
+ * recognised by its tag, scroll as a share of page height, focus landing
+ * inside a form), so two pages with the same visitors read differently.
+ * Buttons made of other tags count as buttons, a form starts when a field
+ * is filled in and not when a size is picked, and contact links opened by
+ * script are seen.
  *
  * v2.7 (2026-12-26): events are sent as soon as the page leaves the
  * screen (visibilitychange, pagehide), not only on the 5s interval or on
@@ -66,6 +75,9 @@
   var RAPID_BACKTRACK_MS = 5000; // <5s on page = rapid backtrack
   var CTA_LATE_THRESHOLD_MS = 3000; // CTA appearing >3s after load
   var EXCESSIVE_FIELD_COUNT = 6;
+  var TAP_SLOP_PX = 12;          // more finger travel than this is not a tap
+  var SWIPE_PX = 60;
+  var INPUT_RECENT_MS = 2000;    // a scroll belongs to the input just before it
 
   // ── State ──
   var envId = '';
@@ -92,6 +104,9 @@
   var firstCommercialActionTimestamp = null;
   var pricingViewedTimestamp = null;
   var pageLoadTimestamp = Date.now();
+  var interactionSent = false;
+  var dismissedSomething = false; // closed a notice, which is not interest
+  var lastInputTime = 0;          // last touch, wheel, press or key by a person
 
   // ── Trusted Checkout Providers ──
   var TRUSTED_CHECKOUT_HOSTS = [
@@ -379,6 +394,9 @@
       title: document.title || null,
       referrer: document.referrer || null,
       journey_type: classifyJourneyType(window.location.pathname),
+      // Tells the reports that a visit with no `interaction` had none,
+      // rather than coming from a version that could not say.
+      interactions: true,
     });
 
     // Classify initial milestone
@@ -392,6 +410,7 @@
 
     // Bind listeners
     bindRouteChanges();
+    bindInteractionTracking();
     bindScrollTracking();
     bindClickTracking();
     bindFormTracking();
@@ -807,6 +826,176 @@
     }, { passive: true });
   }
 
+  // ── Interaction: did the person do anything at all? ──
+  //
+  // Answered from the person's hand and never from the page, because the
+  // reports compare pages with each other. Everything here listens to the
+  // input itself, on any element, in the capture phase:
+  //  - tap: iOS sends no click for an element it does not consider
+  //    clickable, so this goes by press and release.
+  //  - scroll: at least half a screen, in whatever container scrolls, and
+  //    only right after input. Pages also scroll themselves.
+  //  - swipe: sideways through a gallery, or any way on a page too short
+  //    to scroll.
+  // Closing a notice or answering the cookie banner is not interest. It
+  // would make a page look better for having a popup.
+  function noteInteraction(kind) {
+    if (interactionSent || !consentGranted) return;
+    interactionSent = true;
+    emit('interaction', { url: canonicalUrl(), kind: kind });
+  }
+
+  var DISMISS_TEXT = /^\W*(x|ok|okay|fechar|close|cerrar|dispensar|dismiss|entendi|got it|agora n[aã]o|not now|n[aã]o,? obrigad[oa]|no,? thanks|aceit\w*|accept\w*|acept\w*|concordo|agree|permitir|allow|rejeit\w*|reject\w*|recus\w*|rechaz\w*|decline)( (todos?|todas?|all|cookies?|os|the|e|and|fechar|close|continuar|continue))*\W*$/i;
+  var DISMISS_NAME = /(^|[\s_-])(close|closes|closebtn|btnclose|fechar|dismiss|cookies?|consent|lgpd|gdpr|onetrust\S*|cky\S*)($|[\s_-])/i;
+
+  function isDismissal(target) {
+    var el = target && target.nodeType === 1 ? target : target && target.parentElement;
+    for (var i = 0; el && el !== document.body && i < 4; i++) {
+      var text = (el.textContent || el.value || '').trim();
+      var name = (el.getAttribute('class') || '') + ' ' + (el.id || '');
+      if (DISMISS_TEXT.test(el.getAttribute('aria-label') || '')) return true;
+      if (text && text.length <= 40 && DISMISS_TEXT.test(text)) return true;
+      if (text.length <= 40 && DISMISS_NAME.test(name)) return true;
+      // Past the control itself, the name of a container says nothing.
+      if (/^(A|BUTTON)$/.test(el.tagName)) break;
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  function bindInteractionTracking() {
+    var passive = { passive: true, capture: true };
+    var press = null;
+    var scrollStart = typeof WeakMap === 'undefined' ? null : new WeakMap();
+
+    function touched(e) { if (e.isTrusted !== false) lastInputTime = Date.now(); }
+
+    document.addEventListener('pointerdown', function(e) {
+      if (e.isTrusted === false) return;
+      lastInputTime = Date.now();
+      press = { x: e.clientX, y: e.clientY };
+    }, passive);
+    document.addEventListener('pointerup', function(e) {
+      if (e.isTrusted === false || !press) return;
+      var moved = Math.max(Math.abs(e.clientX - press.x), Math.abs(e.clientY - press.y));
+      press = null;
+      lastInputTime = Date.now();
+      if (moved > TAP_SLOP_PX) return;
+      if (isDismissal(e.target)) { dismissedSomething = true; return; }
+      noteInteraction('tap');
+    }, passive);
+    // The browser takes the gesture over to scroll with it.
+    document.addEventListener('pointercancel', function() { press = null; }, passive);
+
+    var touch = null;
+    document.addEventListener('touchstart', function(e) {
+      touched(e);
+      var t = e.touches && e.touches[0];
+      touch = t && e.isTrusted !== false ? { x: t.clientX, y: t.clientY } : null;
+    }, passive);
+    document.addEventListener('touchmove', function(e) {
+      touched(e);
+      var t = e.touches && e.touches[0];
+      if (!touch || !t) return;
+      var dx = Math.abs(t.clientX - touch.x);
+      var dy = Math.abs(t.clientY - touch.y);
+      if (dx >= SWIPE_PX && dx > dy * 1.5) noteInteraction('swipe');
+      else if (dy >= SWIPE_PX && !canScroll()) noteInteraction('swipe');
+    }, passive);
+
+    document.addEventListener('wheel', function(e) {
+      touched(e);
+      if (!canScroll() && Math.abs(e.deltaY) >= 1) noteInteraction('scroll');
+    }, passive);
+
+    document.addEventListener('keydown', function(e) {
+      if (e.isTrusted === false) return;
+      lastInputTime = Date.now();
+      if (e.key === 'Escape') { dismissedSomething = true; return; }
+      // Switching windows, copying, screenshots.
+      if (/^(Shift|Control|Alt|Meta|CapsLock|PrintScreen|Unidentified|F\d+)$/.test(e.key || '')) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      noteInteraction('key');
+    }, passive);
+
+    document.addEventListener('scroll', function(e) {
+      if (interactionSent || !scrollStart) return;
+      var box = e.target === document || !e.target ? document.scrollingElement || document.documentElement : e.target;
+      if (!box || typeof box.scrollTop !== 'number') return;
+      var from = scrollStart.get(box);
+      // A scroll nobody asked for moves the starting point: a restored
+      // position, an anchor, a carousel running by itself.
+      if (!from || (!press && Date.now() - lastInputTime > INPUT_RECENT_MS)) {
+        scrollStart.set(box, { x: box.scrollLeft, y: box.scrollTop });
+        // A first event with input behind it started from rest.
+        if (from || Date.now() - lastInputTime > INPUT_RECENT_MS) return;
+        from = { x: box === document.scrollingElement ? box.scrollLeft : 0, y: 0 };
+        scrollStart.set(box, from);
+      }
+      var room = box.scrollHeight - box.clientHeight;
+      var need = Math.max(40, Math.min(room * 0.9, box.clientHeight / 2));
+      if (Math.abs(box.scrollTop - from.y) >= need) noteInteraction('scroll');
+    }, passive);
+
+    // Pressing play or booking inside an embed never reaches this page.
+    // The window loses focus to the frame instead.
+    window.addEventListener('blur', function() {
+      setTimeout(function() {
+        var el = document.activeElement;
+        if (el && el.tagName === 'IFRAME' && pressedSomewhere(true)) noteInteraction('tap');
+      }, 0);
+    });
+  }
+
+  function canScroll() {
+    var root = document.scrollingElement || document.documentElement;
+    return root.scrollHeight - root.clientHeight > 40;
+  }
+
+  // The browser's own record of a press or a key, frames included.
+  function pressedSomewhere(whenUnknown) {
+    var ua = navigator.userActivation;
+    return ua ? ua.hasBeenActive : whenUnknown;
+  }
+
+  // ── What counts as a button ──
+  //
+  // Page builders make buttons out of any tag. Two stores with the same
+  // "COMPRAR" on screen were measured differently because one was a
+  // <button> and the other a <div onclick>.
+  var BUTTON_TAGS = 'a, button, [role="button"], input[type="submit"], input[type="button"]';
+  var BUTTON_BY_BEHAVIOUR = '[onclick], [type="button"]';
+  var ALL_BUTTONS = BUTTON_TAGS + ', ' + BUTTON_BY_BEHAVIOUR;
+
+  function hasButtonText(el) {
+    var text = (el.textContent || '').trim();
+    return text.length > 0 && text.length <= 60;
+  }
+
+  function buttonOf(target) {
+    if (!target || !target.closest) return null;
+    var el = target.closest(BUTTON_TAGS);
+    if (el) return el;
+    // Short text only: an onclick on the whole section is not a button.
+    el = target.closest(BUTTON_BY_BEHAVIOUR);
+    if (el && hasButtonText(el)) return el;
+    try {
+      if (!hasButtonText(target) || getComputedStyle(target).cursor !== 'pointer') return null;
+      el = target;
+      // The cursor is inherited, so the button is the outermost that has it.
+      while (el.parentElement && hasButtonText(el.parentElement) &&
+             getComputedStyle(el.parentElement).cursor === 'pointer') el = el.parentElement;
+      return el;
+    } catch (ex) { return null; }
+  }
+
+  // "Comprar" on a bar that only scrolls down to the options is a click on
+  // a button, not an arrival at the checkout.
+  function staysOnPage(el) {
+    var href = el.getAttribute('href') || '';
+    return /^#./.test(href) || /scroll/i.test(el.getAttribute('onclick') || '');
+  }
+
   // ── Click Tracking ──
   function bindClickTracking() {
     document.addEventListener('click', function(e) {
@@ -816,7 +1005,7 @@
       lastActivityTime = Date.now();
 
       // CTA detection
-      var el = target.closest('a, button, [role="button"], input[type="submit"]');
+      var el = buttonOf(target);
       if (el) {
         var label = semanticLabel(el);
         var intent = classifyClickIntent(el, label);
@@ -855,7 +1044,7 @@
   function classifyClickIntent(el, label) {
     var href = (el.href || '').toLowerCase();
     var lower = label.toLowerCase();
-    if (/checkout|comprar|buy|purchase|pagar|finalizar|add.to.cart|agregar.al.carrito|adicionar.ao.carrinho|order.now|pedir.ahora|compre.agora|place.order|realizar.pedido|finalizar.compra|proceed.to.payment|ir.al.pago|ir.para.pagamento/i.test(lower) || /checkout|comprar|buy|cart|carrito|carrinho|order|pedido|payment|pago|pagamento/i.test(href)) return 'checkout_open';
+    if (/checkout|comprar|buy|purchase|pagar|finalizar|add.to.cart|agregar.al.carrito|adicionar.ao.carrinho|order.now|pedir.ahora|compre.agora|place.order|realizar.pedido|finalizar.compra|proceed.to.payment|ir.al.pago|ir.para.pagamento/i.test(lower) || /checkout|comprar|buy|cart|carrito|carrinho|order|pedido|payment|pago|pagamento/i.test(href)) return staysOnPage(el) ? 'cta_click' : 'checkout_open';
     if (/support|suporte|soporte|help|ajuda|ayuda|contact|contato|contacto|faq|chat.with.us|fale.conosco|habla.con.nosotros|customer.service|atendimento|atencion.al.cliente|live.chat|chat.en.vivo|assistant|asistente|assistente/i.test(lower) || /support|help|contact|faq|soporte|suporte|ayuda|ajuda|contacto|contato|chat|atendimento/i.test(href)) return 'support_open';
     if (/policy|privacy|terms|refund|return|politica|termos|privacidad|condiciones|reembolso|devolucion|devolucao|reembolso|terms.of.service|termos.de.servico|terminos.de.servicio|privacy.policy|politica.de.privacidad|politica.de.privacidade|warranty|garantia|garantia|shipping.policy|politica.de.envio|politica.de.envio|cookie|lgpd|gdpr/i.test(lower) || /policy|privacy|terms|refund|return|politica|termos|privacidad|condiciones|reembolso|devolucion|devolucao|warranty|garantia|cookie|lgpd|gdpr/i.test(href)) return 'policy_open';
     // Everything above is classified from the href or the label, so it
@@ -899,18 +1088,15 @@
   function isCommercialCta(el) {
     var label = semanticLabel(el);
     var intent = classifyClickIntent(el, label);
-    // These three are commercially meaningful by construction: they are
-    // classified off the href/label, not off the tag name.
-    if (intent === 'checkout_open' || intent === 'support_open' || intent === 'policy_open') {
-      return true;
-    }
-    return isPrimaryCta(el);
+    // Commercially meaningful by construction: classified off the
+    // href/label, not off the tag name.
+    return intent !== null;
   }
 
   function bindCtaVisibilityTracking() {
     if (typeof IntersectionObserver === 'undefined') return;
 
-    var ctas = document.querySelectorAll('a[href], button, [role="button"], input[type="submit"]');
+    var ctas = document.querySelectorAll(ALL_BUTTONS);
     if (ctas.length === 0) return;
 
     // Backstop for pathological pages (infinite product grids, page
@@ -940,7 +1126,7 @@
     }, { threshold: 0.5 });
 
     for (var j = 0; j < ctas.length; j++) {
-      if (isCommercialCta(ctas[j])) {
+      if (buttonOf(ctas[j]) === ctas[j] && isCommercialCta(ctas[j])) {
         ctaObserver.observe(ctas[j]);
       }
     }
@@ -952,10 +1138,10 @@
   }
 
   function checkLateCtaRendering() {
-    var ctas = document.querySelectorAll('button, [role="button"], input[type="submit"]');
+    var ctas = document.querySelectorAll(ALL_BUTTONS);
     for (var i = 0; i < ctas.length; i++) {
       var cta = ctas[i];
-      if (isPrimaryCta(cta)) {
+      if (cta.tagName !== 'A' && buttonOf(cta) === cta && isPrimaryCta(cta)) {
         // Check if CTA was added to DOM late (after load threshold)
         // We use the fact that this function runs after CTA_LATE_THRESHOLD_MS
         var rect = cta.getBoundingClientRect();
@@ -976,7 +1162,7 @@
   // Mark CTAs present at load time
   function markEarlyCtAs() {
     try {
-      var ctas = document.querySelectorAll('button, [role="button"], input[type="submit"]');
+      var ctas = document.querySelectorAll(ALL_BUTTONS);
       for (var i = 0; i < ctas.length; i++) {
         ctas[i]._vgEarlyPresent = true;
       }
@@ -1026,6 +1212,9 @@
     document.addEventListener('focusin', function(e) {
       var input = e.target;
       if (!input || !input.closest) return;
+      // A field the page focused by itself, or a size picked on a product
+      // page, is nobody filling in a form.
+      if (Date.now() - lastInputTime > INPUT_RECENT_MS || !isFilledIn(input)) return;
       var form = input.closest('form');
 
       if (form && !trackedForms[formKey(form)]) {
@@ -1094,6 +1283,14 @@
         }
       }
     });
+  }
+
+  function isFilledIn(input) {
+    if (input.tagName === 'TEXTAREA') return true;
+    if (input.tagName !== 'INPUT') return false;
+    if (!/^(text|email|tel|url|password|number|date|)$/i.test(input.type || '')) return false;
+    if (input.closest('[role="search"]')) return false;
+    return !/^(q|s|search|busca|buscar|quantity|qty|quantidade|cantidad)$/i.test(input.name || '');
   }
 
   function formKey(form) {
@@ -1261,6 +1458,11 @@
     return null;
   }
 
+  function contactChannelInScript(el) {
+    var m = /(?:https?:\/\/[^'"\s)]+|(?:tel|sms|mailto|whatsapp):[^'"\s)]+)/i.exec(el.getAttribute('onclick') || '');
+    return m ? contactChannelOf(m[0]) : null;
+  }
+
   function noteContact(channel, el) {
     if (!channel) return;
     // One intent per channel per session. A person tapping the same
@@ -1285,8 +1487,18 @@
       // mailto: inconsistently across browsers, and for a non-anchor
       // element it does not exist at all.
       var raw = el.getAttribute && (el.getAttribute('href') || el.getAttribute('data-href'));
-      noteContact(contactChannelOf(raw), el);
+      noteContact(contactChannelOf(raw) || contactChannelInScript(el), el);
     }, true);
+
+    // Chat widgets and page builders open WhatsApp from script, with no
+    // link on the page to read.
+    try {
+      var origOpen = window.open;
+      window.open = function(url) {
+        try { noteContact(contactChannelOf(url), null); } catch (ex) {}
+        return origOpen.apply(window, arguments);
+      };
+    } catch (ex) {}
 
     // A phone number copied off the page is the desktop version of
     // tapping tel:. It is the only signal available for the visitor who
@@ -1348,6 +1560,8 @@
   function leavePage() {
     if (!leaving) {
       leaving = true;
+      // Pressed something this page could not see, inside a frame.
+      if (!dismissedSomething && pressedSomewhere(false)) noteInteraction('tap');
       emit('page_leave', { time_on_page_ms: Date.now() - pageEntryTime });
     }
     flush(true);

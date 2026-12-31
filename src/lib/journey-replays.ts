@@ -206,7 +206,9 @@ export async function selectTopJourneys(
 			userAgent: true,
 			startedAt: true,
 		},
-		orderBy: { startedAt: "asc" },
+		// Newest first: ascending, a busy site only ever saw the replays
+		// of the first hours of the month.
+		orderBy: { startedAt: "desc" },
 		take: MAX_SESSIONS_TO_AGGREGATE,
 	});
 
@@ -680,6 +682,17 @@ function sanitizeCtaText(raw: string): string {
 	return t;
 }
 
+const CONTACT_LABEL: Record<string, string> = {
+	whatsapp: "Abriu o WhatsApp",
+	phone: "Tocou no telefone",
+	phone_copy: "Copiou o telefone",
+	instagram_dm: "Abriu o Direct do Instagram",
+	messenger: "Abriu o Messenger",
+	telegram: "Abriu o Telegram",
+	sms: "Abriu o SMS",
+	email: "Abriu o e-mail",
+};
+
 function mapEventToTimeline(
 	ev: RawEventShape,
 	tSeconds: number,
@@ -728,6 +741,15 @@ function mapEventToTimeline(
 				path,
 				cta_label: ctaLabel || undefined,
 				ecommerce_signal: ecomSignal,
+			};
+		}
+		case "contact_handoff": {
+			const channel = CONTACT_LABEL[String(ev.data?.channel ?? "")] ?? "Abriu um contato";
+			return {
+				t_seconds: tSeconds,
+				kind: "cta_click",
+				label: `${channel} ${humanizePathSlot(path)}`,
+				path,
 			};
 		}
 		case "form_focus":

@@ -247,8 +247,8 @@ const LOST = {
 	 *  a section at the end. */
 	def:
 		"A pessoa entrou pelo anúncio e foi embora sem fazer nada: não rolou a página, " +
-		"não chegou a ver um botão, não clicou, não abriu formulário, WhatsApp ou " +
-		"telefone, e não visitou outra página.",
+		"não tocou na tela, não clicou, não abriu formulário, WhatsApp ou telefone, " +
+		"e não visitou outra página.",
 } as const;
 
 /** Plain names, because nobody calls it an instagram_dm. */
@@ -637,6 +637,15 @@ export default function TrafficStatementPage() {
 		elsewhere === null
 			? `${PAGE_FLOOR_PCT}% das visitas`
 			: `o normal nas ${whole.products.length > 0 ? `outras páginas deste ${noun}` : "suas outras páginas"} (${pct(elsewhere)}%)`;
+	/** Places that lose people on any page, left out of what judges a page
+	 *  or a campaign. The rows they changed say so, with the number that
+	 *  produced the verdict. */
+	const leftOutNames = data.placesLeftOut.map(placementName).join(" e ");
+	const partJudged = (r: { sessions: number; judgedOn: { sessions: number } }) =>
+		r.judgedOn.sessions !== r.sessions;
+	const leftOutNote = `sem contar as visitas de ${leftOutNames}, que ${
+		data.placesLeftOut.length === 1 ? "perde" : "perdem"
+	} gente em qualquer página`;
 	const anythingWorks =
 		works.placements.length + works.campaigns.length + works.pages.length > 0;
 	const allResults = data.campaigns.reduce((sum, c) => sum + c.pauseCost, 0);
@@ -979,8 +988,8 @@ export default function TrafficStatementPage() {
 								name: <CampaignPill name={c.name} label={c.displayName} />,
 								result: resultOf(c.pauseCost),
 								cost: each(c.costPerResult),
-								lostPct: c.arrivedBlindPct,
-								sessions: c.sessions,
+								lostPct: c.judgedOn.blindPct,
+								sessions: c.judgedOn.sessions,
 							})),
 							note:
 								works.campaigns.length > 3 &&
@@ -994,8 +1003,8 @@ export default function TrafficStatementPage() {
 								key: g.path,
 								name: <span className="font-mono text-[12.5px]">{g.path}</span>,
 								result: resultOf(g.results),
-								lostPct: g.arrivedBlindPct,
-								sessions: g.sessions,
+								lostPct: g.judgedOn.blindPct,
+								sessions: g.judgedOn.sessions,
 							})),
 							note:
 								works.pages.length > 3 &&
@@ -1003,6 +1012,11 @@ export default function TrafficStatementPage() {
 						},
 					]}
 				>
+					{(works.campaigns.some(partJudged) || works.pages.some(partJudged)) && (
+						<p className="mt-4 text-[12.5px] leading-relaxed text-content-muted">
+							Campanhas e páginas aparecem aqui {leftOutNote}.
+						</p>
+					)}
 					{works.scale && (
 						<p className="mt-4 text-[13.5px] leading-relaxed text-content">
 							<strong>Quer pôr mais verba em algum lugar?</strong> Comece por{" "}
@@ -1154,12 +1168,13 @@ export default function TrafficStatementPage() {
 										</span>
 									</div>
 									<p className="mt-1.5 text-[13.5px] leading-relaxed text-[#D3EDE2]">
-										<strong className="text-white">{pct(g.arrivedBlindPct)}%</strong> das
-										visitas que seus anúncios trazem para cá vão embora sem fazer nada.{" "}
+										<strong className="text-white">{pct(g.judgedOn.blindPct)}%</strong> das
+										visitas que seus anúncios trazem para cá vão embora sem fazer nada
+										{partJudged(g) && `, ${leftOutNote}`}.{" "}
 										{/* A product with a single page: the share says nothing. */}
 										{!(product && data.landingPages.length === 1) && (
 											<>
-												Isso é{" "}
+												{partJudged(g) ? "Somando todos os lugares, ela tem" : "Isso é"}{" "}
 												<strong className="text-white">{pct(g.wasteShare)}%</strong> de todas as{" "}
 												{product ? `${LOST.many} deste ${itself}` : `suas ${LOST.many}`}.{" "}
 											</>
@@ -1186,8 +1201,11 @@ export default function TrafficStatementPage() {
 									</p>
 									<div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-[#9ECFBC]">
 										<span>
-											{n(g.arrivedBlind)} de {n(g.sessions)} visitas, margem de erro de{" "}
-											{pct(g.marginPoints)} pontos
+											{partJudged(g)
+												? `${pct(g.arrivedBlindPct)}% em todos os lugares: ${n(g.arrivedBlind)} de ${n(g.sessions)} visitas`
+												: `${n(g.arrivedBlind)} de ${n(g.sessions)} visitas`}
+											, margem de erro de {pct(g.marginPoints)}{" "}
+											{g.marginPoints < 2 ? "ponto" : "pontos"}
 										</span>
 										{/* The split the product could not make. Without it,
 										    "corrigir" sends the operator to rewrite copy
@@ -1260,8 +1278,11 @@ export default function TrafficStatementPage() {
 								>
 									<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 										<span className="text-[17px] font-semibold tabular-nums text-white">
-											{pct(c.arrivedBlindPct)}% de {LOST.many}
+											{pct(c.judgedOn.blindPct)}% de {LOST.many}
 										</span>
+										{partJudged(c) && (
+											<span className="text-[12px] text-[#9ECFBC]">{leftOutNote}</span>
+										)}
 										{c.marginPoints >= 5 && (
 											<span className="text-[12px] text-[#9ECFBC]">
 												em {n(c.sessions)} visitas, margem de erro de {pct(c.marginPoints)}{" "}
@@ -1536,11 +1557,12 @@ export default function TrafficStatementPage() {
 						<p className="min-w-60 flex-1 text-[13.5px] leading-relaxed text-content-secondary">
 							{series.driftPoints === null && series.measurementChangedOn ? (
 								<>
-									Em {dayMonth(series.measurementChangedOn)} passamos a registrar também quem
-									sai nos primeiros segundos, que em alguns celulares escapava da conta. A
-									porcentagem de visitas perdidas pode subir por causa disso, sem nada ter
-									piorado, então não comparamos as semanas de antes com as de depois. A
-									tendência volta quando houver 4 semanas medidas do jeito novo.
+									Em {dayMonth(series.measurementChangedOn)} passamos a registrar melhor o que
+									cada pessoa faz: os toques na tela, em qualquer celular, e quem sai nos
+									primeiros segundos. A porcentagem de visitas perdidas pode mudar por causa
+									disso, sem nada ter mudado no seu site, então não comparamos as semanas de
+									antes com as de depois. A tendência volta quando houver 4 semanas medidas do
+									jeito novo.
 								</>
 							) : series.driftPoints === null ? (
 								<>
@@ -1622,8 +1644,8 @@ export default function TrafficStatementPage() {
 						</div>
 						<p className="text-[15px] leading-relaxed text-content">
 							Em <strong>{n(data.notLoaded.withPaidMarker)}</strong>{" "}
-							{data.notLoaded.withPaidMarker === 1 ? "clique" : "cliques"} no anúncio, a pessoa
-							saiu antes de dar tempo de ver qualquer coisa.
+							{data.notLoaded.withPaidMarker === 1 ? "clique" : "cliques"} no anúncio, a página
+							não terminou de abrir e a pessoa saiu.
 						</p>
 						<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
 							Aqui o problema pode ser a velocidade da página, não o anúncio. Abra o seu site
@@ -1765,7 +1787,7 @@ export default function TrafficStatementPage() {
 												</>
 											)}
 										</div>
-										{agree !== null && agree >= 0.7 && (
+										{pg.verdict === "corrigir" && agree !== null && agree >= 0.7 && (
 											<div className="mt-1 text-[11px] text-attention">
 												{pg.campaignsAboveMedian} das {pg.campaignsJudged} campanhas perdem
 												mais do que o normal aqui. Quando quase todas perdem no mesmo lugar, o
@@ -1793,7 +1815,9 @@ export default function TrafficStatementPage() {
 											<div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-inset">
 												<div
 													className={`h-full rounded-full ${
-														pg.arrivedBlindPct >= 30 ? "bg-attention/70" : "bg-accent/60"
+														pg.judgedOn.blindPct >= data.thresholds.absoluteBlindPct
+															? "bg-attention/70"
+															: "bg-accent/60"
 													}`}
 													style={{ width: `${Math.min(100, pg.arrivedBlindPct)}%` }}
 												/>
@@ -1803,6 +1827,11 @@ export default function TrafficStatementPage() {
 												<span className="text-content-muted">
 													de {n(pg.sessions)}
 												</span>
+												{partJudged(pg) && (
+													<div className="text-[11px] text-content-muted">
+														{pct(pg.judgedOn.blindPct)}% sem {leftOutNames}
+													</div>
+												)}
 											</div>
 										</div>
 									</td>
@@ -2010,6 +2039,11 @@ export default function TrafficStatementPage() {
 												{" "}±{pct(c.marginPoints)}
 											</span>
 										</div>
+										{partJudged(c) && c.judgedOn.sessions > 0 && (
+											<div className="text-[11px] text-content-muted">
+												{pct(c.judgedOn.blindPct)}% sem {leftOutNames}
+											</div>
+										)}
 									</td>
 									<td className="px-3 py-3 text-right tabular-nums">
 										<Delta move={moveOf.get(`campaign:${c.displayName}`)} />
@@ -2081,7 +2115,14 @@ export default function TrafficStatementPage() {
 					{unjudged === 1
 						? "Ainda não dá para julgar 1 campanha"
 						: `Ainda não dá para julgar ${unjudged} campanhas`}
-					: este {itself} não tem outras com visitas suficientes para comparar.
+					:{" "}
+					{data.campaigns.every(
+						(c) =>
+							c.verdict !== "sem_comparacao" ||
+							c.judgedOn.sessions < data.thresholds.minSessions,
+					) && leftOutNames
+						? `quase todas as visitas vieram de ${leftOutNames}, onde se perde gente em qualquer página.`
+						: `faltam outras deste ${itself} com visitas suficientes para comparar.`}
 				</p>
 			)}
 
@@ -2170,6 +2211,15 @@ export default function TrafficStatementPage() {
 						<li>
 							Sabemos o {noun} pela página em que a visita caiu. Uma campanha é de um {noun}{" "}
 							quando quase todas as visitas dela caem nas páginas dele.
+						</li>
+					)}
+					{data.placesLeftOut.length > 0 && (
+						<li>
+							As visitas de {leftOutNames} não entram quando julgamos uma página ou uma
+							campanha. Lá {data.placesLeftOut.length === 1 ? "se perde" : "se perdem"} muito
+							mais gente do que nos outros lugares, nas mesmas páginas, e a culpa cairia em
+							quem não tem. Elas continuam no total e aparecem em separado, na lista de
+							lugares.
 						</li>
 					)}
 					<li>

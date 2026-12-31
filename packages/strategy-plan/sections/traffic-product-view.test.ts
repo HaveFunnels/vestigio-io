@@ -52,9 +52,9 @@ const robo = [
 	...visits("103", ROBO, 400, 18, 11),
 ];
 const potes = [
-	...visits("201", POTES, 400, 200, 12),
-	...visits("202", POTES, 400, 204, 10),
-	...visits("203", POTES, 400, 196, 11),
+	...visits("201", POTES, 400, 224, 12),
+	...visits("202", POTES, 400, 228, 10),
+	...visits("203", POTES, 400, 220, 11),
 ];
 const stepOf = (rows: StatementSessionInput[], key: string) => {
 	const s = buildTrafficStatement(rows, WIN);
@@ -170,8 +170,8 @@ describe("numbers the browser keeps a copy of", () => {
 			medianLoadMs: null,
 			elsewhereMedianPct: null,
 			campaigns: [
-				{ displayName: "ruim", arrivedBlind: 60, arrivedBlindPct: 60 },
-				{ displayName: "boa", arrivedBlind: 10, arrivedBlindPct: 10 },
+				{ displayName: "ruim", arrivedBlind: 60, judgedOn: { blindPct: 60 } },
+				{ displayName: "boa", arrivedBlind: 10, judgedOn: { blindPct: 10 } },
 			],
 		});
 		expect(fix.copy).toEqual([{ label: "Campanha", text: "ruim" }]);

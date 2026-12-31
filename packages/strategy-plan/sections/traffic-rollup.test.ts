@@ -101,8 +101,8 @@ describe("the series cannot disagree with the screen", () => {
 		const rows = [
 			// Did nothing at all.
 			...many(300),
-			// Saw a CTA without scrolling: not blind, in both places.
-			...many(200, { max_scroll_depth: 0, cta_viewed_count: 2 }),
+			// Tapped without scrolling: not blind, in both places.
+			...many(200, { max_scroll_depth: 0, interaction_kinds: ["tap"] }),
 		];
 		const folded = foldDay(DAY, rows, null);
 		const st = buildTrafficStatement(rows, {
@@ -142,7 +142,7 @@ describe("the series cannot disagree with the screen", () => {
 		// Bumped whenever sawNothing changes. The headline already moved
 		// from 70.1% to 29.5% once with the verdict inverting, and
 		// nothing recorded that the measurement had changed underneath.
-		expect(RULER_VERSION).toBe(2);
+		expect(RULER_VERSION).toBe(3);
 	});
 });
 

@@ -3,9 +3,13 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/libs/auth";
 import { resolveOrgContext } from "@/libs/resolve-org";
 import {
-	sawNothing,
 	campaignKeyOf,
+	landingPathOf,
+	reachedCheckout,
+	sawNothing,
+	sawThePage,
 } from "../../../../../packages/strategy-plan/sections/traffic-statement";
+import { readSessionWindow } from "../../../../../packages/strategy-plan/sections/session-window";
 
 // ──────────────────────────────────────────────
 // The sessions behind one number.
@@ -56,21 +60,17 @@ export async function GET(request: Request) {
 		const end = new Date();
 		const start = new Date(end.getTime() - days * 86400000);
 
-		const rows = await prisma.behavioralSessionAggregate.findMany({
-			where: { envId: orgCtx.envId, startedAt: { gte: start, lt: end } },
-			select: { aggregate: true, eventCount: true, startedAt: true },
-			orderBy: { startedAt: "desc" },
-			take: 120_000,
-		});
+		// The same read the statement counted from.
+		const { rows } = await readSessionWindow(prisma, orgCtx.envId, start, end);
 
 		interface Row {
 			at: string;
 			mute: boolean;
 			events: number;
 			scroll: number;
-			sawCta: boolean;
+			/** Taps, swipes, scrolls and keys, from the pixel. */
+			touched: string[];
 			clicked: boolean;
-			paused: boolean;
 			form: boolean;
 			checkout: boolean;
 			contact: string[];
@@ -81,16 +81,13 @@ export async function GET(request: Request) {
 		let matched = 0;
 
 		for (const r of rows) {
-			let a: Record<string, unknown>;
-			try {
-				a = JSON.parse(r.aggregate) as Record<string, unknown>;
-			} catch {
-				continue;
-			}
+			const a = r.aggregate;
 			const ft = (a.attribution as { first_touch?: Record<string, unknown> } | undefined)
 				?.first_touch;
 			const campaignRaw = typeof ft?.campaign === "string" ? ft.campaign : null;
 			if (!campaignRaw) continue;
+			// Clicks that never saw the page are counted apart there too.
+			if (!sawThePage({ aggregate: a, eventCount: r.eventCount })) continue;
 
 			// The same identity the statement groups by, so a row the
 			// table counted is a row this list can find.
@@ -104,15 +101,7 @@ export async function GET(request: Request) {
 				);
 				if (ident.key !== key) continue;
 			} else if (dimension === "page") {
-				const landing = typeof ft?.landing_url === "string" ? ft.landing_url : null;
-				if (!landing) continue;
-				let path = landing;
-				try {
-					path = new URL(landing).pathname;
-				} catch {
-					// A malformed URL is still a label, same as the statement.
-				}
-				if (path !== key) continue;
+				if (landingPathOf(ft) !== key) continue;
 			}
 
 			const mute = sawNothing(a);
@@ -128,11 +117,12 @@ export async function GET(request: Request) {
 				// Every signal the predicate looks at, so the reader can
 				// check the verdict on this session instead of trusting it.
 				scroll: typeof a.max_scroll_depth === "number" ? a.max_scroll_depth : 0,
-				sawCta: Number(a.cta_viewed_count ?? 0) > 0,
-				clicked: Number(a.dead_click_count ?? 0) > 0,
-				paused: Number(a.hesitation_pause_count ?? 0) > 0,
+				touched: Array.isArray(a.interaction_kinds) ? (a.interaction_kinds as string[]) : [],
+				clicked:
+					Number(a.dead_click_count ?? 0) > 0 ||
+					a.time_to_first_commercial_action_ms != null,
 				form: Boolean(a.form_started),
-				checkout: Boolean(a.checkout_reached),
+				checkout: reachedCheckout(a),
 				contact: Array.isArray(a.contact_channels) ? (a.contact_channels as string[]) : [],
 				pages: prog,
 				durationS: Math.round(Number(a.session_duration_ms ?? 0) / 1000),

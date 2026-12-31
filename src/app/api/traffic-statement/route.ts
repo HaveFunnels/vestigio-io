@@ -10,8 +10,11 @@ import {
 	buildTrafficStatement,
 	detectTrafficMoves,
 	MIN_SESSIONS_PER_MOVE,
-	type StatementSessionInput,
 } from "../../../../packages/strategy-plan/sections/traffic-statement";
+import {
+	MAX_WINDOW_ROWS,
+	readSessionWindow,
+} from "../../../../packages/strategy-plan/sections/session-window";
 import { crossesMeasurementChange } from "../../../../packages/strategy-plan/sections/measurement-change";
 
 /**
@@ -25,10 +28,6 @@ import { crossesMeasurementChange } from "../../../../packages/strategy-plan/sec
  * the advertiser's own ad account says it spent.
  */
 const WINDOW_DAYS = 30;
-/** Sessions pulled per request. 30 days on the instrumented account is
- *  ~65k, and the aggregate JSON is small, but an unbounded findMany on
- *  the busiest table is how a page becomes a timeout. */
-const MAX_ROWS = 120_000;
 
 export async function GET(request: Request) {
 	const session = await getServerSession(authOptions);
@@ -63,61 +62,10 @@ export async function GET(request: Request) {
 			.catch(() => null);
 
 		// Two windows of equal length: the current one and the one before
-		// it, for the month-over-month comparison. Fetched together
-		// because the second is the same query with a shifted bound.
+		// it, for the month-over-month comparison.
 		const prevStart = new Date(start.getTime() - days * 24 * 60 * 60 * 1000);
-		const [rows, prevRows] = await Promise.all([
-			prisma.behavioralSessionAggregate.findMany({
-				where: { envId: orgCtx.envId, startedAt: { gte: start, lt: end } },
-				// startedAt comes along so the last two weeks can be
-				// partitioned out of these same rows. The week-over-week
-				// comparison therefore costs no extra query: both weeks
-				// are already inside the 30-day window.
-				select: {
-					aggregate: true,
-					eventCount: true,
-					userAgent: true,
-					startedAt: true,
-				},
-				take: MAX_ROWS,
-			}),
-			prisma.behavioralSessionAggregate.findMany({
-				where: { envId: orgCtx.envId, startedAt: { gte: prevStart, lt: start } },
-				select: {
-					aggregate: true,
-					eventCount: true,
-					userAgent: true,
-					startedAt: true,
-				},
-				take: MAX_ROWS,
-			}),
-		]);
-
-		type Row = {
-			aggregate: string;
-			eventCount: number;
-			userAgent: string | null;
-			startedAt: Date;
-		};
-		const parse = (list: Row[]): (StatementSessionInput & { startedAt: Date })[] => {
-			const out: (StatementSessionInput & { startedAt: Date })[] = [];
-			for (const r of list) {
-				try {
-					out.push({
-						aggregate: JSON.parse(r.aggregate) as Record<string, unknown>,
-						eventCount: r.eventCount,
-						userAgent: r.userAgent,
-						startedAt: r.startedAt,
-					});
-				} catch {
-					// A malformed aggregate drops the session rather than the
-					// request. One bad row must not blank the statement.
-				}
-			}
-			return out;
-		};
-		const parsed = parse(rows);
-		const parsedPrev = parse(prevRows);
+		const current = await readSessionWindow(prisma, orgCtx.envId, start, end);
+		const parsed = current.rows;
 
 		// Spend, when an ad account is connected. The sync caches it in
 		// syncMetadata, so this is a cheap read and not a Graph call on
@@ -145,20 +93,51 @@ export async function GET(request: Request) {
 			console.error("[traffic-statement] ad spend", err);
 		}
 
-		// Cost needs the visits of exactly the days the money covers. They
-		// are already here when both windows arrived whole; when they did
-		// not, half the results would be missing and every price inflated.
+		// Both rates have to come from visits collected the same way, and
+		// from the whole of each period.
+		const hasPrevious =
+			(await prisma.behavioralSessionAggregate.findFirst({
+				where: { envId: orgCtx.envId, startedAt: { gte: prevStart, lt: start } },
+				select: { id: true },
+			})) !== null;
+		const periodComparable = !hasPrevious || !crossesMeasurementChange(prevStart, end);
+
 		const matched = ads.spend?.matched ?? null;
-		const whole = rows.length < MAX_ROWS && prevRows.length < MAX_ROWS;
+		const paidDays = matched ? spendPeriod(matched) : null;
+
+		// The older window is as heavy as the current one, so it is read
+		// only as far back as something will use it.
+		const olderFrom =
+			hasPrevious && periodComparable
+				? prevStart
+				: paidDays && paidDays.from >= prevStart && paidDays.from < start
+					? paidDays.from
+					: null;
+		const older =
+			olderFrom && current.whole
+				? await readSessionWindow(
+						prisma,
+						orgCtx.envId,
+						olderFrom,
+						start,
+						Math.max(0, MAX_WINDOW_ROWS - parsed.length),
+					)
+				: null;
+		const parsedPrev = older?.whole ? older.rows : [];
+
+		// Cost needs the visits of exactly the days the money covers. When
+		// they did not all fit, half the results would be missing and every
+		// price inflated.
+		const coveredFrom = older ? older.from : current.from;
 		let adSpend: Parameters<typeof buildTrafficStatement>[1]["adSpend"] = null;
-		if (matched && whole) {
-			const { from, to } = spendPeriod(matched);
-			if (from >= prevStart && to <= end) {
+		if (matched && paidDays) {
+			const { from, to } = paidDays;
+			if (from >= coveredFrom && to <= end) {
 				adSpend = {
 					since: matched.since,
 					until: matched.until,
 					campaigns: matched.campaigns,
-					rows: [...parsedPrev, ...parsed].filter(
+					rows: [...(older?.rows ?? []), ...parsed].filter(
 						(r) => r.startedAt >= from && r.startedAt < to,
 					),
 				};
@@ -213,11 +192,9 @@ export async function GET(request: Request) {
 				return [];
 			});
 
-		// Both rates have to come from visits collected the same way.
-		const periodComparable =
-			parsedPrev.length === 0 || !crossesMeasurementChange(prevStart, end);
 		const statement = buildTrafficStatement(parsed, {
-			windowStart: start.toISOString().slice(0, 10),
+			// Later than asked when the account has more visits than fit.
+			windowStart: current.from.toISOString().slice(0, 10),
 			windowEnd: end.toISOString().slice(0, 10),
 			conversionModel: profile?.conversionModel ?? null,
 			spendByCampaignId: ads.spend?.byCampaign ?? null,

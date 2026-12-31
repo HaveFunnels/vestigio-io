@@ -48,7 +48,10 @@ export type BehavioralEventType =
   // classifies by label and therefore cannot tell a FAQ link from a
   // tap on WhatsApp. For a lawyer, a dentist or an esthetician that
   // distinction is the conversion itself.
-  | 'contact_handoff';
+  | 'contact_handoff'
+  // The first thing the person did with their own hand on a page: tap,
+  // scroll, swipe or key. Once per page load, snippet v2.8 onwards.
+  | 'interaction';
 
 export interface RawBehavioralEvent {
   type: BehavioralEventType;
@@ -247,6 +250,12 @@ export interface SessionAggregate {
   backtrack_count: number;
   dead_click_count: number;
   max_scroll_depth: number;
+  /** True when every page of the visit ran a snippet that reports
+   *  `interaction`, so an empty interaction_kinds means the person did
+   *  nothing. Absent or false means the snippet could not say. */
+  interactions_measured?: boolean;
+  /** What they did with their own hand: tap, scroll, swipe, key. */
+  interaction_kinds?: string[];
   /** Duration */
   session_duration_ms: number;
   /** Navigation timing from the arrival's first heartbeat, or null when

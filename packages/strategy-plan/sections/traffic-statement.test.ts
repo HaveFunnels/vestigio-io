@@ -16,7 +16,9 @@ import {
 	deviceOf,
 	splitCampaignRef,
 	MIN_SESSIONS_PER_CAMPAIGN,
-	SAW_SOMETHING_MILESTONE,
+	FIRST_SCROLL_MILESTONE,
+	sawThePage,
+	reachedCheckout,
 } from "./traffic-statement";
 
 function session(over: Record<string, unknown> = {}, eventCount = 5) {
@@ -275,8 +277,8 @@ describe("the statement as a whole", () => {
 	});
 
 	it("uses the first scroll milestone as the 'saw something' line", () => {
-		expect(SAW_SOMETHING_MILESTONE).toBe(25);
-		const sighted = buildTrafficStatement(many(400, { max_scroll_depth: 25 }), WIN);
+		expect(FIRST_SCROLL_MILESTONE).toBe(10);
+		const sighted = buildTrafficStatement(many(400, { max_scroll_depth: 10 }), WIN);
 		expect(sighted.campaigns[0].arrivedBlind).toBe(0);
 	});
 });
@@ -637,11 +639,25 @@ describe("'saw nothing' means no interaction, not just no scroll", () => {
 	// scroll alone condemned 36.277 (72.1%); of those, 23.147 carried
 	// positive evidence of engagement, 63.8% of everything the page
 	// called waste. The honest figure is 26.1%.
-	it("clears a session whose CTA entered the viewport without a scroll", () => {
+	it("clears a session that touched the screen without a scroll", () => {
 		// The lawyer, the dentist and the esthetician all described the
 		// same visitor: arrives, reads the headline, taps WhatsApp, never
 		// scrolls. The old rule called that visitor waste.
-		expect(sawNothing({ max_scroll_depth: 0, cta_viewed_count: 2 })).toBe(false);
+		expect(sawNothing({ max_scroll_depth: 0, interaction_kinds: ["tap"] })).toBe(false);
+	});
+
+	it("gives the same visit the same answer whatever the button is made of", () => {
+		// The same person on two pages, one whose fixed bar the snippet
+		// recognised as a button. They did nothing on either.
+		const visit = { max_scroll_depth: 0, surface_progression: ["a"], load_ms: 900 };
+		expect(sawNothing(visit)).toBe(true);
+		expect(sawNothing({ ...visit, cta_viewed_count: 3, cta_rendered_late_count: 1 })).toBe(true);
+	});
+
+	it("takes the snippet's word over what a page can do by itself", () => {
+		const moved = { max_scroll_depth: 50, hesitation_pause_count: 1 };
+		expect(sawNothing(moved)).toBe(false);
+		expect(sawNothing({ ...moved, interactions_measured: true })).toBe(true);
 	});
 
 	it("clears a session that started a form", () => {
@@ -685,6 +701,12 @@ describe("'saw nothing' means no interaction, not just no scroll", () => {
 		).toBe(true);
 	});
 
+	it("does not take landing on a checkout for a gesture", () => {
+		const landed = { checkout_reached: true, surface_progression: ["checkout"] };
+		expect(sawNothing(landed)).toBe(true);
+		expect(sawNothing({ ...landed, surface_progression: ["a", "checkout"] })).toBe(false);
+	});
+
 	it("clears anything that passed the scroll milestone outright", () => {
 		expect(sawNothing({ max_scroll_depth: 25 })).toBe(false);
 		expect(sawNothing({ max_scroll_depth: 90 })).toBe(false);
@@ -695,17 +717,43 @@ describe("'saw nothing' means no interaction, not just no scroll", () => {
 		// about what a blind session is, or the comparison is rigged.
 		const paid = many(400, {
 			max_scroll_depth: 0,
-			cta_viewed_count: 1,
+			interaction_kinds: ["tap"],
 			attribution: { first_touch: { source: "FB", campaign: "C|111111111111" } },
 		});
 		const organic = many(400, {
 			max_scroll_depth: 0,
-			cta_viewed_count: 1,
+			interaction_kinds: ["tap"],
 			attribution: { first_touch: { source: "direct" } },
 		});
 		const st = buildTrafficStatement([...paid, ...organic], WIN);
 		expect(st.campaigns[0].arrivedBlindPct).toBe(0);
 		expect(st.control!.blindPct).toBe(0);
+	});
+});
+
+describe("which visits the rates are taken over", () => {
+	const row = (aggregate: Record<string, unknown>, eventCount: number) => ({
+		aggregate,
+		eventCount,
+		userAgent: null,
+	});
+
+	it("is the same visit with and without a button on the page", () => {
+		// Two events of its own, not loaded, nothing done.
+		expect(sawThePage(row({}, 2))).toBe(false);
+		expect(sawThePage(row({ cta_viewed_count: 2 }, 4))).toBe(false);
+		// Loaded, and then nothing: that is a lost visit, not a missing one.
+		expect(sawThePage(row({ load_ms: 900 }, 2))).toBe(true);
+	});
+
+	it("includes whoever did something before the page finished loading", () => {
+		expect(sawThePage(row({ interaction_kinds: ["tap"] }, 2))).toBe(true);
+	});
+
+	it("finds a checkout by its address when the flag missed it", () => {
+		const id = "surface:seguro.loja.com:/c/nx-34d2";
+		expect(reachedCheckout({ checkout_reached: false, surface_progression: ["a", id] })).toBe(true);
+		expect(reachedCheckout({ checkout_reached: false, surface_progression: ["a"] })).toBe(false);
 	});
 });
 
@@ -1029,7 +1077,6 @@ describe("the declared method cannot drift from the behaviour", () => {
 			implausibleBlindPct: IMPLAUSIBLE_BLIND_PCT,
 			minSessions: MIN_SESSIONS_PER_CAMPAIGN,
 			// 3, the same bot gate the friction measurement uses.
-			minEvents: 3,
 		});
 	});
 

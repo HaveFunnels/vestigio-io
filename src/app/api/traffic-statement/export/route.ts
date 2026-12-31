@@ -115,12 +115,13 @@ export async function GET() {
 			`# Exportado em ${new Date().toISOString().slice(0, 10)}`,
 			`# Regua em vigor na exportacao: v${RULER_VERSION}`,
 			`# visita perdida = entrou pelo anuncio e nao fez nada: nao rolou, nao`,
-			`#   teve botao entrando na tela, nao clicou, nao abriu formulario,`,
-			`#   WhatsApp ou telefone, e nao abriu uma segunda pagina.`,
+			`#   tocou na tela, nao clicou, nao abriu formulario, WhatsApp ou`,
+			`#   telefone, e nao abriu uma segunda pagina.`,
 			`# Linhas com regua diferente foram medidas com outra definicao e nao`,
 			`#   devem ser comparadas diretamente.`,
-			`# Em ${MEASUREMENT_CHANGED_ON} a medicao passou a registrar tambem quem sai nos`,
-			`#   primeiros segundos. Nao compare a porcentagem de antes com a de depois.`,
+			`# Ate ${MEASUREMENT_CHANGED_ON} a medicao perdia parte de quem sai nos primeiros`,
+			`#   segundos e dos toques na tela. Nao compare a porcentagem de antes com a`,
+			`#   de depois.`,
 		].join("\n");
 
 		const csv = `${preamble}\n${head}\n${body.join("\n")}\n`;

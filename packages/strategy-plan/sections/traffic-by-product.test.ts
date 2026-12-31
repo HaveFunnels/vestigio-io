@@ -36,10 +36,10 @@ function visits(
 	}));
 }
 
-/** Robô loses 5% and Potes 50%, and Potes sells more per visit. */
+/** Robô loses 5% and Potes 56%, and Potes sells more per visit. */
 const store = () => [
 	...["11", "12", "13", "14"].flatMap((c) => visits(c, ROBO, 400, 20, 4)),
-	...["21", "22", "23", "24"].flatMap((c, i) => visits(c, POTES, 400, 200 + i, 8)),
+	...["21", "22", "23", "24"].flatMap((c, i) => visits(c, POTES, 400, 225 + i, 8)),
 ];
 const build = (rows: StatementSessionInput[], over = {}) =>
 	buildTrafficStatement(rows, { ...WIN, ...over });
@@ -118,11 +118,11 @@ describe("a campaign that spreads over several products", () => {
 		const st = build([
 			...store(),
 			...visits("41", ROBO, 200, 10),
-			...visits("41", POTES, 200, 100),
+			...visits("41", POTES, 200, 113),
 		]);
 		const c = campaign(st, "41");
 		expect(c.product).toBeNull();
-		expect(c.normalBlindPct).toBeCloseTo(27.6, 0);
+		expect(c.normalBlindPct).toBeCloseTo(30.7, 0);
 		expect(c.verdict).toBe("entregando");
 	});
 });
@@ -130,7 +130,7 @@ describe("a campaign that spreads over several products", () => {
 describe("a place that carries the harder product", () => {
 	const rows = () => [
 		...store(),
-		...visits("21", POTES, 380, 190, 8, "Facebook_Stories"),
+		...visits("21", POTES, 380, 214, 8, "Facebook_Stories"),
 		...visits("11", ROBO, 20, 1, 0, "Facebook_Stories"),
 	];
 	const place = (st: ReturnType<typeof build>) =>
@@ -138,13 +138,53 @@ describe("a place that carries the harder product", () => {
 
 	it("is not blamed for the product", () => {
 		const own = place(build(rows()));
-		expect(own.restBlindPct).toBeCloseTo(47.9, 0);
+		expect(own.restBlindPct).toBeCloseTo(54.1, 0);
 		expect(own.verdict).toBe("entregando");
 	});
 
-	it("would have been", () => {
+	it("nor for the page, when the account is a single product", () => {
 		const one = new Map([ROBO, POTES].map((path) => [path, "Loja"]));
-		expect(place(build(rows(), { products: one })).pointsAboveRest).toBeGreaterThan(10);
+		const st = build(rows(), { products: one });
+		// Far above the account, and no worse than its own pages elsewhere.
+		expect(place(st).arrivedBlindPct - st.accountBlindPct).toBeGreaterThan(10);
+		expect(place(st).pointsAboveRest).toBeLessThan(0);
+	});
+});
+
+describe("a place that loses people on any page", () => {
+	// Audience Network, in short: 8 in 10 wherever it sends them.
+	const AN = "an";
+
+	it("is not counted against the page or the campaign it ran on", () => {
+		const st = build([
+			...store(),
+			...visits("11", ROBO, 60, 50, 0, AN),
+			...visits("51", ROBO, 200, 10, 2),
+			...visits("51", ROBO, 600, 500, 0, AN),
+		]);
+		expect(st.placesLeftOut).toEqual([AN]);
+		const page = st.landingPages.find((p) => p.path === ROBO)!;
+		expect(page.arrivedBlindPct).toBeGreaterThan(20);
+		expect(page.judgedOn.blindPct).toBe(5);
+		expect(page.verdict).toBe("entregando");
+		expect(campaign(st, "51").judgedOn).toEqual({ sessions: 200, blindPct: 5 });
+		expect(campaign(st, "51").verdict).toBe("entregando");
+	});
+
+	it("still answers for the page when it is the only one feeding it", () => {
+		const st = build([...store(), ...visits("61", "/products/sofa", 600, 500, 0, AN)]);
+		expect(st.placesLeftOut).toEqual([]);
+		expect(st.landingPages.find((p) => p.path === "/products/sofa")!.judgedOn.sessions).toBe(600);
+	});
+});
+
+describe("a page that loses half of its visits", () => {
+	it("is never told it is doing well, even inside the margin", () => {
+		const st = build([
+			...["11", "12", "13", "14"].flatMap((c) => visits(c, ROBO, 400, 20, 4)),
+			...["21", "22", "23"].flatMap((c) => visits(c, POTES, 150, 77, 3)),
+		]);
+		expect(st.landingPages.find((p) => p.path === POTES)!.verdict).toBe("observar");
 	});
 });
 

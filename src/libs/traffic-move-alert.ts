@@ -7,9 +7,9 @@ import {
 	detectTrafficMoves,
 	MIN_SESSIONS_PER_MOVE,
 	sharedPageMove,
-	type StatementSessionInput,
 	type TrafficMove,
 } from "../../packages/strategy-plan/sections/traffic-statement";
+import { readSessionWindow } from "../../packages/strategy-plan/sections/session-window";
 import { crossesMeasurementChange } from "../../packages/strategy-plan/sections/measurement-change";
 
 // ──────────────────────────────────────────────
@@ -47,10 +47,6 @@ const WEEK_DEDUPE_MS = 6 * 24 * 60 * 60 * 1000;
 
 /** Cap per pass, same shape as the daily digest. */
 const MAX_ENVS = 100;
-
-/** Sessions pulled per environment. Two weeks on the busiest account
- *  measured is ~25k rows. */
-const MAX_ROWS = 60_000;
 
 /** ISO-ish week stamp for the dedupe tag: 2026-W45. */
 export function weekStamp(d: Date): string {
@@ -155,16 +151,7 @@ export async function sendTrafficMoveAlerts(
 				continue;
 			}
 
-			const rows = await prisma.behavioralSessionAggregate.findMany({
-				where: { envId: env.id, startedAt: { gte: priorWeekStart, lt: now } },
-				select: {
-					aggregate: true,
-					eventCount: true,
-					userAgent: true,
-					startedAt: true,
-				},
-				take: MAX_ROWS,
-			});
+			const { rows } = await readSessionWindow(prisma, env.id, priorWeekStart, now);
 			if (rows.length === 0) {
 				skipped++;
 				continue;
@@ -177,20 +164,6 @@ export async function sendTrafficMoveAlerts(
 				})
 				.catch(() => null);
 
-			const parsed: (StatementSessionInput & { startedAt: Date })[] = [];
-			for (const r of rows) {
-				try {
-					parsed.push({
-						aggregate: JSON.parse(r.aggregate) as Record<string, unknown>,
-						eventCount: r.eventCount,
-						userAgent: r.userAgent,
-						startedAt: r.startedAt,
-					});
-				} catch {
-					// One malformed aggregate drops a session, never the pass.
-				}
-			}
-
 			const opts = {
 				windowStart: thisWeekStart.toISOString().slice(0, 10),
 				windowEnd: now.toISOString().slice(0, 10),
@@ -199,11 +172,11 @@ export async function sendTrafficMoveAlerts(
 				minSessions: MIN_SESSIONS_PER_MOVE,
 			};
 			const current = buildTrafficStatement(
-				parsed.filter((r) => r.startedAt >= thisWeekStart),
+				rows.filter((r) => r.startedAt >= thisWeekStart),
 				opts,
 			);
 			const previous = buildTrafficStatement(
-				parsed.filter((r) => r.startedAt < thisWeekStart),
+				rows.filter((r) => r.startedAt < thisWeekStart),
 				{ ...opts, windowStart: priorWeekStart.toISOString().slice(0, 10) },
 			);
 

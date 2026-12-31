@@ -7,8 +7,8 @@
 // The data has been collected for months and never read. Every
 // session aggregate carries attribution.first_touch with the campaign
 // name AND Meta's campaign id, at 93% coverage on the only
-// instrumented environment, next to max_scroll_depth,
-// session_duration_ms and checkout_reached. Nothing here is new
+// instrumented environment, next to what each visit did and how far
+// it got. Nothing here is new
 // collection: it is a group-by that nobody wrote.
 //
 // Three decisions are deliberate, and each one comes from a mistake
@@ -53,6 +53,7 @@
 //    lost.
 // ──────────────────────────────────────────────
 
+import { pageTypeOfSurfaceId } from "../../behavioral/surface-normalizer";
 import { MIN_EVENTS_INTERACTIVE } from "./measured-friction";
 import { arrivals, type Arrivals, type ArrivalTally } from "./traffic-arrivals";
 import {
@@ -130,66 +131,16 @@ function num(v: unknown): number {
 	return typeof v === "number" && Number.isFinite(v) ? v : 0;
 }
 
-/** The scroll milestone that separates "arrived" from "saw something".
- *  The pixel records 25/50/75/90; 25 is the first one, so failing it
- *  means the first screen was never passed. */
-export const SAW_SOMETHING_MILESTONE = 25;
-
 /**
- * The band between a first scroll and the 25% milestone, which the
- * pixel only started reporting on 2026-11-10.
+ * The first scroll milestone the pixel reports, in % of the page.
  *
- * Why it exists: the sales-funnel and creative lenses of the
- * media-buying council both landed on the same hole. A visitor who
- * scrolled 10%, read the promise and refused the offer is the most
- * informative session in Direct Response, because it says the hook
- * worked and the offer failed. Until now the first milestone was 25%,
- * so that visitor was indistinguishable from one who never saw
- * anything, and the two call for opposite work: change the creative
- * versus change the offer.
- *
- * Collection only. The predicate is deliberately NOT changed yet, and
- * that restraint is the point: a new milestone cannot be backfilled, so
- * moving SAW_SOMETHING_MILESTONE today would make the ruler mean one
- * thing before 2026-11-10 and another after, with no way to tell the
- * halves apart. RULER_VERSION exists to catch exactly that. The split
- * becomes available once enough weeks have accumulated under the new
- * pixel, and moving the predicate then is a deliberate ruler bump with
- * its own version.
+ * Only read for visits whose snippet could not report `interaction`
+ * (before v2.8). A share of the page is a poor ruler between pages: 25%
+ * of a long page is several screens and 25% of a short one is a flick.
+ * 10% is the lowest milestone there is, so it is the least wrong.
  */
 export const FIRST_SCROLL_MILESTONE = 10;
 
-/**
- * Did this session arrive and do nothing at all?
- *
- * Scroll alone was wrong, and wrong by a factor of 2.8. Six reviewers
- * from service businesses raised the same objection independently: my
- * best visitor converts above the fold and never scrolls 25%. The
- * sharpest version came from a parts distributor whose mechanic reads
- * the part number, confirms stock and PHONES, and who is 60% of R$ 2M
- * a month. The page was telling him to pause the campaign that
- * brought that person.
- *
- * Measured on 50.304 paid sessions in a 30-day window: scroll alone
- * condemned 36.277 of them (72.1%). Of those, 23.147 carried a
- * positive signal of having seen or done something, 63.8% of
- * everything the page was calling waste. 20.584 had a CTA enter the
- * viewport, 1.977 started a form, 1.984 performed a commercial
- * action, and 12 reached the checkout and were still counted as
- * having seen nothing. Honestly measured, the real figure is 13.130,
- * or 26.1%.
- *
- * This is the stronger claim, not the weaker one. 72% strained
- * belief, and four reviewers said so in the same words: it reads as
- * instrumentation error, not waste. 26% of bought traffic doing
- * literally nothing is specific, credible and still worth acting on.
- *
- * Every signal here is positive evidence of engagement, never an
- * inference from absence. `cta_viewed_count` is the load-bearing one
- * and it discriminates rather than firing for everyone: it is absent
- * in just over half of all sessions, so it is not a proxy for "the
- * page rendered".
- */
 /**
  * Which definition of "did nothing" is in force.
  *
@@ -203,9 +154,10 @@ export const FIRST_SCROLL_MILESTONE = 10;
  * impossible to reconstruct after the fact.
  *
  * 1 = no scroll past 25%.
- * 2 = no interaction of any kind (current).
+ * 2 = no interaction of any kind, a button on screen counting as one.
+ * 3 = nothing done by the person; what the page did is ignored (current).
  */
-export const RULER_VERSION = 2;
+export const RULER_VERSION = 3;
 
 /**
  * The absolute gate, in points.
@@ -213,13 +165,16 @@ export const RULER_VERSION = 2;
  * Deliberately a constant and not a multiple of the account's own
  * baseline, because the whole purpose of the second gate is to be
  * independent of the first: a relative gate alone is circular, since
- * someone is always above their own median. The CFO read 45 next to a
- * baseline of 29.5 and asked where it came from, which was fair,
- * because nothing on the page said it was a constant. It is now
- * shipped in `thresholds` and printed, so the two rules in the same
- * sentence are visibly two rules.
+ * someone is always above their own median. It is shipped in
+ * `thresholds` and printed, so the two rules in the same sentence are
+ * visibly two rules.
+ *
+ * It was 45, chosen when a button on the screen counted as interest and
+ * the instrumented account's normal read around 30. Under ruler 3 that
+ * normal is 39. Half is the one level that needs no calibration to be
+ * understood: most of the people paid for did nothing.
  */
-export const ABSOLUTE_BLIND_FLOOR = 45;
+export const ABSOLUTE_BLIND_FLOOR = 50;
 
 /** How far above the account's own median a row has to sit before it
  *  counts as unusual for this account rather than ordinary for it. */
@@ -294,19 +249,22 @@ export const PAGE_MIN_WASTE_SHARE = 15;
  * Where a page is bad on its own account, on the cautious end.
  *
  * A product with one page has no other page of its own to be compared
- * with, and the pages of other products are not a ruler: on the
- * instrumented account they run from 1% to 53% on layout alone. Under
- * ABSOLUTE_BLIND_FLOOR for the reason given at PAGE_POINTS_ABOVE_POOL:
- * a page averages its good and bad campaigns.
+ * with, and the pages of other products are not a ruler: they sell
+ * other things to other people. So it is the campaign's own bar, half
+ * of the visits.
+ *
+ * It was 40, on the argument that a page averages its good and bad
+ * campaigns. On the instrumented account what dragged the average was
+ * where the ads ran, and those visits are now left out before this is
+ * asked (see `placesLeftOut`).
  */
-export const PAGE_ALONE_FLOOR = 40;
+export const PAGE_ALONE_FLOOR = ABSOLUTE_BLIND_FLOOR;
 
 /**
  * The campaign's absolute bar, when it is judged inside its product.
  *
- * 45 was written for an account whose normal is around 30. Beside a page
- * that loses 2% of its visits, a campaign losing 30% is broken and would
- * never reach it.
+ * Half of the visits is the bar for an account. Beside a product whose
+ * normal is 5%, a campaign losing 30% is broken and would never reach it.
  */
 export const LOWEST_BLIND_FLOOR = 20;
 
@@ -525,32 +483,91 @@ export const PLACEMENT_POINTS_ABOVE_REST = 20;
  */
 export const MIN_CAMPAIGNS_FOR_PAGE_VERDICT = 3;
 
+/**
+ * Did this session arrive and do nothing at all?
+ *
+ * Every signal here is something the PERSON did. That is the whole
+ * rule, and it took two corrections to get to it.
+ *
+ * Version 1 read scroll alone, and condemned the visitor who decides on
+ * the first screen and picks up the phone: 72.1% of 50.304 paid sessions.
+ *
+ * Version 2 fixed that by also accepting "a button entered the screen",
+ * which is something the PAGE did. A store whose fixed "COMPRAR" bar was
+ * a <button> read 3% lost and its neighbour, with the same bar made of a
+ * <div>, read 65%, and the second one was told to move up a button that
+ * was already on the first screen. Without that signal the two read 66%
+ * and 69%.
+ *
+ * So nothing the page can produce by itself counts here, and neither
+ * does anything only some devices or some layouts can report, whenever
+ * the snippet gives us better.
+ */
 export function sawNothing(a: Record<string, unknown>): boolean {
-	if (num(a.max_scroll_depth) >= SAW_SOMETHING_MILESTONE) return false;
-	// A call to action entered the viewport. On a page whose CTA sits
-	// above the fold, this is exactly what a converting visit looks
-	// like without a single scroll event.
-	if (num(a.cta_viewed_count) > 0) return false;
+	if (Array.isArray(a.interaction_kinds) && a.interaction_kinds.length > 0) return false;
+	// Older snippets only had these to say it with. Where `interaction` is
+	// reported they are ignored: the page can scroll itself, and a
+	// hesitation needs a mouse.
+	if (a.interactions_measured !== true) {
+		if (num(a.max_scroll_depth) >= FIRST_SCROLL_MILESTONE) return false;
+		if (num(a.hesitation_pause_count) > 0) return false;
+	}
 	// Reached the action that matters, by any of the models.
-	if (a.form_started || a.checkout_reached || a.support_opened) return false;
+	if (a.form_started || a.support_opened) return false;
 	if (a.handoff_started || a.reached_thank_you || a.form_completed) return false;
 	// Reached for the phone, WhatsApp or a Direct message. For the
 	// businesses that close off the site this is the ONLY thing a
 	// converting visit leaves behind, and counting it as "saw nothing"
 	// was the inversion six reviewers named.
-	if (a.contact_started) return false;
-	if (Array.isArray(a.contact_channels) && a.contact_channels.length > 0) return false;
+	if (contacted(a)) return false;
+	// Clicked a call to action, the checkout's included.
 	if (a.time_to_first_commercial_action_ms != null) return false;
 	// Interacted, even unsuccessfully. A dead click is a click.
 	if (num(a.dead_click_count) > 0) return false;
 	if (num(a.input_focus_abandon_count) > 0) return false;
-	if (num(a.hesitation_pause_count) > 0) return false;
 	if (num(a.backtrack_count) > 0 || num(a.rapid_backtrack_count) > 0) return false;
 	// Went somewhere else on the site, so the first screen was not the
-	// end of the visit.
+	// end of the visit. Being AT the checkout is not on this list: an ad
+	// that links straight to one puts the person there without a gesture.
 	const prog = a.surface_progression;
-	if (Array.isArray(prog) && prog.length > 1) return false;
+	if (Array.isArray(prog)) {
+		if (prog.length > 1) return false;
+		if (prog.length === 0 && a.checkout_reached) return false;
+	} else if (a.checkout_reached) return false;
 	return true;
+}
+
+/**
+ * Did this session put a page in front of the person?
+ *
+ * The rates are taken over these visits and the rest are reported apart
+ * as clicks that never saw the page. It used to be "three events or
+ * more", and a button entering the screen was an event, so the same
+ * visit was inside the count on one page and outside it on another. Of
+ * the visits that count left out, 4.187 in five days had finished loading.
+ */
+export function sawThePage(row: StatementSessionInput): boolean {
+	const a = row.aggregate;
+	if (num(a.load_ms) > 0 || num(a.dom_ready_ms) > 0) return true;
+	if (!sawNothing(a)) return true;
+	// Neither loaded nor acted, and still sent events of its own.
+	const byThePage = num(a.cta_viewed_count) + num(a.cta_rendered_late_count);
+	return row.eventCount - byThePage >= MIN_EVENTS_INTERACTIVE;
+}
+
+/**
+ * Did this session get to the checkout?
+ *
+ * Reads the addresses visited as well as the flag, because the flag was
+ * written by a rule that did not know hosted checkouts.
+ */
+export function reachedCheckout(a: Record<string, unknown>): boolean {
+	if (a.checkout_reached) return true;
+	const prog = a.surface_progression;
+	return (
+		Array.isArray(prog) &&
+		prog.some((id) => typeof id === "string" && pageTypeOfSurfaceId(id) === "checkout")
+	);
 }
 
 export interface StatementSessionInput {
@@ -623,6 +640,9 @@ export interface CampaignRow {
 	 *  campaigns of its product, or of the account when there is only one.
 	 *  Null when there was nothing to compare with. */
 	normalBlindPct: number | null;
+	/** What the verdict was read from: these visits without the ones from
+	 *  `placesLeftOut`. Equal to the whole row when there were none. */
+	judgedOn: { sessions: number; blindPct: number };
 	/** Campaign name as the operator wrote it in the ad platform. */
 	name: string;
 	/**
@@ -857,6 +877,9 @@ export interface TrafficStatement {
 	products: ProductRow[];
 	/** Every page with its product, for the customer to correct. */
 	productPages: { path: string; sessions: number; key: string; name: string; kind: PageKind }[];
+	/** Places that lose visits on every page they send people to. Counted in
+	 *  every total, and left out when judging a page or a campaign. */
+	placesLeftOut: string[];
 	windowStart: string;
 	windowEnd: string;
 	/** Sessions that passed the bot gate and carried a campaign. */
@@ -883,17 +906,12 @@ export interface TrafficStatement {
 	 *  sessions. This is what "na conta inteira" actually means. */
 	accountBlindPct: number;
 	/**
-	 * Paid clicks that never became a readable session: fewer than
-	 * MIN_EVENTS_INTERACTIVE events, so no scroll, no CTA on screen,
-	 * nothing. Counted and reported instead of silently dropped.
+	 * Paid clicks that never had a page in front of them: it did not
+	 * finish loading and nothing was done on it (see `sawThePage`).
+	 * Counted and reported instead of silently dropped.
 	 *
-	 * Deliberately NOT part of accountBlindPct. On the live account
-	 * these are 18,3% of paid sessions and 93,9% of them carry an
-	 * fbclid, so they are real clicks the advertiser paid for. But
-	 * their device profile is inverted against the counted population
-	 * (81% plain browser against 24%, where Meta paid traffic is 75%
-	 * in-app webview), so folding them into the rate the verdicts are
-	 * calibrated on would move every threshold without a decision.
+	 * Deliberately NOT part of accountBlindPct: nobody can lose
+	 * interest in a page that did not open.
 	 *
 	 * The honest reading: a separate finding, owned by page delivery
 	 * rather than by ad targeting.
@@ -968,7 +986,6 @@ export interface TrafficStatement {
 		pointsAboveMedian: number;
 		implausibleBlindPct: number;
 		minSessions: number;
-		minEvents: number;
 	};
 	campaigns: CampaignRow[];
 	/** Totals across campaigns above the session floor. */
@@ -1046,6 +1063,8 @@ export interface TrafficStatement {
 		sessions: number;
 		arrivedBlind: number;
 		arrivedBlindPct: number;
+		/** Same as on a campaign. */
+		judgedOn: { sessions: number; blindPct: number };
 		/** Purchases for a store, contacts for everyone else. */
 		results: number;
 		/** How many distinct campaigns sent traffic here. */
@@ -1776,15 +1795,17 @@ function channelsOf(a: Record<string, unknown>): string[] {
 }
 
 /** Did the visitor try to reach a human, by any channel? */
-function contacted(a: Record<string, unknown>): boolean {
+export function contacted(a: Record<string, unknown>): boolean {
 	if (a.contact_started) return true;
 	return Array.isArray(a.contact_channels) && a.contact_channels.length > 0;
 }
 
-/** Where the ad was shown, unless the macro arrived unfilled. */
-function placementOf(ft: Record<string, unknown>): string | null {
-	const term = typeof ft.utm_term === "string" ? ft.utm_term.trim() : "";
-	return term && !term.includes("{{") ? term : null;
+/** Where the ad was shown, or null when the link does not say. */
+function placementOf(ft: Record<string, unknown> | undefined): string | null {
+	const placement = typeof ft?.utm_term === "string" ? ft.utm_term.trim() : "";
+	// "{{placement}}" is the platform's macro arriving unfilled. It
+	// is not a place anyone can switch off.
+	return placement && placement.length <= 60 && !placement.includes("{{") ? placement : null;
 }
 
 function firstTouchOf(row: StatementSessionInput): Record<string, unknown> | undefined {
@@ -1802,7 +1823,7 @@ function campaignOfRow(row: StatementSessionInput): string | null {
 function tallyForCost(rows: StatementSessionInput[], isCommerce: boolean): CostTally[] {
 	const out = new Map<string, CostTally>();
 	for (const row of rows) {
-		if (row.eventCount < MIN_EVENTS_INTERACTIVE) continue;
+		if (!sawThePage(row)) continue;
 		const a = row.aggregate;
 		const ft = (a.attribution as { first_touch?: Record<string, unknown> } | undefined)
 			?.first_touch;
@@ -1834,7 +1855,7 @@ function tallyArrivals(rows: StatementSessionInput[]): ArrivalTally[] {
 		const ft = (row.aggregate.attribution as { first_touch?: Record<string, unknown> } | undefined)
 			?.first_touch;
 		if (typeof ft?.campaign !== "string" || !ft.campaign) return;
-		const left = row.eventCount < MIN_EVENTS_INTERACTIVE;
+		const left = !sawThePage(row);
 		const click = typeof ft.fbclid === "string" && ft.fbclid ? ft.fbclid : `sem fbclid ${i}`;
 		const known = clicks.get(click);
 		if (known) {
@@ -1895,7 +1916,7 @@ function placementVerdict(
  * phone, and leaves. That visitor is the conversion, and the old
  * definition scored them zero.
  */
-function reachedAction(a: Record<string, unknown>, model: string): boolean {
+export function reachedAction(a: Record<string, unknown>, model: string): boolean {
 	switch (model) {
 		case "form":
 			// A lawyer gets a form submission OR a WhatsApp tap, and the
@@ -1910,7 +1931,7 @@ function reachedAction(a: Record<string, unknown>, model: string): boolean {
 		// store's contact click is support, not a sale, so it does not
 		// count here.
 		default:
-			return Boolean(a.checkout_reached);
+			return reachedCheckout(a);
 	}
 }
 
@@ -1984,6 +2005,8 @@ interface StatementOptions {
 interface Scope {
 	/** The product a page sells, so places are compared like with like. */
 	productOf?: (path: string | null) => string;
+	/** The account's `placesLeftOut`, when the rows are only part of it. */
+	placesLeftOut?: readonly string[];
 	/** Set when the rows are one product of a larger account. */
 	within?: {
 		/** Counted on the account: a product that sold nothing yet is not a
@@ -1996,7 +2019,7 @@ interface Scope {
 	};
 }
 
-function landingPathOf(ft: Record<string, unknown> | undefined): string | null {
+export function landingPathOf(ft: Record<string, unknown> | undefined): string | null {
 	const landing = typeof ft?.landing_url === "string" ? ft.landing_url : null;
 	if (!landing) return null;
 	try {
@@ -2005,6 +2028,109 @@ function landingPathOf(ft: Record<string, unknown> | undefined): string | null {
 		// A malformed URL is still a label.
 		return landing;
 	}
+}
+
+/**
+ * How much of a place's comparison has to be on the very same page before
+ * its visits are taken out of page and campaign verdicts.
+ *
+ * Audience Network loses 8 in 10 visits wherever it sends them, and it was
+ * 64% of one product's traffic against 21% of another's: the first page
+ * read as the worst of the account for having run there. But a place that
+ * is the only one feeding a page cannot be told apart from it, and taking
+ * it out would clear the page of its own fault.
+ */
+const LIKE_FOR_LIKE_SHARE = 0.8;
+
+interface Tally {
+	sessions: number;
+	blind: number;
+}
+
+function addTo(places: Map<string, Tally>, place: string, blind: boolean): void {
+	const t = places.get(place) ?? { sessions: 0, blind: 0 };
+	t.sessions++;
+	if (blind) t.blind++;
+	places.set(place, t);
+}
+
+interface PlaceTally extends Tally {
+	results: number;
+}
+/** Split by product, or by page when there is one product: a place that
+ *  carries the page everyone leaves is not a bad place. */
+type PlaceAcc = PlaceTally & { purchases: number; byProduct: Map<string, PlaceTally> };
+
+interface PlaceStanding {
+	/** What the same pages lose elsewhere, in %. Null with nothing to compare. */
+	restPct: number | null;
+	restRate: number;
+	/** Points above that, once both margins are taken off. */
+	above: number;
+	/** Share of its visits that were compared on the very same page or
+	 *  product, and not against everything else. */
+	likeForLike: number;
+}
+
+/** Every place with enough visits, against the rest of the same inventory. */
+function comparePlaces(byPlacement: Map<string, PlaceAcc>): Map<string, PlaceStanding> {
+	const total: PlaceTally = { sessions: 0, blind: 0, results: 0 };
+	const totalOf = new Map<string, PlaceTally>();
+	for (const place of byPlacement.values()) {
+		for (const [product, part] of place.byProduct) {
+			const t = totalOf.get(product) ?? { sessions: 0, blind: 0, results: 0 };
+			totalOf.set(product, t);
+			for (const sum of [total, t]) {
+				sum.sessions += part.sessions;
+				sum.blind += part.blind;
+				sum.results += part.results;
+			}
+		}
+	}
+	const minus = (whole: PlaceTally, part: PlaceTally): PlaceTally => ({
+		sessions: whole.sessions - part.sessions,
+		blind: whole.blind - part.blind,
+		results: whole.results - part.results,
+	});
+	const standings = new Map<string, PlaceStanding>();
+	for (const [name, c] of byPlacement) {
+		if (c.sessions < MIN_SESSIONS_PER_PLACEMENT) continue;
+		// Everything else this advertiser buys, pooled. Relative to
+		// their own inventory like before, but no single small
+		// placement can set the bar anymore.
+		const everythingElse = minus(total, c);
+		if (everythingElse.sessions < MIN_SESSIONS_PER_PLACEMENT) {
+			standings.set(name, { restPct: null, restRate: 0, above: 0, likeForLike: 0 });
+			continue;
+		}
+		// And with the same products in the same proportions, or the
+		// place would answer for the page it sends people to.
+		let restBlind = 0;
+		let restRate = 0;
+		let variance = 0;
+		let likeForLike = 0;
+		for (const [product, part] of c.byProduct) {
+			const same = minus(totalOf.get(product)!, part);
+			const enough = same.sessions >= MIN_SESSIONS_PER_PLACEMENT;
+			const rest = enough ? same : everythingElse;
+			const share = part.sessions / c.sessions;
+			const lost = rest.blind / rest.sessions;
+			restBlind += share * lost;
+			restRate += (share * rest.results) / rest.sessions;
+			variance += (share * marginOfError(100 * lost, rest.sessions)) ** 2;
+			if (enough) likeForLike += share;
+		}
+		const pct = Math.round((1000 * c.blind) / c.sessions) / 10;
+		const low = Math.max(0, Math.round((pct - marginOfError(pct, c.sessions)) * 10) / 10);
+		const restPct = Math.round(1000 * restBlind) / 10;
+		standings.set(name, {
+			restPct,
+			restRate,
+			above: Math.round((low - restPct - Math.sqrt(variance)) * 10) / 10,
+			likeForLike,
+		});
+	}
+	return standings;
 }
 
 function judgeRows(
@@ -2025,6 +2151,7 @@ function judgeRows(
 		source: string;
 		sessions: number;
 		blind: number;
+		byPlace: Map<string, Tally>;
 		durations: number[];
 		action: number;
 		completed: number;
@@ -2053,6 +2180,7 @@ function judgeRows(
 	interface PageAcc {
 		sessions: number;
 		blind: number;
+		byPlace: Map<string, Tally>;
 		purchases: number;
 		results: number;
 		campaigns: Set<string>;
@@ -2071,14 +2199,6 @@ function judgeRows(
 		purchases: number;
 		campaigns: Set<string>;
 	}
-	interface PlaceTally {
-		sessions: number;
-		blind: number;
-		results: number;
-	}
-	/** Split by product: a place that carries the product everyone leaves
-	 *  is not a bad place. */
-	type PlaceAcc = PlaceTally & { purchases: number; byProduct: Map<string, PlaceTally> };
 	const byTerm = new Map<string, TermAcc>();
 	/** The ad layer, keyed by whatever the operator named the ad. */
 	const byCreative = new Map<string, TermAcc>();
@@ -2100,28 +2220,15 @@ function judgeRows(
 	for (const row of rows) {
 		// The gate used to `continue` here, deleting the session from
 		// every count with no trace. Six of nine specialists on the
-		// media-buying council flagged that independently, and the
-		// measurement proved them right about the thing that matters:
-		// 9.406 of 51.364 paid sessions on the live account fall under
-		// the gate, and 93,9% of them carry an fbclid against 96,0% in
-		// the counted population. They are paid clicks. The advertiser
-		// paid for them and they produced a median of 1,9 second and
-		// zero scroll in 9.405 of 9.406 cases.
+		// media-buying council flagged that independently: they are paid
+		// clicks, 93,9% of them carrying an fbclid on the live account.
 		//
 		// They are NOT folded into the mute rate, and that is a
-		// deliberate choice rather than caution. Their device profile is
-		// inverted against the counted population, 81% plain browser
-		// against 24%, where real Meta paid traffic is 75% in-app
-		// webview. Something about that population differs beyond
-		// having done nothing, and silently averaging it into the rate
-		// the verdicts are calibrated on would move every threshold
-		// without anyone deciding to.
-		//
-		// So: counted, named, reported, and kept out of the ruler. The
-		// honest reading is that this is a separate finding with a
-		// different owner and a different fix, which is page delivery
-		// rather than ad targeting.
-		const tooFewEvents = row.eventCount < MIN_EVENTS_INTERACTIVE;
+		// deliberate choice rather than caution. A page that did not open
+		// is a separate finding with a different owner and a different
+		// fix, which is page delivery rather than ad targeting. So:
+		// counted, named, reported, and kept out of the ruler.
+		const neverSaw = !sawThePage(row);
 
 		const a = row.aggregate;
 		const ft = (a.attribution as { first_touch?: Record<string, unknown> } | undefined)
@@ -2131,7 +2238,7 @@ function judgeRows(
 		// The gate, applied here rather than before the attribution is
 		// read, so a discarded session can still be attributed to the
 		// campaign that paid for it.
-		if (tooFewEvents) {
+		if (neverSaw) {
 			notLoaded++;
 			if (hasPaidMarker(ft)) notLoadedPaid++;
 			if (campaignRaw) {
@@ -2174,6 +2281,7 @@ function judgeRows(
 				source: typeof ft?.source === "string" ? ft.source : "?",
 				sessions: 0,
 				blind: 0,
+				byPlace: new Map(),
 				durations: [],
 				action: 0,
 				completed: 0,
@@ -2196,6 +2304,8 @@ function judgeRows(
 		const blind = sawNothing(a);
 		const path = landingPathOf(ft);
 		if (blind) acc.blind++;
+		const placement = placementOf(ft);
+		if (placement !== null) addTo(acc.byPlace, placement, blind);
 		const dev = deviceOf(row.userAgent);
 		const dv = acc.dev.get(dev) ?? { n: 0, blind: 0 };
 		dv.n++;
@@ -2235,10 +2345,7 @@ function judgeRows(
 			byAdSet.set(adsetRaw, as);
 		}
 
-		const placement = typeof ft?.utm_term === "string" ? ft.utm_term.trim() : "";
-		// "{{placement}}" is the platform's macro arriving unfilled. It
-		// is not a place anyone can switch off.
-		if (placement && placement.length <= 60 && !placement.includes("{{")) {
+		if (placement !== null) {
 			const pl: PlaceAcc = byPlacement.get(placement) ?? {
 				sessions: 0,
 				blind: 0,
@@ -2246,7 +2353,7 @@ function judgeRows(
 				results: 0,
 				byProduct: new Map(),
 			};
-			const product = scope.productOf?.(path) ?? "";
+			const product = scope.productOf ? scope.productOf(path) : (path ?? "");
 			const part = pl.byProduct.get(product) ?? { sessions: 0, blind: 0, results: 0 };
 			pl.byProduct.set(product, part);
 			for (const t of [pl, part]) {
@@ -2274,7 +2381,7 @@ function judgeRows(
 			cr.campaigns.add(key);
 			byCreative.set(creative, cr);
 		}
-		if (a.checkout_reached) acc.checkout++;
+		if (reachedCheckout(a)) acc.checkout++;
 		if (a.reached_thank_you) acc.completed++;
 		for (const ch of channelsOf(a)) {
 			contactsByChannel.set(ch, (contactsByChannel.get(ch) ?? 0) + 1);
@@ -2284,9 +2391,10 @@ function judgeRows(
 			// Accumulated outside the floor on purpose: this is the view
 			// that has to work for an account whose campaigns are all
 			// too small to judge one by one.
-			const pg = byPage.get(path) ?? {
+			const pg: PageAcc = byPage.get(path) ?? {
 				sessions: 0,
 				blind: 0,
+				byPlace: new Map(),
 				purchases: 0,
 				results: 0,
 				campaigns: new Set<string>(),
@@ -2296,6 +2404,7 @@ function judgeRows(
 			};
 			pg.sessions++;
 			if (blind) pg.blind++;
+			if (placement !== null) addTo(pg.byPlace, placement, blind);
 			if (a.reached_thank_you) pg.purchases++;
 			if (isCommerce ? a.reached_thank_you : contacted(a)) pg.results++;
 			pg.campaigns.add(key);
@@ -2348,6 +2457,27 @@ function judgeRows(
 			previousRate.set(c.platformId ?? c.name, c.arrivedBlindPct);
 		}
 	}
+
+	const standings = comparePlaces(byPlacement);
+	const placesLeftOut =
+		scope.placesLeftOut ??
+		[...standings]
+			.filter(
+				([, p]) =>
+					p.above >= PLACEMENT_POINTS_ABOVE_REST && p.likeForLike >= LIKE_FOR_LIKE_SHARE,
+			)
+			.map(([name]) => name);
+	/** What a campaign or a page is judged on. */
+	const fair = (of: Tally & { byPlace: Map<string, Tally> }): Tally & { pct: number } => {
+		let { sessions, blind } = of;
+		for (const place of placesLeftOut) {
+			const part = of.byPlace.get(place);
+			if (!part) continue;
+			sessions -= part.sessions;
+			blind -= part.blind;
+		}
+		return { sessions, blind, pct: sessions > 0 ? (100 * blind) / sessions : 0 };
+	};
 
 	const all = [...byCampaign.values()];
 	const above = all.filter((c) => c.sessions >= floor);
@@ -2422,7 +2552,10 @@ function judgeRows(
 			? Math.min(ownConvRate, scope.within.convRate)
 			: scope.within.convRate;
 
-	const accountMedian = median(above.map((c) => (100 * c.blind) / c.sessions));
+	// A campaign that ran almost only in a place left out has nothing to
+	// be judged on, and nothing to teach about the others.
+	const comparable = above.filter((c) => fair(c).sessions >= floor);
+	const accountMedian = median(comparable.map((c) => fair(c).pct));
 
 	// The ladder's median at each rung, so a campaign can be judged on
 	// the rung it loses people on rather than only on arrival. Each rate
@@ -2452,9 +2585,18 @@ function judgeRows(
 	const accountPooled =
 		accountSessionTotal > 0 ? Math.round((1000 * accountBlindTotal) / accountSessionTotal) / 10 : 0;
 
+	const fairTotal = [...byCampaign.values()].map(fair).reduce(
+		(n, c) => ({ sessions: n.sessions + c.sessions, blind: n.blind + c.blind }),
+		{ sessions: 0, blind: 0 },
+	);
+	const fairPooled =
+		fairTotal.sessions > 0 ? Math.round((1000 * fairTotal.blind) / fairTotal.sessions) / 10 : 0;
+
 	const campaigns: CampaignRow[] = above
 		.map((c) => {
-			const blindPct = (100 * c.blind) / c.sessions;
+			const wholePct = (100 * c.blind) / c.sessions;
+			const judged = fair(c);
+			const blindPct = judged.pct;
 			// Leave-one-out: the campaign is judged against the median
 			// of the OTHER campaigns, never against a median it is part
 			// of. The page verdict already worked this way and the
@@ -2469,11 +2611,13 @@ function judgeRows(
 			// lawyer, the accountant, which is exactly the segment the
 			// product is trying to reach and the one it has no real
 			// data for yet.
-			const peers = above.filter((o) => o !== c);
-			const typical = () => median(peers.map((o) => (100 * o.blind) / o.sessions));
+			const peers = comparable.filter((o) => o !== c);
+			const typical = () => median(peers.map((o) => fair(o).pct));
 			let normal: number | null;
 			let normalMargin = 0;
-			if (!scope.within) {
+			if (judged.sessions < floor) {
+				normal = null;
+			} else if (!scope.within) {
 				normal = peers.length > 0 ? typical() : accountMedian;
 			} else if (scope.within.normals) {
 				normal = scope.within.normals.get(c.key) ?? null;
@@ -2482,10 +2626,10 @@ function judgeRows(
 			} else {
 				// Too few campaigns for a median. The rest of the product
 				// still says what is ordinary for it, small ones included.
-				const rest = accountSessionTotal - c.sessions;
+				const rest = fairTotal.sessions - judged.sessions;
 				normal =
 					rest >= MIN_SESSIONS_FOR_PRODUCT_NORMAL
-						? (100 * (accountBlindTotal - c.blind)) / rest
+						? (100 * (fairTotal.blind - judged.blind)) / rest
 						: null;
 				normalMargin = normal === null ? 0 : marginOfError(normal, rest);
 			}
@@ -2561,7 +2705,7 @@ function judgeRows(
 			const leakStep =
 				rungs.length > 0 && rungs[0].gap >= MATERIAL_POINTS ? rungs[0].step : null;
 
-			const margin = marginOfError(blindPct, c.sessions);
+			const margin = marginOfError(blindPct, judged.sessions);
 			// The verdict acts on the cautious end, never the point
 			// estimate. That is what makes a lower session floor honest
 			// rather than merely generous: a thin row can still be
@@ -2668,7 +2812,7 @@ function judgeRows(
 			return {
 				previousBlindPct: prevPct,
 				deltaPoints:
-					prevPct === null ? null : Math.round((blindPct - prevPct) * 10) / 10,
+					prevPct === null ? null : Math.round((wholePct - prevPct) * 10) / 10,
 				mobileSharePct: Math.round(
 					(1000 * (c.dev.get("mobile")?.n ?? 0)) / c.sessions,
 				) / 10,
@@ -2683,7 +2827,7 @@ function judgeRows(
 				pauseCostUnit: (isCommerce ? "compras" : "contatos") as "compras" | "contatos",
 				pauseCost: isCommerce ? c.completed : c.contacts,
 				contactSessions: c.contacts,
-				excessBlind: Math.max(0, Math.round((c.sessions * points) / 100)),
+				excessBlind: Math.max(0, Math.round((judged.sessions * points) / 100)),
 				key: c.key,
 				// Filled in when the account has several.
 				product: null,
@@ -2695,7 +2839,8 @@ function judgeRows(
 				source: c.source,
 				sessions: c.sessions,
 				arrivedBlind: c.blind,
-				arrivedBlindPct: Math.round(blindPct * 10) / 10,
+				arrivedBlindPct: Math.round(wholePct * 10) / 10,
+				judgedOn: { sessions: judged.sessions, blindPct: Math.round(blindPct * 10) / 10 },
 				medianDurationS: Math.round(median(c.durations) / 1000),
 				reachedAction: c.action,
 				reachedActionPct: Math.round((1000 * c.action) / c.sessions) / 10,
@@ -2703,7 +2848,7 @@ function judgeRows(
 				topLandingPath: topLanding,
 				verdict,
 				pointsAboveAccount: Math.round(points * 10) / 10,
-				marginPoints: margin,
+				marginPoints: marginOfError(wholePct, c.sessions),
 				blindPctLow: Math.max(0, blindLow),
 				daysSinceLastSession,
 				activeDays: c.days.size,
@@ -2741,20 +2886,24 @@ function judgeRows(
 	const landingPageRows = [...byPage.entries()]
 		.filter(([, p]) => p.sessions >= floor)
 		.map(([path, p]) => {
-			const judged = campaigns.filter((c) => c.topLandingPath === path);
+			const judged = campaigns.filter(
+				(c) => c.topLandingPath === path && c.judgedOn.sessions >= floor,
+			);
 			// Still reported, because the table prints it and the
 			// account median is the right ruler for a CAMPAIGN. It
 			// just does not drive the page verdict, for the reason
 			// written at `elsewhere` below.
 			const aboveMedian = judged.filter((c) => c.pointsAboveAccount > 0).length;
-			const blindPct = Math.round((1000 * p.blind) / p.sessions) / 10;
+			const wholePct = Math.round((1000 * p.blind) / p.sessions) / 10;
+			const own = fair(p);
+			const blindPct = Math.round(10 * own.pct) / 10;
 
 			// The same discipline the campaign verdict uses: act on
 			// the cautious end, never the point estimate. Pages
 			// carry far more sessions than campaigns, so the margin
 			// is usually small here, which is exactly why it has to
 			// be applied rather than assumed away.
-			const margin = marginOfError(blindPct, p.sessions);
+			const margin = marginOfError(blindPct, own.sessions);
 			const blindLow = Math.round((blindPct - margin) * 10) / 10;
 			const wasteShare =
 				accountBlindTotal > 0
@@ -2769,8 +2918,9 @@ function judgeRows(
 			// Not ABSOLUTE_BLIND_FLOOR. See PAGE_POINTS_ABOVE_POOL
 			// for why the campaign floor silently disables this
 			// entire verdict.
-			const worseThanPool = blindLow - accountPooled >= PAGE_POINTS_ABOVE_POOL;
-			const bigEnough = wasteShare >= PAGE_MIN_WASTE_SHARE;
+			const worseThanPool = blindLow - fairPooled >= PAGE_POINTS_ABOVE_POOL;
+			const bigEnough =
+				own.sessions >= floor && 100 * own.blind >= PAGE_MIN_WASTE_SHARE * fairTotal.blind;
 			// Inside a product the main page IS the pool, so it also has
 			// to answer for itself.
 			const alone = scope.within !== undefined && blindLow >= PAGE_ALONE_FLOOR;
@@ -2795,15 +2945,17 @@ function judgeRows(
 			// Comparing to elsewhere is also the honest question:
 			// the operator wants to know whether this traffic would
 			// do better landing somewhere else on their own site.
-			const elsewhere = campaigns.filter((c) => c.topLandingPath !== path);
+			const elsewhere = campaigns.filter(
+				(c) => c.topLandingPath !== path && c.judgedOn.sessions >= floor,
+			);
 			const elsewhereMedian = alone
 				? null
 				: elsewhere.length > 0
-					? median(elsewhere.map((c) => c.arrivedBlindPct))
+					? median(elsewhere.map((c) => c.judgedOn.blindPct))
 					: null;
 			const bar = alone ? PAGE_ALONE_FLOOR : elsewhereMedian;
 			const degrading =
-				bar === null ? 0 : judged.filter((c) => c.arrivedBlindPct > bar).length;
+				bar === null ? 0 : judged.filter((c) => c.judgedOn.blindPct > bar).length;
 			const share = judged.length > 0 ? degrading / judged.length : 0;
 			// With nowhere to compare to, blame cannot be
 			// apportioned at all, and saying so beats guessing.
@@ -2838,7 +2990,11 @@ function judgeRows(
 							// A page can hold every mute visit in the account
 							// simply by being the only page, and flagging that
 							// would make "observar" mean nothing but "big".
-							alone || blindLow > accountPooled
+							//
+							// Losing half of its visits is one, though, even
+							// when the margin keeps it under the bar.
+							(scope.within !== undefined && blindPct >= PAGE_ALONE_FLOOR) ||
+								blindLow > fairPooled
 							? "observar"
 							: "entregando";
 
@@ -2847,7 +3003,8 @@ function judgeRows(
 				path,
 				sessions: p.sessions,
 				arrivedBlind: p.blind,
-				arrivedBlindPct: blindPct,
+				arrivedBlindPct: wholePct,
+				judgedOn: { sessions: own.sessions, blindPct },
 				campaigns: p.campaigns.size,
 				purchases: p.purchases,
 				results: p.results,
@@ -2860,7 +3017,7 @@ function judgeRows(
 				elsewhereMedianPct:
 					elsewhereMedian === null ? null : Math.round(elsewhereMedian * 10) / 10,
 				verdict,
-				marginPoints: Math.round(margin * 10) / 10,
+				marginPoints: marginOfError(wholePct, p.sessions),
 				blindPctLow: Math.max(0, blindLow),
 				wasteShare,
 			};
@@ -2898,8 +3055,8 @@ function judgeRows(
 				c.verdict === "cortar" || c.verdict === "corrigir" || c.verdict === "medicao_suspeita",
 		) || landingPageRows.some((g) => g.verdict === "corrigir" || g.verdict === "anuncio_errado");
 
-	const accountMargin = marginOfError(accountPooled, accountSessionTotal);
-	const accountLow = Math.round((accountPooled - accountMargin) * 10) / 10;
+	const accountMargin = marginOfError(fairPooled, fairTotal.sessions);
+	const accountLow = Math.round((fairPooled - accountMargin) * 10) / 10;
 	const controlPct =
 		controlSessions >= 300 ? Math.round((1000 * controlBlind) / controlSessions) / 10 : null;
 
@@ -2910,7 +3067,7 @@ function judgeRows(
 	// territory that condemns an individual campaign.
 	const accountVerdict: TrafficStatement["accountVerdict"] =
 		!anyRelativeFinding &&
-		accountSessionTotal >= MIN_SESSIONS_FOR_ACCOUNT_VERDICT &&
+		fairTotal.sessions >= MIN_SESSIONS_FOR_ACCOUNT_VERDICT &&
 		accountLow >= ABSOLUTE_BLIND_FLOOR
 			? {
 					blindPctLow: accountLow,
@@ -2924,6 +3081,7 @@ function judgeRows(
 	return {
 		products: [],
 		productPages: [],
+		placesLeftOut: [...placesLeftOut],
 		windowStart: options.windowStart,
 		windowEnd: options.windowEnd,
 		attributedSessions: attributed,
@@ -2971,7 +3129,6 @@ function judgeRows(
 			pointsAboveMedian: POINTS_ABOVE_MEDIAN,
 			implausibleBlindPct: IMPLAUSIBLE_BLIND_PCT,
 			minSessions: floor,
-			minEvents: MIN_EVENTS_INTERACTIVE,
 		},
 		campaigns,
 		totals: {
@@ -3058,58 +3215,12 @@ function judgeRows(
 			})
 			.sort((a, b) => b.arrivedBlind - a.arrivedBlind),
 		placements: (() => {
-			const eligible = [...byPlacement.entries()].filter(
-				([, c]) => c.sessions >= MIN_SESSIONS_PER_PLACEMENT,
-			);
-			const total: PlaceTally = { sessions: 0, blind: 0, results: 0 };
-			const totalOf = new Map<string, PlaceTally>();
-			for (const place of byPlacement.values()) {
-				for (const [product, part] of place.byProduct) {
-					const t = totalOf.get(product) ?? { sessions: 0, blind: 0, results: 0 };
-					totalOf.set(product, t);
-					for (const sum of [total, t]) {
-						sum.sessions += part.sessions;
-						sum.blind += part.blind;
-						sum.results += part.results;
-					}
-				}
-			}
-			const minus = (whole: PlaceTally, part: PlaceTally): PlaceTally => ({
-				sessions: whole.sessions - part.sessions,
-				blind: whole.blind - part.blind,
-				results: whole.results - part.results,
-			});
 			const per100 = (part: number, whole: number) => Math.round((1000 * part) / whole) / 10;
-			return eligible.map(([name, c]) => {
+			return [...standings].map(([name, { restPct, restRate, above }]) => {
+				const c = byPlacement.get(name)!;
 				const pct = per100(c.blind, c.sessions);
 				const m = marginOfError(pct, c.sessions);
 				const low = Math.max(0, Math.round((pct - m) * 10) / 10);
-				// Everything else this advertiser buys, pooled. Relative to
-				// their own inventory like before, but no single small
-				// placement can set the bar anymore.
-				const everythingElse = minus(total, c);
-				const comparable = everythingElse.sessions >= MIN_SESSIONS_PER_PLACEMENT;
-				// And with the same products in the same proportions, or the
-				// place would answer for the page it sends people to.
-				let restBlind = 0;
-				let restRate = 0;
-				let variance = 0;
-				if (comparable) {
-					for (const [product, part] of c.byProduct) {
-						const same = minus(totalOf.get(product)!, part);
-						const rest = same.sessions >= MIN_SESSIONS_PER_PLACEMENT ? same : everythingElse;
-						const share = part.sessions / c.sessions;
-						const lost = rest.blind / rest.sessions;
-						restBlind += share * lost;
-						restRate += (share * rest.results) / rest.sessions;
-						variance += (share * marginOfError(100 * lost, rest.sessions)) ** 2;
-					}
-				}
-				const restPct = comparable ? Math.round(1000 * restBlind) / 10 : null;
-				const above =
-					restPct === null
-						? 0
-						: Math.round((low - restPct - Math.sqrt(variance)) * 10) / 10;
 				const rate = c.results / c.sessions;
 				// The same test a campaign gets before a zero may count
 				// against it.
@@ -3142,7 +3253,7 @@ function judgeRows(
 					pointsAboveRest: above,
 					restBlindPct: restPct,
 					resultsPer100: per100(c.results, c.sessions),
-					restResultsPer100: comparable ? Math.round(1000 * restRate) / 10 : null,
+					restResultsPer100: restPct !== null ? Math.round(1000 * restRate) / 10 : null,
 					cost,
 				};
 			});
@@ -3212,7 +3323,7 @@ export function buildTrafficStatement(
 	const visits: Visit[] = [];
 	const perPath = new Map<string, number>();
 	for (const row of rows) {
-		if (row.eventCount < MIN_EVENTS_INTERACTIVE) continue;
+		if (!sawThePage(row)) continue;
 		const campaign = campaignOfRow(row);
 		if (!campaign) continue;
 		const path = landingPathOf(firstTouchOf(row));
@@ -3250,26 +3361,38 @@ export function buildTrafficStatement(
 	};
 	const whole = judgeRows(rows, options, { productOf });
 
-	interface Tally {
-		sessions: number;
-		blind: number;
-		results: number;
+	const leftOut = new Set(whole.placesLeftOut);
+	interface ProductTally extends PlaceTally {
+		/** Without the places left out of the verdicts. */
+		fair: Tally;
 	}
-	const zero = (): Tally => ({ sessions: 0, blind: 0, results: 0 });
-	const tallies = new Map<string, Tally>();
-	const perCampaign = new Map<string, Map<string, Tally>>();
+	const zero = (): ProductTally => ({
+		sessions: 0,
+		blind: 0,
+		results: 0,
+		fair: { sessions: 0, blind: 0 },
+	});
+	const tallies = new Map<string, ProductTally>();
+	const perCampaign = new Map<string, Map<string, ProductTally>>();
 	for (const v of visits) {
 		const key = productOf(v.path);
-		const own = perCampaign.get(v.campaign) ?? new Map<string, Tally>();
+		const own = perCampaign.get(v.campaign) ?? new Map<string, ProductTally>();
 		perCampaign.set(v.campaign, own);
 		const total = tallies.get(key) ?? zero();
 		const part = own.get(key) ?? zero();
 		tallies.set(key, total);
 		own.set(key, part);
 		const a = v.row.aggregate;
+		const blind = sawNothing(a);
+		const placement = placementOf(firstTouchOf(v.row));
+		const fair = placement === null || !leftOut.has(placement);
 		for (const t of [total, part]) {
 			t.sessions++;
-			if (sawNothing(a)) t.blind++;
+			if (blind) t.blind++;
+			if (fair) {
+				t.fair.sessions++;
+				if (blind) t.fair.blind++;
+			}
 			if (isCommerce ? a.reached_thank_you : contacted(a)) t.results++;
 		}
 	}
@@ -3288,8 +3411,10 @@ export function buildTrafficStatement(
 		}
 		let known = 0;
 		let expected = 0;
-		for (const [key, part] of own) {
-			const total = tallies.get(key)!;
+		let judged = 0;
+		for (const [key, { fair: part }] of own) {
+			const { fair: total } = tallies.get(key)!;
+			judged += part.sessions;
 			const rest = total.sessions - part.sessions;
 			if (!shownKeys.has(key) || rest < MIN_SESSIONS_FOR_PRODUCT_NORMAL) continue;
 			known += part.sessions;
@@ -3297,7 +3422,7 @@ export function buildTrafficStatement(
 		}
 		normals.set(
 			campaign,
-			known >= PRODUCT_CAMPAIGN_SHARE * sessions ? (100 * expected) / known : null,
+			known > 0 && known >= PRODUCT_CAMPAIGN_SHARE * judged ? (100 * expected) / known : null,
 		);
 	}
 
@@ -3329,7 +3454,7 @@ export function buildTrafficStatement(
 					}),
 				},
 			},
-			{ within: { ...within, normals: normalOf } },
+			{ within: { ...within, normals: normalOf }, placesLeftOut: whole.placesLeftOut },
 		);
 
 	const judgedCampaigns = new Map<string, CampaignRow>();

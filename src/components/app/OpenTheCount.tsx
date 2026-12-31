@@ -19,15 +19,22 @@ interface SessionRow {
 	mute: boolean;
 	events: number;
 	scroll: number;
-	sawCta: boolean;
+	touched: string[];
 	clicked: boolean;
-	paused: boolean;
 	form: boolean;
 	checkout: boolean;
 	contact: string[];
 	pages: number;
 	durationS: number;
 }
+
+/** What the pixel calls each gesture, in words. */
+const GESTURE: Record<string, string> = {
+	tap: "tocou na tela",
+	swipe: "arrastou",
+	scroll: "rolou",
+	key: "usou o teclado",
+};
 
 interface Props {
 	dimension: "campaign" | "page";
@@ -116,11 +123,12 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 									<tbody>
 										{rows.map((s, i) => {
 											const did: string[] = [];
-											if (s.sawCta) did.push("viu botão");
+											for (const t of s.touched) if (GESTURE[t]) did.push(GESTURE[t]);
 											if (s.clicked) did.push("clicou");
-											if (s.paused) did.push("parou perto do botão");
 											if (s.form) did.push("formulário");
-											if (s.checkout) did.push("checkout");
+											// An ad can link straight to the checkout, and being
+											// put there is not something the person did.
+											if (s.checkout && s.pages !== 1) did.push("checkout");
 											if (s.pages > 1) did.push(`${s.pages} páginas`);
 											for (const c of s.contact) did.push(c);
 											return (

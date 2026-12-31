@@ -51,6 +51,8 @@ export const KNOWN_EVENT_TYPES = new Set<string>([
   "input_focus_abandon",
   "form_retry",
   "rapid_backtrack",
+  "contact_handoff",
+  "interaction",
 ]);
 
 /** Hard cap on a single event's serialized payload, to keep the table

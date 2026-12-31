@@ -134,7 +134,7 @@ async function locateAnnotations(page: {
 			};
 			// Primary CTA: first visible commercial button/link, biggest wins.
 			const candidates = [];
-			for (const el of document.querySelectorAll("a, button, input[type=submit]")) {
+			for (const el of document.querySelectorAll("a, button, input[type=submit], input[type=button], [role=button], [type=button], [onclick]")) {
 				const text = (el.innerText || el.value || "").trim();
 				if (!text || text.length > 60 || !ctaRe.test(text)) continue;
 				const r = el.getBoundingClientRect();

@@ -113,9 +113,9 @@ describe("arrivals in the statement", () => {
 			attribution: {
 				first_touch: { source: "FB", campaign: "Verao|700000000001", utm_term: "an", fbclid },
 			},
-			max_scroll_depth: 50,
+			max_scroll_depth: eventCount > 1 ? 50 : 0,
 			session_duration_ms: 20_000,
-			checkout_reached: true,
+			checkout_reached: eventCount > 1,
 		},
 		eventCount,
 		userAgent: null,

@@ -81,6 +81,7 @@ const FACTS: PageFacts = {
 	headline: "Kit de potes",
 	firstScreenText: "Kit de potes",
 	button: { label: "Comprar agora", y: PHONE.height * 2 },
+	actionOnArrival: false,
 	overlayText: null,
 	pageHeight: 5000,
 };
@@ -100,6 +101,16 @@ describe("the steps", () => {
 		expect(pageFix({ ...PAGE, facts: high }).steps.join()).not.toContain("Suba o botão");
 	});
 
+	it("leaves the button alone when something on arrival already does the job", () => {
+		// The fixed "COMPRAR COM DESCONTO" that was a <div>: only the second
+		// one, further down, was found. Photos taken before we looked for
+		// this say nothing either way, and neither do we.
+		for (const actionOnArrival of [true, undefined]) {
+			const facts = { ...FACTS, actionOnArrival };
+			expect(pageFix({ ...PAGE, facts }).steps.join()).not.toContain("Suba o botão");
+		}
+	});
+
 	it("claims nothing about what it could not measure", () => {
 		const s = pageFix({ ...PAGE, facts: { ...FACTS, button: null }, medianLoadMs: null });
 		expect(s.steps).toHaveLength(1);
@@ -111,8 +122,8 @@ describe("the steps", () => {
 			...PAGE,
 			verdict: "anuncio_errado",
 			campaigns: [
-				{ displayName: "Ruim", arrivedBlind: 90, arrivedBlindPct: 60 },
-				{ displayName: "Boa", arrivedBlind: 10, arrivedBlindPct: 10 },
+				{ displayName: "Ruim", arrivedBlind: 90, judgedOn: { blindPct: 60 } },
+				{ displayName: "Boa", arrivedBlind: 10, judgedOn: { blindPct: 10 } },
 			],
 		});
 		expect(f.copy).toEqual([{ label: "Campanha", text: "Ruim" }]);
@@ -149,8 +160,8 @@ describe("the steps", () => {
 			copy: null,
 			adAtFault: true,
 			siblings: [
-				{ displayName: "Cama 3", arrivedBlindPct: 84 },
-				{ displayName: "Cama 2", arrivedBlindPct: 40 },
+				{ displayName: "Cama 3", judgedOn: { blindPct: 84 } },
+				{ displayName: "Cama 2", judgedOn: { blindPct: 40 } },
 			],
 		});
 		expect(f.steps[0]).toContain("Troque o anúncio");

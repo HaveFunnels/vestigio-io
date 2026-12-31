@@ -101,7 +101,9 @@ export async function processBehavioralEventsForEnv(
   try {
     aggRows = await prisma.behavioralSessionAggregate.findMany({
       where: { envId, startedAt: { gte: since } },
-      orderBy: { startedAt: "asc" },
+      // Newest first, so the cap drops the oldest visits. Ascending, a busy
+      // store was judged on the first day and a half of its 30-day window.
+      orderBy: { startedAt: "desc" },
       take: MAX_SESSIONS_PER_RUN,
       select: { aggregate: true, urls: true, userAgent: true, eventCount: true },
     });
@@ -125,6 +127,9 @@ export async function processBehavioralEventsForEnv(
       },
     })
     .catch(() => 0);
+
+  // Chronological again for the reduction below.
+  aggRows.reverse();
 
   if (aggRows.length === 0) {
     return { evidence: [], sessionCount: 0, eventCount: 0 };

@@ -95,7 +95,7 @@ export function normalizeSurface(rawUrl: string): {
   const surfaceId = `surface:${host}:${normalizedPath}`.toLowerCase();
 
   // Classify page type
-  const pageType = classifyPageType(path);
+  const pageType = classifyAddress(host, path);
   const isCommercial = COMMERCIAL_TYPES.has(pageType);
 
   // Build variant if detected
@@ -122,6 +122,34 @@ export function classifyPageType(path: string): SurfacePageType {
   }
   if (path === '/' || path === '') return 'homepage';
   return 'unknown';
+}
+
+/**
+ * Classify from the whole address. The path speaks first; the host only
+ * answers when the path says nothing.
+ *
+ * Hosted checkouts put the word in the host and a code in the path:
+ * `seguro.store.com/c/NX-34D2`, `pay.kiwify.com.br/abc`. By path alone
+ * they were unknown pages: on one store, of some 10,600 paid visits that
+ * passed through the checkout only 3,012 were counted as reaching it.
+ */
+export function classifyAddress(host: string, path: string): SurfacePageType {
+  const byPath = classifyPageType(path);
+  return byPath === 'unknown' && isCheckoutHost(host, path) ? 'checkout' : byPath;
+}
+
+function isCheckoutHost(host: string, path: string): boolean {
+  if (/^(checkout|pay|payments?|pagamentos?|pagar|finalizar)\./i.test(host)) return true;
+  // Weaker words need the checkout's own path: "seguro" is also
+  // insurance, and `/c/` alone is a category in many stores.
+  return /^(seguro|secure|compras?)\./i.test(host) && /^\/c\/[^/]+/i.test(path);
+}
+
+/** The page type behind a stored surface_id (`surface:<host>:<path?params>`),
+ *  so visits aggregated before a rule existed can be read with it. */
+export function pageTypeOfSurfaceId(surfaceId: string): SurfacePageType {
+  const m = /^surface:([^:]+):([^?]*)/.exec(surfaceId);
+  return m ? classifyAddress(m[1], m[2]) : 'unknown';
 }
 
 /**

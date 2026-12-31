@@ -2,12 +2,14 @@ import type { PrismaClient } from "@prisma/client";
 import { createHash } from "node:crypto";
 import {
 	RULER_VERSION,
+	contacted,
+	reachedAction,
 	sawNothing,
+	sawThePage,
 	searchTermOf,
 	splitCampaignRef,
 	type StatementSessionInput,
 } from "./traffic-statement";
-import { MIN_EVENTS_INTERACTIVE } from "./measured-friction";
 
 // ──────────────────────────────────────────────
 // Daily memory of paid traffic.
@@ -63,25 +65,6 @@ export interface TrafficRollupRow {
 	contacts: number;
 }
 
-/** Did the visitor try to reach a human? Mirrors the statement. */
-function contacted(a: Record<string, unknown>): boolean {
-	if (a.contact_started) return true;
-	return Array.isArray(a.contact_channels) && a.contact_channels.length > 0;
-}
-
-/** Did this session reach the action that matters for this business? */
-function reachedAction(a: Record<string, unknown>, model: string): boolean {
-	switch (model) {
-		case "form":
-			return Boolean(a.form_started) || contacted(a);
-		case "whatsapp":
-		case "external":
-			return contacted(a) || Boolean(a.handoff_started) || Boolean(a.support_opened);
-		default:
-			return Boolean(a.checkout_reached);
-	}
-}
-
 /**
  * Fold one day's sessions into rollup rows.
  *
@@ -123,10 +106,10 @@ export function foldDay(
 	};
 
 	for (const row of rows) {
-		// The same bot gate the statement applies. Without it the series
+		// The same gate the statement applies. Without it the series
 		// would count bounces and quietly deflate every rate, and the
 		// two would disagree forever after.
-		if (row.eventCount < MIN_EVENTS_INTERACTIVE) continue;
+		if (!sawThePage(row)) continue;
 		const a = row.aggregate;
 		const ft = (a.attribution as { first_touch?: Record<string, unknown> } | undefined)
 			?.first_touch;

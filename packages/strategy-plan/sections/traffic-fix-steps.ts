@@ -23,7 +23,7 @@ const SLOW_LOAD_MS = 3000;
 
 /** The engine's PAGE_ALONE_FLOOR: what a page loses before it is a
  *  problem without another page to compare it with. */
-export const PAGE_FLOOR_PCT = 40;
+export const PAGE_FLOOR_PCT = 50;
 
 /** What was measured on the first screen of a paid landing page. */
 export interface PageFacts {
@@ -32,6 +32,11 @@ export interface PageFacts {
 	/** First action button from the top, or null when none was
 	 *  recognised. Null means "not recognised", never "there is none". */
 	button: { label: string; y: number } | null;
+	/** Whether anything that could be the action was already on the first
+	 *  screen, `button` or not. Missing on pictures taken before we looked
+	 *  for it: those only knew buttons built as buttons, and sent someone
+	 *  to move up one that was in plain sight. */
+	actionOnArrival?: boolean;
 	/** Text of a notice covering most of the first screen on arrival. */
 	overlayText: string | null;
 	pageHeight: number;
@@ -238,7 +243,7 @@ function pageSteps(
 			`Deixe a página mais leve antes de mexer no texto: metade de quem chega espera mais de ${dec(medianLoadMs / 1000)}s. Comece pelas imagens e vídeos do topo.`,
 		);
 	}
-	if (facts?.button && facts.button.y >= PHONE.height) {
+	if (facts?.button && facts.button.y >= PHONE.height && facts.actionOnArrival === false) {
 		steps.push(
 			`Suba o botão "${short(facts.button.label, 40)}" para a primeira tela. No celular ele só aparece depois de rolar ${dec(facts.button.y / PHONE.height)} telas.`,
 		);
@@ -262,7 +267,7 @@ export function pageFix(input: {
 	copy: PageCopy | null;
 	medianLoadMs: number | null;
 	/** Campaigns landing here, any order. */
-	campaigns: { displayName: string; arrivedBlind: number; arrivedBlindPct: number }[];
+	campaigns: { displayName: string; arrivedBlind: number; judgedOn: { blindPct: number } }[];
 	/** Null when the product has no other page to compare with, and the
 	 *  page was judged against PAGE_FLOOR_PCT. */
 	elsewhereMedianPct: number | null;
@@ -272,12 +277,12 @@ export function pageFix(input: {
 		// The same comparison the verdict was reached with, so the names
 		// listed are the ones that produced it.
 		const bad = input.campaigns
-			.filter((c) => c.arrivedBlindPct > bar)
+			.filter((c) => c.judgedOn.blindPct > bar)
 			.sort((a, b) => b.arrivedBlind - a.arrivedBlind)
 			.slice(0, 5);
 		const good = input.campaigns
-			.filter((c) => c.arrivedBlindPct <= bar)
-			.sort((a, b) => a.arrivedBlindPct - b.arrivedBlindPct)[0];
+			.filter((c) => c.judgedOn.blindPct <= bar)
+			.sort((a, b) => a.judgedOn.blindPct - b.judgedOn.blindPct)[0];
 		const steps: string[] = [];
 		if (bad.length > 0) {
 			steps.push(
@@ -290,7 +295,7 @@ export function pageFix(input: {
 		}
 		if (good) {
 			steps.push(
-				`Use como modelo o anúncio de "${short(good.displayName, 60)}", que leva para a mesma página e perde só ${dec(good.arrivedBlindPct)}% das visitas.`,
+				`Use como modelo o anúncio de "${short(good.displayName, 60)}", que leva para a mesma página e perde só ${dec(good.judgedOn.blindPct)}% das visitas.`,
 			);
 		}
 		return {
@@ -325,7 +330,7 @@ export function campaignFix(input: {
 	/** See adIsTheTarget. */
 	adAtFault: boolean;
 	/** Every campaign landing on the same page, this one included. */
-	siblings: { displayName: string; arrivedBlindPct: number }[];
+	siblings: { displayName: string; judgedOn: { blindPct: number } }[];
 }): Fix {
 	const name = { label: "Campanha", text: input.displayName };
 	const where = input.topLandingPath ? ` (${input.topLandingPath})` : "";
@@ -350,13 +355,15 @@ export function campaignFix(input: {
 			? `Não desligue: ${input.pauseCost.toLocaleString("pt-BR")} ${input.pauseCostUnit} vieram dela. `
 			: "";
 	if (input.adAtFault) {
-		const best = [...input.siblings].sort((a, b) => a.arrivedBlindPct - b.arrivedBlindPct)[0];
+		const best = [...input.siblings].sort(
+			(a, b) => a.judgedOn.blindPct - b.judgedOn.blindPct,
+		)[0];
 		return {
 			steps: [
 				`${keep}Troque o anúncio e deixe a página como está${where}: ela funciona para as outras campanhas.`,
 				...(best && best.displayName !== input.displayName
 					? [
-							`Use como modelo o anúncio de "${short(best.displayName, 60)}", que leva para a mesma página e perde ${dec(best.arrivedBlindPct)}% das visitas.`,
+							`Use como modelo o anúncio de "${short(best.displayName, 60)}", que leva para a mesma página e perde ${dec(best.judgedOn.blindPct)}% das visitas.`,
 						]
 					: []),
 			],

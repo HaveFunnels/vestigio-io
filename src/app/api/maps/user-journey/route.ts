@@ -416,6 +416,8 @@ export async function GET(request: Request) {
       const aggRows = await prisma.behavioralSessionAggregate.findMany({
         where: { envId: env.id, startedAt: { gte: since } },
         select: { sessionId: true, urls: true },
+        // Newest first: without an order the cap drops the latest days.
+        orderBy: { startedAt: "desc" },
         take: 200_000,
       });
 

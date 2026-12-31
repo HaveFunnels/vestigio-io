@@ -96,6 +96,9 @@ export function aggregateSession(batch: RawBehavioralBatch): SessionAggregate {
   let backtrackCount = 0;
   let deadClickCount = 0;
   let maxScrollDepth = 0;
+  const interactionKinds: string[] = [];
+  let pageLoads = 0;
+  let pageLoadsMeasured = 0;
   let reachedThankYou = false;
 
   // Phase 4B Hardening
@@ -197,6 +200,10 @@ export function aggregateSession(batch: RawBehavioralBatch): SessionAggregate {
     switch (event.type) {
       case 'page_view':
       case 'route_change': {
+        if (event.type === 'page_view') {
+          pageLoads++;
+          if (event.data?.interactions === true) pageLoadsMeasured++;
+        }
         const lastSurface = surfaceProgression[surfaceProgression.length - 1];
         if (surface.surface_id !== lastSurface) {
           // Check for backtrack
@@ -307,6 +314,11 @@ export function aggregateSession(batch: RawBehavioralBatch): SessionAggregate {
       case 'scroll_depth': {
         const depth = (event.data.depth_pct as number) || 0;
         if (depth > maxScrollDepth) maxScrollDepth = depth;
+        break;
+      }
+      case 'interaction': {
+        const kind = typeof event.data.kind === 'string' ? event.data.kind : 'tap';
+        if (interactionKinds.indexOf(kind) === -1) interactionKinds.push(kind);
         break;
       }
       // Phase 4B Hardening events
@@ -438,6 +450,8 @@ export function aggregateSession(batch: RawBehavioralBatch): SessionAggregate {
     backtrack_count: backtrackCount,
     dead_click_count: deadClickCount,
     max_scroll_depth: maxScrollDepth,
+    interactions_measured: pageLoads > 0 && pageLoadsMeasured === pageLoads,
+    interaction_kinds: interactionKinds,
     session_duration_ms: endTs - startTs,
     load_ms: loadMs,
     dom_ready_ms: domReadyMs,

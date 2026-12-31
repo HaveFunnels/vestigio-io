@@ -47,7 +47,7 @@ const TRACKERS =
 /** Stores and services both. A clinic's button says "agendar" and a
  *  contractor's says "pedir orçamento". */
 const ACTION_WORDS =
-	"comprar?|compre|adicionar|carrinho|finalizar|pagar|quero|assinar|assine|contratar|agendar|agende|marcar|or[cç]amento|solicitar|pedir|whats ?app|fale|falar|chamar|come[cç]ar|comece|cadastr\\w*|inscrev\\w*|testar|reservar|reserve|buy|add to (?:cart|bag)|shop now|checkout|order now|subscribe|sign up|get started|start|book|schedule|request|quote|contact|try|agregar|a[nñ]adir|suscrib\\w*|reservar|empezar|kaufen|warenkorb|bestellen|buchen|anfragen|starten";
+	"comprar?|compre|adicionar|carrinho|finalizar|pagar|quero|assinar|assine|contratar|agendar|agende|marcar|or[cç]amento|solicitar|pedir|garantir|garanta|aproveit\\w*|whats ?app|fale|falar|chamar|come[cç]ar|comece|cadastr\\w*|inscrev\\w*|testar|reservar|reserve|buy|add to (?:cart|bag)|shop now|checkout|order now|subscribe|sign up|get started|start|book|schedule|request|quote|contact|try|agregar|a[nñ]adir|suscrib\\w*|reservar|empezar|kaufen|warenkorb|bestellen|buchen|anfragen|starten";
 
 export interface PageRead {
 	facts: PageFacts;
@@ -112,17 +112,49 @@ const READ_PAGE = `(() => {
 	if (!headline && biggest) headline = biggest.t;
 
 	const words = new RegExp("(?:^|[^\\\\p{L}])(?:" + ${JSON.stringify(ACTION_WORDS)} + ")(?![\\\\p{L}])", "iu");
+	// A store builder's fixed "COMPRAR" is often a <div> that looks like a
+	// button, so what it is made of cannot decide whether it is one.
+	const TAGS = "a, button, input[type=submit], input[type=button], [role=button], [type=button], [onclick]";
+	const labelOf = (el) => clean(el.innerText || el.value || el.getAttribute("aria-label") ||
+		(el.querySelector("img[alt]") || { alt: "" }).alt);
+	const pointer = (el) => getComputedStyle(el).cursor === "pointer";
+	const candidates = new Set(document.querySelectorAll(TAGS));
+	for (const el of [...document.body.querySelectorAll("div, span, p, li, label, strong, b")].slice(0, 8000)) {
+		const t = el.textContent;
+		// The cursor is inherited, so the button is the outermost that has it.
+		if (!t || t.length > 120 || !pointer(el) || el.closest(TAGS)) continue;
+		if (el.parentElement && el.parentElement.textContent.length <= 120 && pointer(el.parentElement)) continue;
+		candidates.add(el);
+	}
+	const painted = (el) => {
+		const s = getComputedStyle(el);
+		return s.backgroundImage !== "none" || !/^rgba\\(.*, 0\\)$|^transparent$/.test(s.backgroundColor);
+	};
 	let button = null;
-	for (const el of document.querySelectorAll("a, button, input[type=submit], [role=button]")) {
-		if (el.closest("nav, header, footer") || !under(el)) continue;
-		const label = clean(el.innerText || el.value || el.getAttribute("aria-label"));
-		if (!label || label.length > 50 || !words.test(label) || !seen(el)) continue;
+	// Anything on the first screen that may be the action, including what
+	// we could not read or would not name. Doubt counts as yes: the cost of
+	// a "no" is telling someone to move a button that is already there.
+	let actionOnArrival = false;
+	for (const el of candidates) {
+		if (!under(el) || !seen(el)) continue;
 		const r = el.getBoundingClientRect();
 		// Off to the side is a closed drawer or the next slide.
 		if (r.width < 80 || r.height < 28 || r.left < 0 || r.right > W + 1) continue;
 		const y = Math.round(r.top + (fixedAncestor(el) ? 0 : window.scrollY));
 		if (y < 0) continue;
-		if (!button || y < button.y) button = { label, y };
+		const label = labelOf(el);
+		const names = !!label && label.length <= 50 && words.test(label);
+		const inMenu = !!el.closest("nav, header, footer");
+		if (y < H) {
+			if (names && !(inMenu && /carrinho|cart|cadastr|checkout/i.test(label))) actionOnArrival = true;
+			else if (!inMenu && r.width >= W / 2 && r.height <= 100 && painted(el)) actionOnArrival = true;
+		}
+		if (names && !inMenu && (!button || y < button.y)) button = { label, y };
+	}
+	// A form or a buy box served from another address cannot be read.
+	for (const el of document.querySelectorAll("iframe")) {
+		const r = el.getBoundingClientRect();
+		if (r.width >= W / 2 && r.height >= 40 && inFirst(r) && seen(el)) actionOnArrival = true;
 	}
 
 	return {
@@ -130,6 +162,7 @@ const READ_PAGE = `(() => {
 			headline: headline ? headline.slice(0, 200) : null,
 			firstScreenText: lines.join(" ").slice(0, 1500),
 			button,
+			actionOnArrival,
 			overlayText: overlay ? overlay.text.slice(0, 200) : null,
 			pageHeight: Math.round(document.documentElement.scrollHeight),
 		},

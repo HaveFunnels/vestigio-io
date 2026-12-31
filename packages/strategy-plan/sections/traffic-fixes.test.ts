@@ -139,6 +139,7 @@ describe("the steps", () => {
 			pauseCostUnit: "contatos",
 			facts: null,
 			copy: null,
+			medianLoadMs: null,
 			adAtFault: false,
 			siblings: [],
 		});
@@ -158,6 +159,7 @@ describe("the steps", () => {
 			pauseCostUnit: "compras",
 			facts: null,
 			copy: null,
+			medianLoadMs: null,
 			adAtFault: true,
 			siblings: [
 				{ displayName: "Cama 3", judgedOn: { blindPct: 84 } },
@@ -167,6 +169,40 @@ describe("the steps", () => {
 		expect(f.steps[0]).toContain("Troque o anúncio");
 		expect(f.steps[1]).toContain("Cama 2");
 		expect(f.steps.join()).not.toContain("Mexa na página");
+	});
+
+	it("asks for a change only when it says which one", () => {
+		// Three campaigns said "mexa na página", did not say where, and still
+		// offered "Fiz isso".
+		const bare = {
+			verdict: "corrigir",
+			displayName: "Potes",
+			topLandingPath: "/potes",
+			pauseCost: 1,
+			pauseCostUnit: "compra",
+			facts: null,
+			copy: null,
+			medianLoadMs: null,
+			adAtFault: false,
+			siblings: [],
+		};
+		const look = campaignFix(bare);
+		expect(look.change).toBe(false);
+		expect(look.steps.join()).toContain("1 compra veio dela");
+		expect(look.steps.join()).not.toContain("Mexa na página");
+		expect(campaignFix({ ...bare, medianLoadMs: 5000 }).change).toBe(true);
+		expect(campaignFix({ ...bare, facts: FACTS }).change).toBe(true);
+		expect(campaignFix({ ...bare, adAtFault: true }).change).toBe(true);
+		expect(campaignFix({ ...bare, verdict: "cortar" }).change).toBe(true);
+		expect(campaignFix({ ...bare, verdict: "medicao_suspeita" }).change).toBe(false);
+
+		expect(pageFix(PAGE).change).toBe(true);
+		expect(pageFix({ ...PAGE, facts: null }).change).toBe(false);
+		expect(pageFix({ ...PAGE, facts: null, verdict: "anuncio_errado" }).change).toBe(true);
+
+		expect(placementFix("an", "conferir").change).toBe(false);
+		expect(placementFix("an", "desligar").change).toBe(true);
+		expect(placementFix("an", "desligar", "compra", true).change).toBe(true);
 	});
 
 	it("uses the name the ads manager uses", () => {

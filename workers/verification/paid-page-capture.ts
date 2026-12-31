@@ -6,7 +6,10 @@
 // take: a phone, the landing page, the first screens. It also measures
 // the few things that are facts and not taste (where the first button
 // is, whether a notice covers the screen on arrival) and asks for
-// replacement text only where the page does worse than the account.
+// replacement text. For every page, not only the worst ones: a page can be
+// flagged against its own product, or through one campaign, while losing
+// fewer people than the account, and the reader was then told to change it
+// without being told what. An unchanged page reuses its text.
 //
 // Separate from screenshot-capture.ts, which photographs the pages that
 // findings cite, on a desktop, for the retired plan. Different pages,
@@ -337,7 +340,6 @@ export function hashText(facts: PageFacts): string {
 interface Target {
 	path: string;
 	url: string;
-	needsCopy: boolean;
 }
 
 /** Pages someone said they changed first (they are waiting for the new
@@ -367,9 +369,7 @@ async function selectPages(prisma: PrismaClient, environmentId: string): Promise
 			path: string;
 			domain: string;
 			rank: number;
-			blind: bigint;
 			sessions: bigint;
-			account: number | null;
 		}[]
 	>(
 		`WITH r AS (
@@ -377,10 +377,6 @@ async function selectPages(prisma: PrismaClient, environmentId: string): Promise
 		   FROM "TrafficDailyRollup"
 		   WHERE "envId" = $1 AND "dimension" = 'page' AND "day" >= CURRENT_DATE - 30
 		   GROUP BY "key"
-		 ), a AS (
-		   SELECT 1.0 * SUM("blind") / NULLIF(SUM("sessions"),0) AS rate
-		   FROM "TrafficDailyRollup"
-		   WHERE "envId" = $1 AND "dimension" = 'account' AND "day" >= CURRENT_DATE - 30
 		 ), w AS (
 		   SELECT "verdictKey" AS path, 0 AS rank FROM "TrafficChange"
 		   WHERE "envId" = $1 AND "verdictDimension" = 'page' AND "happenedOn" >= CURRENT_DATE - 60
@@ -391,14 +387,12 @@ async function selectPages(prisma: PrismaClient, environmentId: string): Promise
 		   SELECT path, 2 FROM r WHERE sessions >= $2
 		 )
 		 SELECT w.path, e."domain", MIN(w.rank)::int AS rank,
-		        COALESCE(MAX(r.blind),0)::bigint AS blind,
-		        COALESCE(MAX(r.sessions),0)::bigint AS sessions,
-		        (SELECT rate FROM a)::float8 AS account
+		        COALESCE(MAX(r.sessions),0)::bigint AS sessions
 		 FROM w JOIN "Environment" e ON e."id" = $1
 		 LEFT JOIN r ON r.path = w.path
 		 WHERE w.path LIKE '/%'
 		 GROUP BY w.path, e."domain"
-		 ORDER BY MIN(w.rank), 3 DESC
+		 ORDER BY MIN(w.rank), COALESCE(MAX(r.blind),0) DESC
 		 LIMIT 40`,
 		environmentId,
 		MIN_SESSIONS,
@@ -419,9 +413,6 @@ async function selectPages(prisma: PrismaClient, environmentId: string): Promise
 		url:
 			urlByPath.get(r.path) ??
 			`https://${r.domain.replace(/^https?:\/\//, "").replace(/\/+$/, "")}${r.path}`,
-		needsCopy:
-			Number(r.sessions) > 0 &&
-			Number(r.blind) / Number(r.sessions) >= (r.account ?? Number.POSITIVE_INFINITY),
 	}));
 }
 
@@ -442,19 +433,16 @@ export async function capturePaidPages(
 				continue;
 			}
 			const textHash = hashText(shot.facts);
-			let copy: PageCopy | null = null;
-			if (t.needsCopy) {
-				const previous = await prisma.paidPageCapture.findFirst({
-					where: { envId, path: t.path },
-					orderBy: { capturedAt: "desc" },
-					select: { textHash: true, copyJson: true },
-				});
-				copy =
-					(previous?.textHash === textHash
-						? checkCopy(previous.copyJson, shot.pageText)
-						: null) ?? (await writeCopy(shot, ids).catch(() => null));
-				if (copy) out.written++;
-			}
+			const previous = await prisma.paidPageCapture.findFirst({
+				where: { envId, path: t.path },
+				orderBy: { capturedAt: "desc" },
+				select: { textHash: true, copyJson: true },
+			});
+			const copy =
+				(previous?.textHash === textHash
+					? checkCopy(previous.copyJson, shot.pageText)
+					: null) ?? (await writeCopy(shot, ids).catch(() => null));
+			if (copy) out.written++;
 			const name = createHash("sha1").update(t.path).digest("hex").slice(0, 16);
 			const r2Key = `paid-pages/${envId}/${name}/${stamp}.jpg`;
 			await uploadScreenshot(r2Key, shot.image);

@@ -321,6 +321,7 @@ export default function TrafficStatementPage() {
 	const [nonce, setNonce] = useState(0);
 	const [captured, setCaptured] = useState<CapturedPage[]>([]);
 	const [fixes, setFixes] = useState<MarkedFix[]>([]);
+	const [fixesLoaded, setFixesLoaded] = useState(false);
 	const [allCampaigns, setAllCampaigns] = useState(false);
 	const [wholeTable, setWholeTable] = useState(false);
 	const [loading, setLoading] = useState(true);
@@ -411,8 +412,11 @@ export default function TrafficStatementPage() {
 		let alive = true;
 		setCaptured([]);
 		setFixes([]);
+		setFixesLoaded(false);
 		loadFixes().then((body) => {
-			if (!alive || !body) return;
+			if (!alive) return;
+			setFixesLoaded(true);
+			if (!body) return;
 			setCaptured(body.pages);
 			setFixes(body.fixes);
 		});
@@ -655,6 +659,40 @@ export default function TrafficStatementPage() {
 	const each = (v: number | null | undefined) => (v == null ? null : `${cash(v)} cada`);
 	const one = unit.slice(0, -1);
 
+	const pricedOut = (p: (typeof badPlacements)[number]) =>
+		p.cost?.standing === "caro" || p.cost?.standing === "sem_resultado";
+	const fixOfPage = (g: (typeof pagesNeedingDecision)[number]) =>
+		pageFix({
+			verdict: g.verdict,
+			facts: pageAt(g.path)?.facts ?? null,
+			copy: pageAt(g.path)?.copy ?? null,
+			medianLoadMs: g.medianLoadMs,
+			campaigns: data.campaigns.filter((c) => c.topLandingPath === g.path),
+			elsewhereMedianPct: g.elsewhereMedianPct,
+		});
+	const fixOfCampaign = (c: (typeof campaignsNeedingDecision)[number]) =>
+		campaignFix({
+			verdict: c.verdict,
+			displayName: c.displayName,
+			topLandingPath: c.topLandingPath,
+			pauseCost: c.pauseCost,
+			pauseCostUnit: c.pauseCost === 1 ? c.pauseCostUnit.slice(0, -1) : c.pauseCostUnit,
+			facts: pageAt(c.topLandingPath)?.facts ?? null,
+			copy: pageAt(c.topLandingPath)?.copy ?? null,
+			medianLoadMs:
+				whole.landingPages.find((g) => g.path === c.topLandingPath)?.medianLoadMs ?? null,
+			adAtFault: adAtFaultFor(c.topLandingPath),
+			siblings: data.campaigns.filter((o) => o.topLandingPath === c.topLandingPath),
+		});
+	const fixOfPlacement = (p: (typeof badPlacements)[number]) =>
+		placementFix(p.name, p.verdict, one, pricedOut(p));
+	/** Whether any row below has a "Fiz isso" to point at. */
+	const somethingToChange =
+		pagesNeedingDecision.some((g) => fixOfPage(g).change) ||
+		campaignsNeedingDecision.some((c) => fixOfCampaign(c).change) ||
+		(!product && badPlacements.some((p) => fixOfPlacement(p).change));
+	const toDo = somethingToChange ? "mudar" : "rever";
+
 	const step = product && productNextStep(whole, product);
 	const organise = (label: string) => (
 		<OrganiseProducts
@@ -789,15 +827,20 @@ export default function TrafficStatementPage() {
 					{decisionCount > 0 || badPlacements.length > 0 ? (
 						<>
 							{byProduct
-								? `Abaixo está como vai cada ${noun} e o que mudar primeiro.`
+								? `Abaixo está como vai cada ${noun} e o que ${toDo} primeiro.`
 								: product && !anythingWorks
-									? "Abaixo está o que mudar primeiro."
-									: "Abaixo está onde continuar e o que mudar primeiro."}{" "}
-							Fez a mudança? Clique em{" "}
-							<strong className="text-content">Fiz isso</strong>{" "}
-							{fixComparable
-								? "e, três semanas depois, mostramos se funcionou."
-								: "para guardar a data e a foto da página."}
+									? `Abaixo está o que ${toDo} primeiro.`
+									: `Abaixo está onde continuar e o que ${toDo} primeiro.`}
+							{somethingToChange && (
+								<>
+									{" "}
+									Fez a mudança? Clique em{" "}
+									<strong className="text-content">Fiz isso</strong>{" "}
+									{fixComparable
+										? "e, três semanas depois, mostramos se funcionou."
+										: "para guardar a data e a foto da página."}
+								</>
+							)}
 						</>
 					) : (
 						<>
@@ -1224,14 +1267,8 @@ export default function TrafficStatementPage() {
 									<VerdictFix
 										dimension="page"
 										itemKey={g.path}
-										fix={pageFix({
-											verdict: g.verdict,
-											facts: pageAt(g.path)?.facts ?? null,
-											copy: pageAt(g.path)?.copy ?? null,
-											medianLoadMs: g.medianLoadMs,
-											campaigns: data.campaigns.filter((c) => c.topLandingPath === g.path),
-											elsewhereMedianPct: g.elsewhereMedianPct,
-										})}
+										fix={fixOfPage(g)}
+										loading={!fixesLoaded}
 										shot={pageAt(g.path)?.shot}
 										marked={waiting("page", g.path)}
 										actions={fixActions}
@@ -1365,20 +1402,8 @@ export default function TrafficStatementPage() {
 									<VerdictFix
 										dimension="campaign"
 										itemKey={c.platformId ?? c.name}
-										fix={campaignFix({
-											verdict: c.verdict,
-											displayName: c.displayName,
-											topLandingPath: c.topLandingPath,
-											pauseCost: c.pauseCost,
-											pauseCostUnit:
-												c.pauseCost === 1 ? c.pauseCostUnit.slice(0, -1) : c.pauseCostUnit,
-											facts: pageAt(c.topLandingPath)?.facts ?? null,
-											copy: pageAt(c.topLandingPath)?.copy ?? null,
-											adAtFault,
-											siblings: data.campaigns.filter(
-												(o) => o.topLandingPath === c.topLandingPath,
-											),
-										})}
+										fix={fixOfCampaign(c)}
+										loading={!fixesLoaded}
 										shot={c.verdict === "corrigir" && !adAtFault ? pageAt(c.topLandingPath)?.shot : null}
 										marked={waiting("campaign", c.platformId ?? c.name)}
 										actions={fixActions}
@@ -1461,7 +1486,7 @@ export default function TrafficStatementPage() {
 						<div className="divide-y divide-attention/20">
 							{badPlacements.map((p) => {
 								const c = p.cost;
-								const byCost = c?.standing === "caro" || c?.standing === "sem_resultado";
+								const byCost = pricedOut(p);
 								return (
 									<div key={p.name} className="py-3 last:pb-0">
 										<div className="mb-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -1528,7 +1553,8 @@ export default function TrafficStatementPage() {
 										<VerdictFix
 											dimension="placement"
 											itemKey={p.name}
-											fix={placementFix(p.name, p.verdict, one, byCost)}
+											fix={fixOfPlacement(p)}
+											loading={!fixesLoaded}
 											marked={waiting("placement", p.name)}
 											actions={fixActions}
 											tone="light"

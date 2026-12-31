@@ -50,6 +50,9 @@ export interface PageCopy {
 
 export interface Fix {
 	steps: string[];
+	/** Whether the steps say what to change. False when all they ask is to
+	 *  go and look: nobody can answer "fiz isso" to that. */
+	change: boolean;
 	/** Text to paste, ready. */
 	copy: { label: string; text: string }[];
 }
@@ -258,7 +261,7 @@ function pageSteps(
 		if (copy.subheadline) paste.push({ label: "Linha de apoio", text: copy.subheadline });
 		if (copy.button) paste.push({ label: "Botão", text: copy.button });
 	}
-	return { steps, copy: paste };
+	return { steps, change: steps.length > 0, copy: paste };
 }
 
 export function pageFix(input: {
@@ -300,6 +303,7 @@ export function pageFix(input: {
 		}
 		return {
 			steps,
+			change: true,
 			copy:
 				bad.length > 0
 					? [
@@ -327,6 +331,8 @@ export function campaignFix(input: {
 	pauseCostUnit: string;
 	facts: PageFacts | null;
 	copy: PageCopy | null;
+	/** Of the page it lands on. */
+	medianLoadMs: number | null;
 	/** See adIsTheTarget. */
 	adAtFault: boolean;
 	/** Every campaign landing on the same page, this one included. */
@@ -337,6 +343,7 @@ export function campaignFix(input: {
 	if (input.verdict === "cortar") {
 		return {
 			steps: ["No gerenciador de anúncios, busque a campanha pelo nome e desligue."],
+			change: true,
 			copy: [name],
 		};
 	}
@@ -347,12 +354,13 @@ export function campaignFix(input: {
 				`Confira se o pixel da Vestigio está na página para onde ele leva${where}.`,
 				"Se o link passa por encurtador ou redirecionamento, aponte direto para a página.",
 			],
+			change: false,
 			copy: [name],
 		};
 	}
 	const keep =
 		input.pauseCost > 0
-			? `Não desligue: ${input.pauseCost.toLocaleString("pt-BR")} ${input.pauseCostUnit} vieram dela. `
+			? `Não desligue: ${input.pauseCost.toLocaleString("pt-BR")} ${input.pauseCostUnit} ${input.pauseCost === 1 ? "veio" : "vieram"} dela. `
 			: "";
 	if (input.adAtFault) {
 		const best = [...input.siblings].sort(
@@ -367,10 +375,22 @@ export function campaignFix(input: {
 						]
 					: []),
 			],
+			change: true,
 			copy: [name],
 		};
 	}
-	const page = pageSteps(input.facts, input.copy, null);
+	const page = pageSteps(input.facts, input.copy, input.medianLoadMs);
+	if (!page.change) {
+		// "Mexa na página" without saying where is not something to do.
+		return {
+			steps: [
+				`${keep}Abra no celular o anúncio e a página para onde ele leva${where} e confira se os dois mostram a mesma coisa, com a mesma oferta.`,
+				"Se não mostrarem, acerte o topo da página.",
+			],
+			change: false,
+			copy: [name],
+		};
+	}
 	return {
 		steps: [
 			keep
@@ -379,6 +399,7 @@ export function campaignFix(input: {
 			...page.steps,
 			"Confira se o anúncio e o topo da página mostram a mesma coisa, com a mesma oferta.",
 		],
+		change: true,
 		copy: [...page.copy, name],
 	};
 }
@@ -404,6 +425,7 @@ export function placementFix(
 				`Escolha a opção manual e desmarque ${name}. ${refuse}`,
 				`Espere duas semanas e olhe o custo por ${unit} desse conjunto. Se não subiu, repita nos outros.`,
 			],
+			change: true,
 			copy: [],
 		};
 	}
@@ -414,6 +436,7 @@ export function placementFix(
 				`Compare o custo por ${unit} em ${name} com o dos outros lugares.`,
 				`Saiu mais caro lá? Edite o conjunto de anúncios, abra Posicionamentos e desmarque ${name}. Saiu mais barato? Deixe ligado.`,
 			],
+			change: false,
 			copy: [],
 		};
 	}
@@ -423,6 +446,7 @@ export function placementFix(
 			`Escolha a opção manual e desmarque ${name}. ${refuse}`,
 			"Repita nos outros conjuntos ativos. A verba vai para os lugares que sobraram.",
 		],
+		change: true,
 		copy: [],
 	};
 }

@@ -15,7 +15,9 @@ import { MEASUREMENT_CHANGED_ON } from "../../../packages/strategy-plan/sections
 
 // ──────────────────────────────────────────────
 // What turns a verdict into something done: the page as the visitor saw
-// it, the steps, the text to paste, and "fiz isso".
+// it, the steps, the text to paste, and "fiz isso". Where all we ask is
+// to go and look, there is no "fiz isso", only a way to say that looking
+// led to a change.
 // ──────────────────────────────────────────────
 
 export interface Shot {
@@ -164,6 +166,7 @@ export default function VerdictFix({
 	tone = "dark",
 	startOpen = false,
 	canMark = true,
+	loading = false,
 }: {
 	dimension: DecisionDimension;
 	itemKey: string;
@@ -176,6 +179,9 @@ export default function VerdictFix({
 	startOpen?: boolean;
 	/** False where the row is only part of what a mark would be about. */
 	canMark?: boolean;
+	/** The page's facts and the marks have not arrived, so whether there is
+	 *  something to change is not known yet. */
+	loading?: boolean;
 }) {
 	const c = TONE[tone];
 	const dateId = useId();
@@ -198,9 +204,26 @@ export default function VerdictFix({
 	const button = `inline-flex min-h-9 items-center gap-1.5 rounded-mid px-3 py-1.5 text-[12.5px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 ${c.focus}`;
 	const link = `text-[12px] underline decoration-dotted underline-offset-2 disabled:opacity-50 ${c.quiet}`;
 
+	if (loading) {
+		return <div aria-hidden="true" className={`mt-3 h-9 w-56 animate-pulse rounded-mid border ${c.box}`} />;
+	}
+
+	const details = (
+		<button
+			type="button"
+			onClick={() => setOpen(!open)}
+			aria-expanded={open}
+			className={`${button} border ${c.secondary}`}
+		>
+			<IconFix size={14} />
+			{open ? "Fechar" : fix.change ? "Como corrigir" : "O que conferir"}
+		</button>
+	);
+
 	return (
 		<div className="mt-3">
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+				{!fix.change && !marked && details}
 				{!canMark ? null : marked ? (
 					<>
 						<span className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${c.strong}`}>
@@ -221,6 +244,10 @@ export default function VerdictFix({
 							desfazer
 						</button>
 					</>
+				) : !fix.change && !picking ? (
+					<button type="button" onClick={() => setPicking(true)} className={link}>
+						mudei algo aqui
+					</button>
 				) : (
 					<>
 						<button
@@ -230,7 +257,7 @@ export default function VerdictFix({
 							className={`${button} ${c.primary}`}
 						>
 							<IconCheck size={14} />
-							{saving ? "Salvando" : "Fiz isso"}
+							{saving ? "Salvando" : fix.change ? "Fiz isso" : "Salvar mudança"}
 						</button>
 						{picking ? (
 							<span className="inline-flex items-center gap-2">
@@ -251,17 +278,19 @@ export default function VerdictFix({
 								fiz em outro dia
 							</button>
 						)}
+						{!fix.change && (
+							<button
+								type="button"
+								disabled={saving}
+								onClick={() => setPicking(false)}
+								className={link}
+							>
+								cancelar
+							</button>
+						)}
 					</>
 				)}
-				<button
-					type="button"
-					onClick={() => setOpen(!open)}
-					aria-expanded={open}
-					className={`${button} border ${c.secondary}`}
-				>
-					<IconFix size={14} />
-					{open ? "Fechar" : "Como corrigir"}
-				</button>
+				{(fix.change || marked) && details}
 			</div>
 			{failed && (
 				<p role="alert" className={`mt-2 text-[12px] ${c.error}`}>
@@ -332,9 +361,9 @@ const DID: Record<string, string> = {
 	"page:anuncio_errado": "Você trocou os anúncios que caem em",
 	"campaign:cortar": "Você desligou a campanha",
 	"campaign:corrigir": "Você corrigiu a campanha",
-	"campaign:medicao_suspeita": "Você conferiu a medição da campanha",
+	"campaign:medicao_suspeita": "Você corrigiu a medição da campanha",
 	"placement:desligar": "Você parou de anunciar em",
-	"placement:conferir": "Você conferiu o custo em",
+	"placement:conferir": "Você mudou os anúncios em",
 };
 
 /** What happened, in the reader's terms. Never "because of": the same

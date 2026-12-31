@@ -19,9 +19,9 @@ const DONE: Record<string, string> = {
 	"page:anuncio_errado": "Anúncios trocados",
 	"campaign:cortar": "Campanha desligada",
 	"campaign:corrigir": "Campanha corrigida",
-	"campaign:medicao_suspeita": "Medição conferida",
+	"campaign:medicao_suspeita": "Medição corrigida",
 	"placement:desligar": "Posicionamento desligado",
-	"placement:conferir": "Posicionamento conferido",
+	"placement:conferir": "Posicionamento alterado",
 };
 
 async function access() {

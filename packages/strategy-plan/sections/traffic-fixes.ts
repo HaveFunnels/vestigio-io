@@ -240,7 +240,8 @@ export async function readMarkedFixes(
  * written once a day for as long as it stands. Starts on the first day
  * there was a button to press: nobody can have ignored advice they had
  * no way to answer. Campaigns folded into a flagged page are left out,
- * since the screen never asked anyone to act on them.
+ * since the screen never asked anyone to act on them. So are the verdicts
+ * that only ask someone to go and look (see Fix.change).
  */
 export const COUNTING_SINCE = "2026-12-23";
 
@@ -254,6 +255,7 @@ export async function countVerdictsActedOn(
 		   JOIN "Environment" e ON e."id" = t."envId"
 		   JOIN "Organization" o ON o."id" = e."organizationId"
 		   WHERE t."issuedAt" >= $1::date AND t."foldedIntoPage" IS NULL
+		     AND t."verdict" NOT IN ('conferir', 'medicao_suspeita')
 		     AND o."orgType" <> 'demo'
 		 )
 		 SELECT COUNT(*)::bigint AS recommended,

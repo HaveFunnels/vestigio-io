@@ -200,6 +200,7 @@ const VERIFICATION_CADENCE_KEY: Record<string, string | null> = {
 function buildRemediationPrompt(
 	action: ActionProjection,
 	t: (key: string, values?: Record<string, string>) => string,
+	currSym: string,
 ): string {
 	const steps =
 		action.remediation_steps
@@ -210,7 +211,7 @@ function buildRemediationPrompt(
 		t("decidir.prompt_analyzing", { title: action.title, severity: action.severity }),
 	];
 	if (action.impact?.midpoint) {
-		lines.push(t("decidir.prompt_estimated_recovery", { impact: formatCurrency(action.impact.midpoint, "$") }));
+		lines.push(t("decidir.prompt_estimated_recovery", { impact: formatCurrency(action.impact.midpoint, currSym) }));
 	}
 	lines.push("", t("decidir.prompt_root_cause", { cause }));
 	if (steps) {
@@ -922,7 +923,7 @@ function ActionsContent({
 				<DecidirPopover
 					action={row}
 					onPlanRemediation={(a) => {
-						copilot.open({ action: { id: a.id, title: a.title }, prompt: buildRemediationPrompt(a, t) });
+						copilot.open({ action: { id: a.id, title: a.title }, prompt: buildRemediationPrompt(a, t, currSym) });
 						track("decidir_plan", { action_id: a.id });
 					}}
 					onDiscuss={(a) => {
@@ -1950,7 +1951,7 @@ function UserActionsTable({
 			render: (row) =>
 				row.baseline_impact_midpoint !== null ? (
 					<span className='font-mono text-xs text-content-secondary'>
-						{formatCurrency(row.baseline_impact_midpoint, currSym)}/mo
+						{formatCurrency(row.baseline_impact_midpoint, currSym)}{t("perMonth")}
 					</span>
 				) : (
 					<span className='text-xs text-content-faint'>--</span>
@@ -2009,6 +2010,7 @@ function UserActionDrawerContent({
 	onReopenConversation: (conversationId: string) => void;
 }) {
 	const t = useTranslations("console.actions.drawer.mine");
+	const tActions = useTranslations("console.actions");
 	const tcols = useTranslations("console.actions.columns");
 	const tStatus = useTranslations("console.actions.user_action_statuses");
 	const { currency: orgCurrency } = useMcpData();
@@ -2110,7 +2112,7 @@ function UserActionDrawerContent({
 								label={tcols("baselineImpact")}
 								value={
 									<span className='font-mono text-xs text-content-secondary'>
-										{formatCurrency(action.baseline_impact_midpoint, currSym)}/mo
+										{formatCurrency(action.baseline_impact_midpoint, currSym)}{tActions("perMonth")}
 									</span>
 								}
 							/>

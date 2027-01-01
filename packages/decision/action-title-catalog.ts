@@ -621,8 +621,12 @@ export function getPackPrimary(
 	tier: ActionTier,
 	locale: string | null | undefined,
 ): string {
-	const resolvedLocale: CatalogLocale = isCatalogLocale(locale) ? locale : "en";
-	return CATALOG[pack][tier][resolvedLocale];
+	return CATALOG[pack][tier][resolveCatalogLocale(locale)];
+}
+
+/** The catalog locale to read for an account, English when unsupported. */
+export function resolveCatalogLocale(locale: string | null | undefined): CatalogLocale {
+	return isCatalogLocale(locale) ? locale : "en";
 }
 
 function isCatalogLocale(locale: string | null | undefined): locale is CatalogLocale {

@@ -4,6 +4,8 @@ import { INFERENCE_TO_PACK } from './inference-to-pack';
 export { INFERENCE_TO_PACK } from './inference-to-pack';
 import { QuantifiedValueCase, ImpactSummary } from '../impact';
 import { RootCause, GlobalAction } from '../intelligence';
+import { COMPOUND_VERIFICATION_NOTE } from '../composites/compound-copy';
+import { resolveCatalogLocale } from '../decision/action-title-catalog';
 import type { PackEligibility } from '../classification';
 import type { ConflictReport, ResolvedDecision } from '../decision/conflict-resolver';
 import {
@@ -56,10 +58,10 @@ export const COPY_STRATEGY_ROOT_CAUSES = new Set([
 
 // Wave 4.7: Human-readable titles for compound finding types
 const COMPOUND_TYPE_TITLES: Record<string, string> = {
-  security_revenue_chain: 'Security issue is breaking your revenue tracking',
+  security_revenue_chain: 'A problem at a sensitive point, and sales tracking has gaps',
   ad_promise_reality_behavior: 'Your ad promises something your landing page doesn\'t deliver',
   trust_hesitation_revenue: 'Missing trust signals are causing checkout abandonment',
-  post_purchase_chain: 'Weak post-purchase experience is driving chargebacks',
+  post_purchase_chain: 'What happens after the purchase is not clear',
   brand_impersonation_revenue: 'Active brand impersonation is eroding trust',
   security_trust_double_exposure: 'Security weakness is eroding buyer trust on two fronts',
   security_chargeback_compound: 'Security gaps are creating chargeback exposure',
@@ -1328,6 +1330,30 @@ export function resolveFindingSurface(
   return '/';
 }
 
+// The value case is written in English. Findings and the actions built on
+// them both print these two, so both go through here.
+function resolveCause(
+  vc: { inference_key: string; cause: string },
+  translations?: EngineTranslations,
+): string {
+  return (
+    translations?.inference_causes?.[vc.inference_key] ??
+    resolveDynamicText(vc.inference_key, 'dynamic_causes', translations) ??
+    vc.cause
+  );
+}
+
+function resolveEffect(
+  vc: { inference_key: string; effect: string },
+  translations?: EngineTranslations,
+): string {
+  return (
+    translations?.inference_effects?.[vc.inference_key] ??
+    resolveDynamicText(vc.inference_key, 'dynamic_effects', translations) ??
+    vc.effect
+  );
+}
+
 export function projectFindings(
   result: MultiPackResult,
   translations?: EngineTranslations,
@@ -1539,14 +1565,8 @@ export function projectFindings(
       freshness: inf.freshness.freshness_state,
       inference_key: vc.inference_key,
       reasoning: resolveReasoning(vc.inference_key, inf, vc.reasoning, translations),
-      cause:
-        translations?.inference_causes?.[vc.inference_key] ??
-        resolveDynamicText(vc.inference_key, 'dynamic_causes', translations) ??
-        vc.cause,
-      effect:
-        translations?.inference_effects?.[vc.inference_key] ??
-        resolveDynamicText(vc.inference_key, 'dynamic_effects', translations) ??
-        vc.effect,
+      cause: resolveCause(vc, translations),
+      effect: resolveEffect(vc, translations),
       basis_type: vc.basis_type,
       origin: findingOrigin,
       claim_type: deriveClaimType(findingOrigin),
@@ -1760,8 +1780,8 @@ export function projectActions(
     });
     methodologyByInferenceKey.set(vc.inference_key, {
       basis_type: vc.basis_type,
-      cause: vc.cause,
-      effect: vc.effect,
+      cause: resolveCause(vc, translations),
+      effect: resolveEffect(vc, translations),
     });
   }
 
@@ -2183,7 +2203,7 @@ export function projectActions(
         remediation_steps: cf.remediation_chain,
         estimated_effort_hours: null,
         verification_strategy: 'heuristic_recompute',
-        verification_notes: `Resolving the ordered remediation chain will resolve this compound finding.`,
+        verification_notes: COMPOUND_VERIFICATION_NOTE[resolveCatalogLocale(translations?.locale)],
         verification_eta_seconds: null,
         change_class: null,
         verification_maturity: null,
@@ -2220,10 +2240,16 @@ export function projectActions(
           }
           return out;
         })(),
-        // Wave 15.2: compound actions take affected_surfaces from the
-        // CompoundFinding's affected_surfaces array (already aggregated
-        // by the compound builder at composite time).
-        affected_surfaces: Array.isArray(cf.affected_surfaces) ? cf.affected_surfaces : [],
+        // The pages the linked findings were seen on, like every other
+        // action. The compound's own list holds typical paths
+        // ("/checkout, /pricing"), which this site may not have.
+        affected_surfaces: [
+          ...new Set(
+            (cf.chain ?? [])
+              .map((link) => findingByInferenceKey.get(link.finding_key)?.source_url)
+              .filter((url): url is string => Boolean(url)),
+          ),
+        ],
         // Wave 18t: compound chains aggregate multiple inferences; carry
         // them so the projection layer can dedupe at dashboard sums.
         inference_keys: Array.isArray(cf.chain)

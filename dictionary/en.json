@@ -2822,10 +2822,10 @@
 				"packs_involved": "Packs involved",
 				"affected_surfaces": "Affected surfaces",
 				"types": {
-					"security_revenue_chain": "Security issue is breaking your revenue tracking",
+					"security_revenue_chain": "A problem at a sensitive point, and sales tracking has gaps",
 					"ad_promise_reality_behavior": "Your ad promises something your landing page doesn't deliver",
 					"trust_hesitation_revenue": "Missing trust signals are causing checkout abandonment",
-					"post_purchase_chain": "Weak post-purchase experience is driving chargebacks",
+					"post_purchase_chain": "What happens after the purchase is not clear",
 					"brand_impersonation_revenue": "Active brand impersonation is eroding trust"
 				}
 			},
@@ -3209,6 +3209,7 @@
 			"error_network": "Network error. Please try again."
 		},
 		"actions": {
+			"perMonth": "/mo",
 			"title": "Actions",
 			"subtitle": "Prioritized queue of what needs attention",
 			"loading": "Loading prioritized actions...",
@@ -6397,10 +6398,10 @@
 			"intent_decay_time_excessive": "Too much time passes between when a buyer wants to buy and when they can actually buy"
 		},
 		"compound_type_titles": {
-			"security_revenue_chain": "Security issue is breaking your revenue tracking",
+			"security_revenue_chain": "A problem at a sensitive point, and sales tracking has gaps",
 			"ad_promise_reality_behavior": "Your ad promises something your landing page doesn't deliver",
 			"trust_hesitation_revenue": "Missing trust signals are causing checkout abandonment",
-			"post_purchase_chain": "Weak post-purchase experience is driving chargebacks",
+			"post_purchase_chain": "What happens after the purchase is not clear",
 			"brand_impersonation_revenue": "Active brand impersonation is eroding trust",
 			"security_trust_double_exposure": "Security weakness is eroding buyer trust on two fronts",
 			"security_chargeback_compound": "Security gaps are creating chargeback exposure",

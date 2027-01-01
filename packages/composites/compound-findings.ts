@@ -15,6 +15,9 @@
 import type { FindingProjection } from '../projections/types';
 import type { CommerceContext } from '../integrations';
 import { INFERENCE_TO_PACK, INFERENCE_TITLES } from '../projections/engine';
+import { deriveConfidenceTier, type EngineTranslations } from '../projections/types';
+import { resolveCatalogLocale } from '../decision/action-title-catalog';
+import { COMPOUND_COPY } from './compound-copy';
 
 // ── Types ──
 
@@ -77,6 +80,16 @@ export interface CompoundFinding {
   confidence: 'confirmed' | 'likely' | 'heuristic';
 }
 
+/**
+ * What a detector returns: which findings meet, where, and how much they
+ * are worth. The sentences come from compound-copy.ts, in the account's
+ * language, once detection is done.
+ */
+type DraftLink = Omit<ChainLink, 'description'>;
+type CompoundDraft = Omit<CompoundFinding, 'chain' | 'narrative' | 'remediation_chain'> & {
+  chain: DraftLink[];
+};
+
 // ── Detection Helpers ──
 
 const SECURITY_PACKS = new Set([
@@ -101,10 +114,11 @@ const SECURITY_INFERENCE_KEYS = new Set([
   'checkout_trust_brittle_infrastructure',
 ]);
 
+// measurement_coverage is left out on purpose: it is emitted on every
+// cycle, including when coverage is fine, so its presence says nothing.
 const AD_TRACKING_KEYS = new Set([
   'ads_without_conversion_visibility',
   'measurement_blindspot',
-  'measurement_coverage',
   'tracking_stack_gaps',
   'runtime_measurement_broken',
   'high_intent_surfaces_blind',
@@ -238,13 +252,6 @@ function severityRank(sev: string): number {
   }
 }
 
-function formatDollars(cents: number): string {
-  const d = Math.abs(cents) / 100;
-  if (d >= 1_000_000) return `$${(d / 1_000_000).toFixed(1)}M`;
-  if (d >= 1_000) return `$${(d / 1_000).toFixed(0)}k`;
-  return `$${Math.round(d)}`;
-}
-
 // Minimal surface lookup — avoids importing the full INFERENCE_SURFACES
 // (which is not exported). Covers the keys needed for compound detection.
 const COMPOUND_SURFACES: Record<string, string> = {
@@ -252,40 +259,50 @@ const COMPOUND_SURFACES: Record<string, string> = {
   trust_break_in_checkout: '/checkout',
   trust_surface_too_thin: '/checkout',
   checkout_trust_language_absent: '/checkout',
-  ads_without_conversion_visibility: 'Meta Ads / Google Ads (attribution)',
+  ads_without_conversion_visibility: 'Meta Ads / Google Ads',
   measurement_blindspot: '/checkout → /thank-you',
-  measurement_coverage: '/ (sitewide)',
-  tracking_stack_gaps: '/ (sitewide measurement)',
-  ad_creative_message_mismatch: 'Meta Ads / Google Ads → landing page',
-  post_purchase_confirmation_absent: '/checkout → post-purchase',
-  post_purchase_proof_too_weak: '/thank-you (confirmation)',
-  refund_process_unclear: '/policies (refund process)',
+  tracking_stack_gaps: '/',
+  ad_creative_message_mismatch: 'Meta Ads / Google Ads',
+  post_purchase_confirmation_absent: '/checkout',
+  post_purchase_proof_too_weak: '/thank-you',
+  refund_process_unclear: '/policies',
   refund_policy_gap: '/policies',
-  refund_terms_too_thin: '/policies (refund)',
+  refund_terms_too_thin: '/policies',
 };
 
-/**
- * Build CompoundInput[] from raw Inference[] + QuantifiedValueCase[].
- * Used by recomputeAll() to feed compound detection without circular deps.
- */
 export interface ValueCaseLike {
   inference_key: string;
+  confidence: number;
   estimated_impact: { range: { min: number; max: number } };
 }
 
 export interface InferenceLike {
   inference_key: string;
+  conclusion_value?: string | null;
   severity_hint: string | null;
   confidence: number;
   scoping: { surface_ref?: string | null } | any;
 }
 
+/** Conclusions that mean "looked, and there is no problem here". */
+const NO_PROBLEM_CONCLUSIONS = new Set(['false', 'none', 'absent']);
+
+/**
+ * Build CompoundInput[] from raw Inference[] + QuantifiedValueCase[].
+ * Used by recomputeAll() to feed compound detection without circular deps.
+ *
+ * Only findings the product would show on their own get in. projectFindings
+ * hides the low-confidence ones, and an action that joins two problems
+ * cannot be surer than the problems it joins.
+ */
 export function buildCompoundInputs(
   inferences: InferenceLike[],
   valueCases: ValueCaseLike[],
+  translations?: EngineTranslations,
 ): CompoundInput[] {
   const impactMap = new Map<string, number>();
   for (const vc of valueCases) {
+    if (deriveConfidenceTier(vc.confidence) === 'low') continue;
     const mid = (vc.estimated_impact.range.min + vc.estimated_impact.range.max) / 2;
     impactMap.set(vc.inference_key, mid);
   }
@@ -294,16 +311,21 @@ export function buildCompoundInputs(
   const results: CompoundInput[] = [];
 
   for (const inf of inferences) {
+    const midpoint = impactMap.get(inf.inference_key);
+    if (midpoint === undefined) continue;
+    if (NO_PROBLEM_CONCLUSIONS.has(inf.conclusion_value ?? '')) continue;
     if (seen.has(inf.inference_key)) continue;
     seen.add(inf.inference_key);
 
     const pack = INFERENCE_TO_PACK[inf.inference_key];
     if (!pack) continue;
 
-    const title = INFERENCE_TITLES[inf.inference_key] || inf.inference_key;
+    const title =
+      translations?.inference_titles?.[inf.inference_key] ||
+      INFERENCE_TITLES[inf.inference_key] ||
+      inf.inference_key;
     const surface = COMPOUND_SURFACES[inf.inference_key] || inf.scoping?.surface_ref || '/';
     const severity = inf.severity_hint || 'medium';
-    const midpoint = impactMap.get(inf.inference_key) ?? 0;
 
     results.push({
       inference_key: inf.inference_key,
@@ -344,9 +366,10 @@ export function detectCompoundFindings(
   findings: FindingProjection[] | CompoundInput[],
   commerceContext: CommerceContext | null,
   behavioralContext: any | null,
+  locale?: string | null,
 ): CompoundFinding[] {
   const items = normalizeInput(findings);
-  const compounds: CompoundFinding[] = [];
+  const compounds: CompoundDraft[] = [];
 
   // Run each detector
   const securityRevenue = detectSecurityRevenueChain(items, commerceContext);
@@ -414,7 +437,28 @@ export function detectCompoundFindings(
   // Sort by impact descending
   compounds.sort((a, b) => b.combined_impact_cents - a.combined_impact_cents);
 
-  return compounds;
+  const titles = new Map(items.map(f => [f.inference_key, f.title]));
+  return compounds.map(draft => writeCompound(draft, titles, locale));
+}
+
+/** Puts the sentences on a detected compound, in the account's language. */
+function writeCompound(
+  draft: CompoundDraft,
+  titles: Map<string, string>,
+  locale: string | null | undefined,
+): CompoundFinding {
+  const copy = COMPOUND_COPY[draft.compound_type][resolveCatalogLocale(locale)];
+  const opening = titles.get(draft.chain[0].finding_key) ?? draft.chain[0].finding_key;
+  const fill = (text: string) => text.split('{finding}').join(opening);
+  return {
+    ...draft,
+    chain: draft.chain.map(link => ({
+      ...link,
+      description: copy.links[link.finding_key] ?? titles.get(link.finding_key) ?? link.finding_key,
+    })),
+    narrative: fill(copy.narrative),
+    remediation_chain: copy.steps.map(fill),
+  };
 }
 
 // ── 1. Security Revenue Chain ──
@@ -422,7 +466,7 @@ export function detectCompoundFindings(
 function detectSecurityRevenueChain(
   findings: CompoundInput[],
   commerceContext: CommerceContext | null,
-): CompoundFinding | null {
+): CompoundDraft | null {
   // Find security findings (severity >= medium)
   const securityFindings = findings.filter(f =>
     (SECURITY_PACKS.has(f.pack) || SECURITY_INFERENCE_KEYS.has(f.inference_key)) &&
@@ -434,44 +478,41 @@ function detectSecurityRevenueChain(
   const trackingFindings = findings.filter(f => AD_TRACKING_KEYS.has(f.inference_key));
   const hasAdSpend = commerceContext?.total_ad_spend_monthly != null && commerceContext.total_ad_spend_monthly > 0;
 
-  if (trackingFindings.length === 0 && !hasAdSpend) return null;
+  // Ad spend alone is not a second problem: an account that advertises
+  // and measures properly has nothing wrong on this side of the chain.
+  if (trackingFindings.length === 0) return null;
 
   // Build chain
   const topSecurity = securityFindings.sort((a, b) => severityRank(b.severity) - severityRank(a.severity))[0];
   const surfaces = new Set<string>();
   surfaces.add(topSecurity.surface);
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topSecurity.inference_key,
       pack: topSecurity.pack,
       role: 'trigger',
       surface: topSecurity.surface,
-      description: topSecurity.title,
     },
   ];
 
-  if (trackingFindings.length > 0) {
-    const topTracking = trackingFindings[0];
-    surfaces.add(topTracking.surface);
-    chain.push({
-      order: 2,
-      finding_key: topTracking.inference_key,
-      pack: topTracking.pack,
-      role: 'consequence',
-      surface: topTracking.surface,
-      description: topTracking.title,
-    });
-  }
+  const topTracking = trackingFindings[0];
+  surfaces.add(topTracking.surface);
+  chain.push({
+    order: 2,
+    finding_key: topTracking.inference_key,
+    pack: topTracking.pack,
+    role: 'evidence',
+    surface: topTracking.surface,
+  });
 
   chain.push({
     order: 3,
     finding_key: 'attribution_blind',
     pack: 'revenue_integrity',
     role: 'consequence',
-    surface: '/ (sitewide)',
-    description: 'Attribution blind. Unable to measure campaign effectiveness',
+    surface: '/',
   });
 
   // Impact: 30% of ad spend wasted without attribution
@@ -483,28 +524,15 @@ function detectSecurityRevenueChain(
   const packsInvolved = [...new Set(chain.map(c => c.pack))];
   const affectedSurfaces = [...surfaces];
 
-  // Only mention ad spend in the narrative when we actually have a number
-  // — saying "With unknown/mo in ads" leaks the placeholder to the UI.
-  const adSpendClause = adSpendMonthly > 0
-    ? `With ${formatDollars(adSpendMonthly * 100)}/mo in ads, you're flying blind on which campaigns convert.`
-    : `Your tracking is broken across paid acquisition surfaces. Campaign attribution is missing.`;
-  const narrative = `Your ${topSecurity.title.toLowerCase()} on ${topSecurity.surface} is blocking tracking scripts. ${adSpendClause}`;
-
   return {
     id: `compound_security_revenue_chain_${topSecurity.surface.replace(/[^a-z0-9]/gi, '_')}`,
     compound_type: 'security_revenue_chain',
     severity: severityRank(topSecurity.severity) >= 3 ? 'critical' : 'high',
     chain,
     combined_impact_cents: impactCents,
-    narrative,
     affected_surfaces: affectedSurfaces,
     packs_involved: packsInvolved,
-    remediation_chain: [
-      `Fix security issue: ${topSecurity.title}`,
-      'Verify tracking scripts load after security fix',
-      'Confirm conversion attribution is flowing',
-    ],
-    confidence: trackingFindings.length > 0 && hasAdSpend ? 'confirmed' : 'likely',
+    confidence: hasAdSpend ? 'confirmed' : 'likely',
   };
 }
 
@@ -514,7 +542,7 @@ function detectAdPromiseRealityBehavior(
   findings: CompoundInput[],
   commerceContext: CommerceContext | null,
   behavioralContext: any | null,
-): CompoundFinding | null {
+): CompoundDraft | null {
   // Find ad mismatch findings
   const adMismatchFindings = findings.filter(f =>
     AD_MISMATCH_ROOT_CAUSES.has(f.root_cause ?? '') ||
@@ -530,14 +558,13 @@ function detectAdPromiseRealityBehavior(
   const hasShortSession = behavioralContext?.avg_session_duration != null && behavioralContext.avg_session_duration < 10;
   const hasBehavioralEvidence = hasBehavioralBounce || hasShortSession;
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topMismatch.inference_key,
       pack: topMismatch.pack,
       role: 'trigger',
       surface,
-      description: topMismatch.title,
     },
   ];
 
@@ -548,7 +575,6 @@ function detectAdPromiseRealityBehavior(
       pack: 'first_impression',
       role: 'evidence',
       surface,
-      description: `High bounce rate (${behavioralContext?.bounce_rate ?? '>70'}%) or very short sessions`,
     });
   }
 
@@ -558,7 +584,6 @@ function detectAdPromiseRealityBehavior(
     pack: 'revenue_integrity',
     role: 'consequence',
     surface,
-    description: 'Ad spend wasted on mismatched landing experience',
   });
 
   // Impact calculation
@@ -573,13 +598,6 @@ function detectAdPromiseRealityBehavior(
     impactCents = Math.round(topMismatch.impact_midpoint_cents * 1.5);
   }
 
-  const bounceInfo = hasBehavioralEvidence
-    ? `Bounce rate: ${behavioralContext?.bounce_rate ?? '>70'}%`
-    : 'Behavioral data suggests visitors leave quickly';
-
-  const narrative = `Your ad promises something your landing page doesn't deliver. ` +
-    `${bounceInfo}. Estimated waste: ${formatDollars(impactCents)}/mo.`;
-
   const packsInvolved = [...new Set(chain.map(c => c.pack))];
 
   return {
@@ -588,14 +606,8 @@ function detectAdPromiseRealityBehavior(
     severity: 'high',
     chain,
     combined_impact_cents: impactCents,
-    narrative,
     affected_surfaces: [surface],
     packs_involved: packsInvolved,
-    remediation_chain: [
-      'Align landing page messaging with ad creative claims',
-      'Ensure page loads fast and delivers on the promised value immediately',
-      'Re-check bounce rate after alignment fix',
-    ],
     confidence: hasBehavioralEvidence ? 'confirmed' : 'heuristic',
   };
 }
@@ -605,7 +617,7 @@ function detectAdPromiseRealityBehavior(
 function detectTrustHesitationRevenue(
   findings: CompoundInput[],
   commerceContext: CommerceContext | null,
-): CompoundFinding | null {
+): CompoundDraft | null {
   // Find trust-absent-at-decision findings on checkout/pricing pages
   const trustFindings = findings.filter(f =>
     TRUST_DECISION_KEYS.has(f.inference_key) &&
@@ -617,16 +629,14 @@ function detectTrustHesitationRevenue(
 
   // Check commerce data for abandonment
   const hasCommerceAbandonment = commerceContext?.abandonment_rate != null && commerceContext.abandonment_rate > 50;
-  const abandonmentRate = commerceContext?.abandonment_rate ?? null;
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topTrust.inference_key,
       pack: topTrust.pack,
       role: 'trigger',
       surface: topTrust.surface,
-      description: topTrust.title,
     },
     {
       order: 2,
@@ -634,9 +644,6 @@ function detectTrustHesitationRevenue(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topTrust.surface,
-      description: abandonmentRate != null
-        ? `Checkout abandonment at ${abandonmentRate.toFixed(0)}%`
-        : 'Buyers hesitate and abandon without trust signals',
     },
     {
       order: 3,
@@ -644,7 +651,6 @@ function detectTrustHesitationRevenue(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topTrust.surface,
-      description: 'Revenue lost due to trust-attributed abandonment',
     },
   ];
 
@@ -658,25 +664,14 @@ function detectTrustHesitationRevenue(
     impactCents = Math.round(topTrust.impact_midpoint_cents * 2.5);
   }
 
-  const rateStr = abandonmentRate != null ? `${abandonmentRate.toFixed(0)}%` : 'elevated';
-  const narrative = `Your checkout page has no security badges, guarantees, or trust signals. ` +
-    `Abandonment rate: ${rateStr}. Estimated trust-attributed loss: ${formatDollars(impactCents)}/mo.`;
-
   return {
     id: `compound_trust_hesitation_${topTrust.surface.replace(/[^a-z0-9]/gi, '_')}`,
     compound_type: 'trust_hesitation_revenue',
     severity: hasCommerceAbandonment ? 'critical' : 'high',
     chain,
     combined_impact_cents: impactCents,
-    narrative,
     affected_surfaces: [topTrust.surface],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Add security badges and trust seals to checkout page',
-      'Add money-back guarantee or satisfaction promise',
-      'Show social proof near payment form',
-      'Verify abandonment rate decreases after changes',
-    ],
     confidence: hasCommerceAbandonment ? 'confirmed' : 'heuristic',
   };
 }
@@ -686,7 +681,7 @@ function detectTrustHesitationRevenue(
 function detectPostPurchaseChain(
   findings: CompoundInput[],
   commerceContext: CommerceContext | null,
-): CompoundFinding | null {
+): CompoundDraft | null {
   // Find post-purchase related findings
   const postPurchaseFindings = findings.filter(f => POST_PURCHASE_KEYS.has(f.inference_key));
   if (postPurchaseFindings.length === 0) return null;
@@ -701,14 +696,13 @@ function detectPostPurchaseChain(
 
   const topFinding = postPurchaseFindings.sort((a, b) => severityRank(b.severity) - severityRank(a.severity))[0];
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topFinding.inference_key,
       pack: topFinding.pack,
       role: 'trigger',
       surface: topFinding.surface,
-      description: topFinding.title,
     },
     {
       order: 2,
@@ -716,17 +710,13 @@ function detectPostPurchaseChain(
       pack: 'chargeback_resilience',
       role: 'consequence',
       surface: topFinding.surface,
-      description: 'Customers uncertain about purchase outcome',
     },
     {
       order: 3,
       finding_key: 'disputes_refunds',
       pack: 'chargeback_resilience',
       role: 'consequence',
-      surface: '/ (sitewide)',
-      description: hasHighRefunds
-        ? `Refund rate: ${(commerceContext!.refund_rate! * 100).toFixed(1)}%`
-        : 'Elevated dispute/refund risk from poor post-purchase experience',
+      surface: '/',
     },
   ];
 
@@ -747,27 +737,14 @@ function detectPostPurchaseChain(
     );
   }
 
-  const refundStr = hasHighRefunds && commerceContext?.refund_rate != null
-    ? `Refund rate: ${(commerceContext.refund_rate * 100).toFixed(1)}%.`
-    : 'Post-purchase experience gaps detected.';
-  const narrative = `Your confirmation page doesn't show delivery timeline or tracking info. ` +
-    `${refundStr} Direct cost: ${formatDollars(impactCents)}/mo.`;
-
   return {
     id: `compound_post_purchase_${topFinding.surface.replace(/[^a-z0-9]/gi, '_')}`,
     compound_type: 'post_purchase_chain',
     severity: hasHighRefunds ? 'critical' : 'high',
     chain,
     combined_impact_cents: impactCents,
-    narrative,
     affected_surfaces: [...new Set(postPurchaseFindings.map(f => f.surface))],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Add delivery timeline and tracking info to confirmation page',
-      'Clarify refund policy on post-purchase pages',
-      'Add proactive customer communication about order status',
-      'Monitor refund/dispute rates after changes',
-    ],
     confidence: hasCommerceEvidence ? 'confirmed' : 'likely',
   };
 }
@@ -778,7 +755,7 @@ function detectPostPurchaseChain(
 
 function detectSecurityTrustDoubleExposure(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const securityFindings = findings.filter(f =>
     (SECURITY_PACKS.has(f.pack) || SECURITY_INFERENCE_KEYS.has(f.inference_key)) &&
     severityRank(f.severity) >= 2 &&
@@ -799,14 +776,13 @@ function detectSecurityTrustDoubleExposure(
     (topSecurity.impact_midpoint_cents + topTrust.impact_midpoint_cents) * 1.5,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topSecurity.inference_key,
       pack: topSecurity.pack,
       role: 'trigger',
       surface: topSecurity.surface,
-      description: topSecurity.title,
     },
     {
       order: 2,
@@ -814,7 +790,6 @@ function detectSecurityTrustDoubleExposure(
       pack: topTrust.pack,
       role: 'trigger',
       surface: topTrust.surface,
-      description: topTrust.title,
     },
     {
       order: 3,
@@ -822,7 +797,6 @@ function detectSecurityTrustDoubleExposure(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: '/checkout',
-      description: 'Perda de receita por exposição dupla no checkout',
     },
   ];
 
@@ -832,14 +806,8 @@ function detectSecurityTrustDoubleExposure(
     severity: 'critical',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Seu checkout tem falhas de segurança e nada tranquiliza o comprador. Risco duplo que custa ${formatDollars(combinedImpact)}/mês em abandonos.`,
     affected_surfaces: ['/checkout'],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Corrigir vulnerabilidades de segurança no checkout',
-      'Adicionar selos de confiança e garantias visíveis',
-      'Verificar queda na taxa de abandono após correções',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -848,7 +816,7 @@ function detectSecurityTrustDoubleExposure(
 
 function detectSecurityChargebackCompound(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const securityFindings = findings.filter(f =>
     (SECURITY_PACKS.has(f.pack) || SECURITY_INFERENCE_KEYS.has(f.inference_key)) &&
     severityRank(f.severity) >= 2,
@@ -865,14 +833,13 @@ function detectSecurityChargebackCompound(
     (topSecurity.impact_midpoint_cents + topChargeback.impact_midpoint_cents) * 1.8,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topSecurity.inference_key,
       pack: topSecurity.pack,
       role: 'trigger',
       surface: topSecurity.surface,
-      description: topSecurity.title,
     },
     {
       order: 2,
@@ -880,15 +847,13 @@ function detectSecurityChargebackCompound(
       pack: topChargeback.pack,
       role: 'trigger',
       surface: topChargeback.surface,
-      description: topChargeback.title,
     },
     {
       order: 3,
       finding_key: 'chargeback_escalation',
       pack: 'chargeback_resilience',
       role: 'consequence',
-      surface: '/ (sitewide)',
-      description: 'Escalada de chargebacks por insegurança + políticas ausentes',
+      surface: '/',
     },
   ];
 
@@ -898,14 +863,8 @@ function detectSecurityChargebackCompound(
     severity: 'critical',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Falhas de segurança + políticas ausentes = receita para chargebacks em massa. Custo estimado: ${formatDollars(combinedImpact)}/mês entre estornos e taxas.`,
     affected_surfaces: [...new Set([topSecurity.surface, topChargeback.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Corrigir falhas de segurança prioritárias',
-      'Publicar política de reembolso clara e acessível',
-      'Adicionar canal de suporte visível antes do estorno',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -914,7 +873,7 @@ function detectSecurityChargebackCompound(
 
 function detectCopyConversionParalysis(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const ctaFindings = findings.filter(f => f.inference_key === 'cta_clarity_weak_on_commercial');
   if (ctaFindings.length === 0) return null;
 
@@ -930,14 +889,13 @@ function detectCopyConversionParalysis(
     (topCta.impact_midpoint_cents + topSocial.impact_midpoint_cents) * 1.6,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topCta.inference_key,
       pack: topCta.pack,
       role: 'trigger',
       surface: topCta.surface,
-      description: topCta.title,
     },
     {
       order: 2,
@@ -945,7 +903,6 @@ function detectCopyConversionParalysis(
       pack: topSocial.pack,
       role: 'trigger',
       surface: topSocial.surface,
-      description: topSocial.title,
     },
     {
       order: 3,
@@ -953,7 +910,6 @@ function detectCopyConversionParalysis(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topCta.surface,
-      description: 'Paralisia de conversão. Visitante não sabe o que fazer nem por que confiar',
     },
   ];
 
@@ -963,14 +919,8 @@ function detectCopyConversionParalysis(
     severity: 'high',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Ninguém sabe o que clicar e não tem motivo para confiar. Dois bloqueios simultâneos que custam ${formatDollars(combinedImpact)}/mês em conversões perdidas.`,
     affected_surfaces: [...new Set([topCta.surface, topSocial.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Reescrever CTAs com ação clara e benefício explícito',
-      'Substituir prova social genérica por depoimentos específicos com números',
-      'Testar variações e medir taxa de clique',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -979,7 +929,7 @@ function detectCopyConversionParalysis(
 
 function detectCopyPricingConfusion(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const copyFindings = findings.filter(f => COPY_WEAK_KEYS.has(f.inference_key));
   if (copyFindings.length === 0) return null;
 
@@ -993,14 +943,13 @@ function detectCopyPricingConfusion(
     (topCopy.impact_midpoint_cents + topPricing.impact_midpoint_cents) * 1.5,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topCopy.inference_key,
       pack: topCopy.pack,
       role: 'trigger',
       surface: topCopy.surface,
-      description: topCopy.title,
     },
     {
       order: 2,
@@ -1008,7 +957,6 @@ function detectCopyPricingConfusion(
       pack: topPricing.pack,
       role: 'trigger',
       surface: topPricing.surface,
-      description: topPricing.title,
     },
     {
       order: 3,
@@ -1016,7 +964,6 @@ function detectCopyPricingConfusion(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topPricing.surface,
-      description: 'Desistência dupla. Mensagem não convence e preço não faz sentido',
     },
   ];
 
@@ -1026,14 +973,8 @@ function detectCopyPricingConfusion(
     severity: 'high',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `A mensagem não convence e o preço não faz sentido. O comprador desiste duas vezes antes de chegar no checkout. Perda: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topCopy.surface, topPricing.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Alinhar proposta de valor com a estrutura de preços',
-      'Reescrever copy da página de preços com ancoragem de valor',
-      'Adicionar comparativo claro entre planos',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -1042,7 +983,7 @@ function detectCopyPricingConfusion(
 
 function detectVerticalSaasTrialTrust(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const saasFindings = findings.filter(f => VERTICAL_SAAS_KEYS.has(f.inference_key));
   if (saasFindings.length === 0) return null;
 
@@ -1056,14 +997,13 @@ function detectVerticalSaasTrialTrust(
     (topSaas.impact_midpoint_cents + topCopy.impact_midpoint_cents) * 1.4,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topSaas.inference_key,
       pack: topSaas.pack,
       role: 'trigger',
       surface: topSaas.surface,
-      description: topSaas.title,
     },
     {
       order: 2,
@@ -1071,7 +1011,6 @@ function detectVerticalSaasTrialTrust(
       pack: topCopy.pack,
       role: 'trigger',
       surface: topCopy.surface,
-      description: topCopy.title,
     },
     {
       order: 3,
@@ -1079,7 +1018,6 @@ function detectVerticalSaasTrialTrust(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topSaas.surface,
-      description: 'Barreira dupla. Incompreensão do produto + risco financeiro sem trial',
     },
   ];
 
@@ -1089,14 +1027,8 @@ function detectVerticalSaasTrialTrust(
     severity: 'high',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `O comprador não entende o produto e não pode testar. Barreira dupla que bloqueia ${formatDollars(combinedImpact)}/mês em assinaturas potenciais.`,
     affected_surfaces: [...new Set([topSaas.surface, topCopy.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Implementar trial gratuito ou demo interativa',
-      'Reescrever proposta de valor com benefícios concretos',
-      'Adicionar screenshots e vídeo do produto em uso',
-    ],
     confidence: 'likely',
   };
 }
@@ -1105,7 +1037,7 @@ function detectVerticalSaasTrialTrust(
 
 function detectVerticalEcommerceSizeReturns(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const sizeFindings = findings.filter(f => f.inference_key === 'size_guide_missing');
   if (sizeFindings.length === 0) return null;
 
@@ -1123,14 +1055,13 @@ function detectVerticalEcommerceSizeReturns(
     (topSize.impact_midpoint_cents + topReturn.impact_midpoint_cents) * 1.7,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topSize.inference_key,
       pack: topSize.pack,
       role: 'trigger',
       surface: topSize.surface,
-      description: topSize.title,
     },
     {
       order: 2,
@@ -1138,7 +1069,6 @@ function detectVerticalEcommerceSizeReturns(
       pack: topReturn.pack,
       role: 'trigger',
       surface: topReturn.surface,
-      description: topReturn.title,
     },
     {
       order: 3,
@@ -1146,7 +1076,6 @@ function detectVerticalEcommerceSizeReturns(
       pack: 'chargeback_resilience',
       role: 'consequence',
       surface: topSize.surface,
-      description: 'Devoluções em massa por tamanho errado + política confusa',
     },
   ];
 
@@ -1156,14 +1085,8 @@ function detectVerticalEcommerceSizeReturns(
     severity: 'high',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Sem guia de tamanho e sem política clara de devolução. O comprador que arrisca devolve. Custo em logística reversa: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topSize.surface, topReturn.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Criar guia de tamanhos com medidas reais e comparações',
-      'Publicar política de devolução na página do produto',
-      'Monitorar taxa de devolução por categoria',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -1172,7 +1095,7 @@ function detectVerticalEcommerceSizeReturns(
 
 function detectVerticalFoodFrictionChain(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const menuFindings = findings.filter(f => f.inference_key === 'menu_requires_signup');
   if (menuFindings.length === 0) return null;
 
@@ -1186,14 +1109,13 @@ function detectVerticalFoodFrictionChain(
     (topMenu.impact_midpoint_cents + topDelivery.impact_midpoint_cents) * 1.6,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topMenu.inference_key,
       pack: topMenu.pack,
       role: 'trigger',
       surface: topMenu.surface,
-      description: topMenu.title,
     },
     {
       order: 2,
@@ -1201,7 +1123,6 @@ function detectVerticalFoodFrictionChain(
       pack: topDelivery.pack,
       role: 'trigger',
       surface: topDelivery.surface,
-      description: topDelivery.title,
     },
     {
       order: 3,
@@ -1209,7 +1130,6 @@ function detectVerticalFoodFrictionChain(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topMenu.surface,
-      description: 'Abandono antes do pedido. Duas barreiras pré-decisão',
     },
   ];
 
@@ -1219,14 +1139,8 @@ function detectVerticalFoodFrictionChain(
     severity: 'high',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `O cliente não vê o cardápio e não sabe se entrega na região dele. Duas barreiras antes de pensar em pedir. Pedidos perdidos: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topMenu.surface, topDelivery.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Liberar cardápio sem exigir cadastro',
-      'Mostrar área de entrega com CEP ou mapa antes do pedido',
-      'Medir taxa de conversão visitante → pedido após mudanças',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -1235,7 +1149,7 @@ function detectVerticalFoodFrictionChain(
 
 function detectPerformanceConversionBleed(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const perfFindings = findings.filter(f => SCALE_PERFORMANCE_KEYS.has(f.inference_key));
   if (perfFindings.length === 0) return null;
 
@@ -1245,20 +1159,20 @@ function detectPerformanceConversionBleed(
   if (revenueFindings.length === 0) return null;
 
   const topPerf = perfFindings[0];
-  const topRevenue = revenueFindings[0];
+  const topRevenue = revenueFindings.find(f => f !== topPerf);
+  if (!topRevenue) return null;
 
   const combinedImpact = Math.round(
     (topPerf.impact_midpoint_cents + topRevenue.impact_midpoint_cents) * 1.5,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topPerf.inference_key,
       pack: topPerf.pack,
       role: 'trigger',
       surface: topPerf.surface,
-      description: topPerf.title,
     },
     {
       order: 2,
@@ -1266,7 +1180,6 @@ function detectPerformanceConversionBleed(
       pack: topRevenue.pack,
       role: 'evidence',
       surface: topRevenue.surface,
-      description: topRevenue.title,
     },
     {
       order: 3,
@@ -1274,7 +1187,6 @@ function detectPerformanceConversionBleed(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topPerf.surface,
-      description: 'Cada segundo de atraso multiplica o abandono nas páginas com vazamento',
     },
   ];
 
@@ -1284,14 +1196,8 @@ function detectPerformanceConversionBleed(
     severity: 'critical',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Suas páginas comerciais são as mais lentas do site e já estão vazando receita. Cada segundo de atraso multiplica o abandono. Impacto: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topPerf.surface, topRevenue.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Otimizar LCP e remover JS bloqueante nas páginas comerciais',
-      'Corrigir vazamentos de receita identificados',
-      'Medir conversão antes/depois da otimização de velocidade',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -1300,7 +1206,7 @@ function detectPerformanceConversionBleed(
 
 function detectMobileRevenueCompound(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const mobileFindings = findings.filter(f => MOBILE_KEYS.has(f.inference_key));
   if (mobileFindings.length === 0) return null;
 
@@ -1325,20 +1231,20 @@ function detectMobileRevenueCompound(
   if (frictionFindings.length === 0) return null;
 
   const topNav = navFindings[0];
-  const topFriction = frictionFindings[0];
+  const topFriction = frictionFindings.find(f => f !== topNav);
+  if (!topFriction) return null;
 
   const combinedImpact = Math.round(
     (topNav.impact_midpoint_cents + topFriction.impact_midpoint_cents) * 1.8,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topNav.inference_key,
       pack: topNav.pack,
       role: 'trigger',
       surface: topNav.surface,
-      description: topNav.title,
     },
     {
       order: 2,
@@ -1346,15 +1252,13 @@ function detectMobileRevenueCompound(
       pack: topFriction.pack,
       role: 'trigger',
       surface: topFriction.surface,
-      description: topFriction.title,
     },
     {
       order: 3,
       finding_key: 'mobile_revenue_blocked',
       pack: 'revenue_integrity',
       role: 'consequence',
-      surface: '/checkout (mobile)',
-      description: 'Receita mobile bloqueada em dois pontos do funil',
+      surface: '/checkout',
     },
   ];
 
@@ -1364,14 +1268,8 @@ function detectMobileRevenueCompound(
     severity: 'critical',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Compradores no celular não conseguem chegar até o checkout. Quando chegam, o formulário é hostil ao toque. Receita mobile perdida: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topNav.surface, topFriction.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Destravar caminho comercial no mobile (menu, navegação, CTAs)',
-      'Redesenhar formulário de checkout para touch-first',
-      'Testar fluxo completo em dispositivos reais',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -1380,20 +1278,19 @@ function detectMobileRevenueCompound(
 
 function detectStaleContentTrustErosion(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const freshnessFindings = findings.filter(f => FRESHNESS_KEYS.has(f.inference_key));
   if (freshnessFindings.length < 2) return null;
 
   const totalImpact = freshnessFindings.reduce((sum, f) => sum + f.impact_midpoint_cents, 0);
   const combinedImpact = Math.round(totalImpact * 1.4);
 
-  const chain: ChainLink[] = freshnessFindings.slice(0, 3).map((f, i) => ({
+  const chain: DraftLink[] = freshnessFindings.slice(0, 3).map((f, i) => ({
     order: i + 1,
     finding_key: f.inference_key,
     pack: f.pack,
     role: (i === 0 ? 'trigger' : 'evidence') as 'trigger' | 'evidence',
     surface: f.surface,
-    description: f.title,
   }));
 
   chain.push({
@@ -1401,8 +1298,7 @@ function detectStaleContentTrustErosion(
     finding_key: 'perceived_abandonment',
     pack: 'revenue_integrity',
     role: 'consequence',
-    surface: '/ (sitewide)',
-    description: 'Comprador conclui que a empresa não existe mais',
+    surface: '/',
   });
 
   return {
@@ -1411,14 +1307,8 @@ function detectStaleContentTrustErosion(
     severity: 'high',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Nada no site foi atualizado. Conteúdo velho, prova social desatualizada. O comprador conclui que a empresa morreu. Custo: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set(freshnessFindings.map(f => f.surface))],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Atualizar depoimentos e provas sociais com dados recentes',
-      'Revisar conteúdo comercial com datas e números atuais',
-      'Implementar rotina mensal de atualização de conteúdo',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -1427,7 +1317,7 @@ function detectStaleContentTrustErosion(
 
 function detectFreshnessBrandDecay(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const freshnessFindings = findings.filter(f => FRESHNESS_KEYS.has(f.inference_key));
   if (freshnessFindings.length === 0) return null;
 
@@ -1444,14 +1334,13 @@ function detectFreshnessBrandDecay(
     (topFreshness.impact_midpoint_cents + topBrand.impact_midpoint_cents) * 1.3,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topFreshness.inference_key,
       pack: topFreshness.pack,
       role: 'trigger',
       surface: topFreshness.surface,
-      description: topFreshness.title,
     },
     {
       order: 2,
@@ -1459,15 +1348,13 @@ function detectFreshnessBrandDecay(
       pack: topBrand.pack,
       role: 'trigger',
       surface: topBrand.surface,
-      description: topBrand.title,
     },
     {
       order: 3,
       finding_key: 'brand_decay_compound',
       pack: 'revenue_integrity',
       role: 'consequence',
-      surface: '/ (sitewide)',
-      description: 'Percepção de marca abandonada afasta compradores',
+      surface: '/',
     },
   ];
 
@@ -1477,14 +1364,8 @@ function detectFreshnessBrandDecay(
     severity: 'high',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Conteúdo desatualizado + marca inconsistente entre plataformas. O comprador não sabe se está no site oficial ou num clone abandonado. Perda: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topFreshness.surface, topBrand.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Unificar identidade visual em todas as plataformas',
-      'Atualizar conteúdo com datas e informações correntes',
-      'Sincronizar perfis sociais com site principal',
-    ],
     confidence: 'likely',
   };
 }
@@ -1493,7 +1374,7 @@ function detectFreshnessBrandDecay(
 
 function detectInvisibleCommercialPages(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const discoverFindings = findings.filter(f =>
     f.inference_key === 'commercial_pages_not_exposed_for_discovery' ||
     f.inference_key === 'sitemap_missing_commercial_pages',
@@ -1512,14 +1393,13 @@ function detectInvisibleCommercialPages(
     (topDiscover.impact_midpoint_cents + topRevenue.impact_midpoint_cents) * 1.6,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topDiscover.inference_key,
       pack: topDiscover.pack,
       role: 'trigger',
       surface: topDiscover.surface,
-      description: topDiscover.title,
     },
     {
       order: 2,
@@ -1527,7 +1407,6 @@ function detectInvisibleCommercialPages(
       pack: topRevenue.pack,
       role: 'trigger',
       surface: topRevenue.surface,
-      description: topRevenue.title,
     },
     {
       order: 3,
@@ -1535,7 +1414,6 @@ function detectInvisibleCommercialPages(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topDiscover.surface,
-      description: 'Páginas de venda invisíveis + caminho de compra quebrado',
     },
   ];
 
@@ -1545,14 +1423,8 @@ function detectInvisibleCommercialPages(
     severity: 'critical',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Suas páginas de venda são invisíveis pro Google e quando alguém chega, o caminho de compra está quebrado. Receita invisível: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topDiscover.surface, topRevenue.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Incluir páginas comerciais no sitemap e schema markup',
-      'Corrigir problemas de revenue path nas páginas afetadas',
-      'Submeter URLs para indexação e monitorar cobertura',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -1561,7 +1433,7 @@ function detectInvisibleCommercialPages(
 
 function detectSeoConversionMisalignment(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const discoverFindings = findings.filter(f => DISCOVERABILITY_KEYS.has(f.inference_key));
   if (discoverFindings.length === 0) return null;
 
@@ -1575,14 +1447,13 @@ function detectSeoConversionMisalignment(
     (topDiscover.impact_midpoint_cents + topCopy.impact_midpoint_cents) * 1.4,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topDiscover.inference_key,
       pack: topDiscover.pack,
       role: 'trigger',
       surface: topDiscover.surface,
-      description: topDiscover.title,
     },
     {
       order: 2,
@@ -1590,7 +1461,6 @@ function detectSeoConversionMisalignment(
       pack: topCopy.pack,
       role: 'trigger',
       surface: topCopy.surface,
-      description: topCopy.title,
     },
     {
       order: 3,
@@ -1598,7 +1468,6 @@ function detectSeoConversionMisalignment(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topDiscover.surface,
-      description: 'Promessa do Google diferente da experiência na página',
     },
   ];
 
@@ -1608,14 +1477,8 @@ function detectSeoConversionMisalignment(
     severity: 'high',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `O Google mostra uma versão do seu site que não convence, e quem clica encontra uma mensagem diferente. Duplo desperdício de tráfego orgânico. Custo: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topDiscover.surface, topCopy.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Alinhar meta descriptions e titles com conteúdo real da página',
-      'Reescrever copy da landing para entregar a promessa do snippet',
-      'Monitorar CTR orgânico e bounce rate pós-clique',
-    ],
     confidence: 'likely',
   };
 }
@@ -1624,7 +1487,7 @@ function detectSeoConversionMisalignment(
 
 function detectExposedInfrastructureRisk(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const subdomainFindings = findings.filter(f => SUBDOMAIN_EXPOSURE_KEYS.has(f.inference_key));
   if (subdomainFindings.length === 0) return null;
 
@@ -1635,20 +1498,20 @@ function detectExposedInfrastructureRisk(
   if (securityFindings.length === 0) return null;
 
   const topSubdomain = subdomainFindings[0];
-  const topSecurity = securityFindings[0];
+  const topSecurity = securityFindings.find(f => f !== topSubdomain);
+  if (!topSecurity) return null;
 
   const combinedImpact = Math.round(
     (topSubdomain.impact_midpoint_cents + topSecurity.impact_midpoint_cents) * 2.0,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topSubdomain.inference_key,
       pack: topSubdomain.pack,
       role: 'trigger',
       surface: topSubdomain.surface,
-      description: topSubdomain.title,
     },
     {
       order: 2,
@@ -1656,7 +1519,6 @@ function detectExposedInfrastructureRisk(
       pack: topSecurity.pack,
       role: 'trigger',
       surface: topSecurity.surface,
-      description: topSecurity.title,
     },
     {
       order: 3,
@@ -1664,7 +1526,6 @@ function detectExposedInfrastructureRisk(
       pack: 'money_moment_exposure',
       role: 'consequence',
       surface: topSubdomain.surface,
-      description: 'Risco de alteração não-autorizada de preços, estoque ou dados',
     },
   ];
 
@@ -1674,15 +1535,8 @@ function detectExposedInfrastructureRisk(
     severity: 'critical',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `Painéis administrativos públicos + falhas de segurança = qualquer pessoa pode alterar preços, estoque ou dados de clientes. Risco: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topSubdomain.surface, topSecurity.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Remover acesso público a painéis admin e staging',
-      'Implementar autenticação e IP whitelist',
-      'Corrigir vulnerabilidades de segurança identificadas',
-      'Auditar logs de acesso para atividade suspeita',
-    ],
     confidence: 'confirmed',
   };
 }
@@ -1691,7 +1545,7 @@ function detectExposedInfrastructureRisk(
 
 function detectSubdomainTrustFragmentation(
   findings: CompoundInput[],
-): CompoundFinding | null {
+): CompoundDraft | null {
   const channelFindings = findings.filter(f => CHANNEL_INTEGRITY_PAYMENT_KEYS.has(f.inference_key));
   if (channelFindings.length === 0) return null;
 
@@ -1702,20 +1556,20 @@ function detectSubdomainTrustFragmentation(
   if (trustFindings.length === 0) return null;
 
   const topChannel = channelFindings[0];
-  const topTrust = trustFindings[0];
+  const topTrust = trustFindings.find(f => f !== topChannel);
+  if (!topTrust) return null;
 
   const combinedImpact = Math.round(
     (topChannel.impact_midpoint_cents + topTrust.impact_midpoint_cents) * 1.5,
   );
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topChannel.inference_key,
       pack: topChannel.pack,
       role: 'trigger',
       surface: topChannel.surface,
-      description: topChannel.title,
     },
     {
       order: 2,
@@ -1723,7 +1577,6 @@ function detectSubdomainTrustFragmentation(
       pack: topTrust.pack,
       role: 'trigger',
       surface: topTrust.surface,
-      description: topTrust.title,
     },
     {
       order: 3,
@@ -1731,7 +1584,6 @@ function detectSubdomainTrustFragmentation(
       pack: 'revenue_integrity',
       role: 'consequence',
       surface: topChannel.surface,
-      description: 'Confiança se fragmenta em cada redirect entre subdomínios',
     },
   ];
 
@@ -1741,14 +1593,8 @@ function detectSubdomainTrustFragmentation(
     severity: 'high',
     chain,
     combined_impact_cents: combinedImpact,
-    narrative: `O comprador é jogado entre subdomínios no checkout e cada um parece um site diferente. Confiança se fragmenta em cada redirect. Perda: ${formatDollars(combinedImpact)}/mês.`,
     affected_surfaces: [...new Set([topChannel.surface, topTrust.surface])],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Unificar checkout em domínio principal ou subdomínio consistente',
-      'Manter identidade visual idêntica em todos os passos de pagamento',
-      'Adicionar indicadores de progresso e segurança em cada etapa',
-    ],
     confidence: 'likely',
   };
 }
@@ -1756,7 +1602,7 @@ function detectSubdomainTrustFragmentation(
 function detectBrandImpersonationRevenue(
   findings: CompoundInput[],
   commerceContext: CommerceContext | null,
-): CompoundFinding | null {
+): CompoundDraft | null {
   // Find brand impersonation findings (severity >= high)
   const impersonationFindings = findings.filter(f =>
     BRAND_IMPERSONATION_KEYS.has(f.inference_key) &&
@@ -1771,14 +1617,13 @@ function detectBrandImpersonationRevenue(
     severityRank(b.severity) - severityRank(a.severity),
   )[0];
 
-  const chain: ChainLink[] = [
+  const chain: DraftLink[] = [
     {
       order: 1,
       finding_key: topImpersonation.inference_key,
       pack: topImpersonation.pack,
       role: 'trigger',
       surface: topImpersonation.surface,
-      description: topImpersonation.title,
     },
   ];
 
@@ -1789,7 +1634,6 @@ function detectBrandImpersonationRevenue(
       pack: trustFindings[0].pack,
       role: 'evidence',
       surface: trustFindings[0].surface,
-      description: trustFindings[0].title,
     });
   }
 
@@ -1798,8 +1642,7 @@ function detectBrandImpersonationRevenue(
     finding_key: 'trust_erosion',
     pack: 'revenue_integrity',
     role: 'consequence',
-    surface: '/ (sitewide)',
-    description: 'Impersonation activity is eroding brand trust',
+    surface: '/',
   });
 
   // Impact: heuristic based on severity
@@ -1811,29 +1654,17 @@ function detectBrandImpersonationRevenue(
     ? Math.round(monthlyRevenue * 0.05)
     : Math.round(monthlyRevenue * 0.02);
 
-  const narrative = `Active impersonation detected at ${topImpersonation.surface}. ` +
-    (trustFindings.length > 0
-      ? `Combined with brand inconsistencies on your site, estimated trust erosion: ${formatDollars(impactCents)}/mo.`
-      : `Estimated trust erosion risk: ${formatDollars(impactCents)}/mo.`);
-
   return {
     id: `compound_brand_impersonation_${topImpersonation.surface.replace(/[^a-z0-9]/gi, '_')}`,
     compound_type: 'brand_impersonation_revenue',
     severity: isCritical ? 'critical' : 'high',
     chain,
     combined_impact_cents: impactCents,
-    narrative,
     affected_surfaces: [
       topImpersonation.surface,
       ...trustFindings.map(f => f.surface),
     ],
     packs_involved: [...new Set(chain.map(c => c.pack))],
-    remediation_chain: [
-      'Report impersonating domains to registrars and hosting providers',
-      'Set up brand monitoring for new lookalike domains',
-      'Strengthen brand consistency on your own surfaces',
-      'Add verified brand badges where available',
-    ],
     confidence: trustFindings.length > 0 ? 'likely' : 'heuristic',
   };
 }

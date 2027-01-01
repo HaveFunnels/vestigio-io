@@ -2684,11 +2684,11 @@
 				"packs_involved": "Packs involucrados",
 				"affected_surfaces": "Superficies afectadas",
 				"types": {
-					"security_revenue_chain": "Un problema de seguridad esta rompiendo tu rastreo de ingresos",
-					"ad_promise_reality_behavior": "Tu anuncio promete algo que tu landing page no entrega",
-					"trust_hesitation_revenue": "Senales de confianza ausentes estan causando abandono en el checkout",
-					"post_purchase_chain": "Experiencia post-compra debil esta generando chargebacks",
-					"brand_impersonation_revenue": "Imitacion activa de marca esta erosionando la confianza"
+					"security_revenue_chain": "Problema en un punto sensible, y la medición de ventas tiene fallas",
+					"ad_promise_reality_behavior": "Tu anuncio promete algo que tu página no entrega",
+					"trust_hesitation_revenue": "El comprador duda al momento de pagar",
+					"post_purchase_chain": "Lo que pasa después de la compra no está claro",
+					"brand_impersonation_revenue": "Alguien puede estar usando tu marca fuera de tu sitio"
 				}
 			},
 			"narrative_summary": "<strong>{count}</strong> {count, plural, one {hallazgo cruzado converge} other {hallazgos cruzados convergen}} en <mono>{surface}</mono>",
@@ -3040,6 +3040,7 @@
 			"configure": "Configurar"
 		},
 		"actions": {
+			"perMonth": "/mes",
 			"title": "Acciones",
 			"subtitle": "Cola priorizada de lo que necesita atención",
 			"loading": "Cargando acciones priorizadas...",
@@ -5731,11 +5732,26 @@
 			"intent_decay_time_excessive": "Pasa demasiado tiempo entre que el comprador quiere comprar y puede comprar de verdad"
 		},
 		"compound_type_titles": {
-			"security_revenue_chain": "Un problema de seguridad esta rompiendo tu rastreo de ingresos",
-			"ad_promise_reality_behavior": "Tu anuncio promete algo que tu landing page no entrega",
-			"trust_hesitation_revenue": "Senales de confianza ausentes estan causando abandono en el checkout",
-			"post_purchase_chain": "Experiencia post-compra debil esta generando chargebacks",
-			"brand_impersonation_revenue": "Suplantacion activa de la marca esta erosionando la confianza"
+			"security_revenue_chain": "Problema en un punto sensible, y la medición de ventas tiene fallas",
+			"ad_promise_reality_behavior": "Tu anuncio promete algo que tu página no entrega",
+			"trust_hesitation_revenue": "El comprador duda al momento de pagar",
+			"post_purchase_chain": "Lo que pasa después de la compra no está claro",
+			"brand_impersonation_revenue": "Alguien puede estar usando tu marca fuera de tu sitio",
+			"security_trust_double_exposure": "El checkout tiene un problema de seguridad y da poca confianza",
+			"security_chargeback_compound": "Las fallas de seguridad aumentan el riesgo de disputas de pago",
+			"copy_conversion_paralysis": "Un texto poco claro frena a los compradores antes de convertir",
+			"copy_pricing_confusion": "La página de precios genera confusión y abandono",
+			"vertical_saas_trial_trust": "Quien evalúa el producto no encuentra lo que necesita para decidir",
+			"vertical_ecommerce_size_returns": "La duda sobre la talla genera devoluciones y reembolsos",
+			"vertical_food_friction_chain": "Los obstáculos antes del pedido hacen perder clientes",
+			"performance_conversion_bleed": "Las páginas lentas hacen perder ventas",
+			"mobile_revenue_compound": "La experiencia en el celular hace perder ventas",
+			"stale_content_trust_erosion": "El contenido desactualizado debilita la confianza del comprador",
+			"freshness_brand_decay": "El contenido desactualizado debilita la imagen de la marca",
+			"invisible_commercial_pages": "Las páginas que venden son difíciles de encontrar en la búsqueda",
+			"seo_conversion_misalignment": "La búsqueda y la página no convencen al visitante",
+			"exposed_infrastructure_risk": "Un área interna expuesta crea un riesgo de seguridad",
+			"subdomain_trust_fragmentation": "La dirección de pago da poca confianza al comprador"
 		},
 		"maps": {
 			"names": {

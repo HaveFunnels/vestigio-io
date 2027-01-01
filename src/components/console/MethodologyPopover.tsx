@@ -31,18 +31,25 @@ const BASIS_LABELS: Record<string, { label_pt: string; explain_pt: string }> = {
 	data_driven: {
 		label_pt: "Dados reais",
 		explain_pt:
-			"Calculado a partir dos seus inputs de negócio reais (faturamento mensal, AOV, conversão). Maior confiança.",
+			"Calculado a partir dos dados reais do seu negócio (faturamento mensal, ticket médio, conversão). Maior confiança.",
 	},
 	mixed: {
 		label_pt: "Misto",
 		explain_pt:
-			"Alguns inputs do seu negócio + alguns baselines de categoria. Confiança intermediária.",
+			"Parte vem dos dados do seu negócio, parte de médias da categoria. Confiança intermediária.",
 	},
 	heuristic: {
 		label_pt: "Heurístico",
 		explain_pt:
-			"Onboarding incompleto, usando perfil SMB padrão (R$ 50k/mês, AOV R$ 80, 625 transações). Atualize o perfil em Configurações para subir a confiança.",
+			"Seu perfil está incompleto, então usamos um negócio pequeno típico (R$ 50 mil/mês, ticket médio de R$ 80, 625 transações). Atualize o perfil em Configurações para subir a confiança.",
 	},
+};
+
+const SEVERITY_LABELS: Record<NonNullable<MethodologyData["severity"]>, string> = {
+	critical: "crítica",
+	high: "alta",
+	medium: "média",
+	low: "baixa",
 };
 
 const BASIS_CHIP_CLASS: Record<string, string> = {
@@ -175,7 +182,7 @@ export default function MethodologyPopover(props: MethodologyPopoverProps) {
 							<span className="ml-1 text-[10px] text-content-muted">/mês</span>
 						</div>
 						<div className="mt-0.5 text-[10px] text-content-muted">
-							Midpoint: {formatMoney((props.min + props.max) / 2, sym)}
+							Valor médio: {formatMoney((props.min + props.max) / 2, sym)}
 						</div>
 					</div>
 
@@ -189,7 +196,7 @@ export default function MethodologyPopover(props: MethodologyPopoverProps) {
 							</span>
 							{props.severity && (
 								<span className="text-[10px] uppercase tracking-wider text-content-faint">
-									Severidade: {props.severity}
+									Severidade: {SEVERITY_LABELS[props.severity]}
 								</span>
 							)}
 						</div>
@@ -211,7 +218,7 @@ export default function MethodologyPopover(props: MethodologyPopoverProps) {
 									{props.baseline_metric === "revenue"
 										? "faturamento mensal"
 										: props.baseline_metric === "transactions"
-											? "transações mensais × AOV"
+											? "transações mensais × ticket médio"
 											: props.baseline_metric === "chargeback_rate"
 												? "taxa de chargeback"
 												: "conversão"}
@@ -371,7 +378,7 @@ export function AggregateMethodologyPopover(
 							)}
 							{props.findingCount != null && (
 								<div className="mt-1 text-[10px] text-content-muted">
-									{props.findingCount} {props.findingCount === 1 ? "finding contribui" : "findings contribuem"}
+									{props.findingCount} {props.findingCount === 1 ? "problema contribui" : "problemas contribuem"}
 								</div>
 							)}
 						</div>
@@ -381,7 +388,7 @@ export function AggregateMethodologyPopover(
 							href={props.drillHref}
 							className="inline-block text-[11px] font-medium text-accent hover:underline"
 						>
-							Ver findings subjacentes →
+							Ver os problemas por trás deste número →
 						</a>
 					)}
 				</div>

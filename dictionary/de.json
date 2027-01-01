@@ -2182,6 +2182,7 @@
 			}
 		},
 		"actions": {
+			"perMonth": "/Monat",
 			"title": "Aktionen",
 			"subtitle": "Priorisierte nächste Schritte aus Ihren Befunden",
 			"loading": "Aktionen werden geladen ...",
@@ -3030,11 +3031,11 @@
 				"packs_involved": "Beteiligte Packs",
 				"affected_surfaces": "Betroffene Oberflaechen",
 				"types": {
-					"security_revenue_chain": "Sicherheitsproblem unterbricht Ihr Revenue-Tracking",
-					"ad_promise_reality_behavior": "Ihre Anzeige verspricht etwas, das Ihre Landing Page nicht liefert",
-					"trust_hesitation_revenue": "Fehlende Vertrauenssignale verursachen Checkout-Abbrueche",
-					"post_purchase_chain": "Schwache Post-Purchase-Erfahrung verursacht Chargebacks",
-					"brand_impersonation_revenue": "Aktive Markenimitierung erodiert Vertrauen"
+					"security_revenue_chain": "Problem an einer sensiblen Stelle, und die Umsatzmessung hat Lücken",
+					"ad_promise_reality_behavior": "Ihre Anzeige verspricht etwas, das Ihre Seite nicht einlöst",
+					"trust_hesitation_revenue": "Käufer zögern im Moment der Zahlung",
+					"post_purchase_chain": "Was nach dem Kauf passiert, ist nicht klar",
+					"brand_impersonation_revenue": "Jemand nutzt möglicherweise Ihre Marke außerhalb Ihrer Website"
 				}
 			}
 		},
@@ -4301,11 +4302,26 @@
 			"intent_decay_time_excessive": "Zwischen dem Moment, in dem ein Käufer kaufen will, und dem, in dem er tatsächlich kaufen kann, vergeht zu viel Zeit"
 		},
 		"compound_type_titles": {
-			"security_revenue_chain": "Sicherheitsproblem unterbricht Ihr Revenue-Tracking",
-			"ad_promise_reality_behavior": "Ihre Anzeige verspricht etwas, das Ihre Landing Page nicht liefert",
-			"trust_hesitation_revenue": "Fehlende Vertrauenssignale verursachen Checkout-Abbrueche",
-			"post_purchase_chain": "Schwache Post-Purchase-Erfahrung verursacht Chargebacks",
-			"brand_impersonation_revenue": "Aktive Markennachahmung erodiert das Vertrauen"
+			"security_revenue_chain": "Problem an einer sensiblen Stelle, und die Umsatzmessung hat Lücken",
+			"ad_promise_reality_behavior": "Ihre Anzeige verspricht etwas, das Ihre Seite nicht einlöst",
+			"trust_hesitation_revenue": "Käufer zögern im Moment der Zahlung",
+			"post_purchase_chain": "Was nach dem Kauf passiert, ist nicht klar",
+			"brand_impersonation_revenue": "Jemand nutzt möglicherweise Ihre Marke außerhalb Ihrer Website",
+			"security_trust_double_exposure": "Der Checkout hat ein Sicherheitsproblem und schafft wenig Vertrauen",
+			"security_chargeback_compound": "Sicherheitslücken erhöhen das Risiko von Rückbuchungen",
+			"copy_conversion_paralysis": "Unklare Texte halten Käufer vor dem Kauf auf",
+			"copy_pricing_confusion": "Die Preisseite sorgt für Verwirrung und Abbrüche",
+			"vertical_saas_trial_trust": "Wer das Produkt prüft, findet nicht, was er zur Entscheidung braucht",
+			"vertical_ecommerce_size_returns": "Unsicherheit bei der Größe führt zu Rückgaben und Erstattungen",
+			"vertical_food_friction_chain": "Hürden vor der Bestellung kosten Kunden",
+			"performance_conversion_bleed": "Langsame Seiten kosten Verkäufe",
+			"mobile_revenue_compound": "Die Nutzung auf dem Handy kostet Verkäufe",
+			"stale_content_trust_erosion": "Veraltete Inhalte schwächen das Vertrauen der Käufer",
+			"freshness_brand_decay": "Veraltete Inhalte schwächen das Bild der Marke",
+			"invisible_commercial_pages": "Verkaufsseiten sind in der Suche schwer zu finden",
+			"seo_conversion_misalignment": "Suche und Seite überzeugen den Besucher nicht",
+			"exposed_infrastructure_risk": "Ein offener interner Bereich schafft ein Sicherheitsrisiko",
+			"subdomain_trust_fragmentation": "Die Zahlungsadresse schafft wenig Vertrauen"
 		},
 		"maps": {
 			"names": {

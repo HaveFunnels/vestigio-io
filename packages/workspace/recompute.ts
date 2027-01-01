@@ -1516,7 +1516,7 @@ function* recomputeAllGen(input: MultiPackInput): Generator<string, MultiPackRes
   const opportunityCompression = compressOpportunities(compressibleFindings);
 
   // Wave 4.7: Cross-domain compound findings detection
-  const compoundInputs = buildCompoundInputs(allInferences, valueCases);
+  const compoundInputs = buildCompoundInputs(allInferences, valueCases, translations);
 
   // Wave 7.11 Bug B: Extract behavioral context from evidence for compound findings.
   // This upgrades compound findings like `ad_promise_reality_behavior` from 'heuristic'
@@ -1533,7 +1533,9 @@ function* recomputeAllGen(input: MultiPackInput): Generator<string, MultiPackRes
     break;
   }
 
-  const compoundFindings = detectCompoundFindings(compoundInputs, commerceContext, behavioralContext);
+  const compoundFindings = detectCompoundFindings(
+    compoundInputs, commerceContext, behavioralContext, translations?.locale,
+  );
 
   assembledResult.composites = {
     trust_surface_score: trustSurfaceScore,

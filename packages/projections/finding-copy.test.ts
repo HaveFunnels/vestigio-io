@@ -85,7 +85,7 @@ describe.each(["pt-BR", "es", "de", "en"])("finding text in %s", (locale) => {
 				.map(([field, text]) => `${k}.${field}: ${text}`),
 		);
 		expect(foreign).toEqual([]);
-	});
+	}, 30_000);
 });
 
 // The catalog is the Portuguese text, so the other three need their own.

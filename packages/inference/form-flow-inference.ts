@@ -181,6 +181,7 @@ export function computeFormFlowInferences(input: FormFlowInput): { signals: Sign
         confidence: 80,
         signal_refs: [`signal:form_field_overload_${pageUrl}`],
         reasoning: `The form on ${pageUrl} asks for ${form.field_names.length} fields (${Object.keys(types).join(', ')}). Forms with >7 fields lose ~10-15% completion per extra field. Cut every field that doesn't gate a real downstream decision.`,
+        reasoning_slots: { page: pageUrl, count: form.field_names.length },
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       } as any);
@@ -265,6 +266,7 @@ export function computeFormFlowInferences(input: FormFlowInput): { signals: Sign
       confidence: 75,
       signal_refs: [`signal:checkout_multi_step_friction_${chain.steps[0]}`],
       reasoning: `Visitors going from ${chain.steps[0]} to payment traverse ${chain.steps.length} pages with form interactions. Each extra step typically drops 10-15% completion. Combine non-essential steps (e.g. shipping + billing) into a single form to reduce friction.`,
+      reasoning_slots: { start: chain.steps[0], count: chain.steps.length },
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     } as any);
@@ -306,6 +308,7 @@ export function computeFormFlowInferences(input: FormFlowInput): { signals: Sign
       confidence: 85,
       signal_refs: [`signal:checkout_external_handoff_${lastStep}`],
       reasoning: `The final checkout step on ${lastStep} hands the buyer off to ${chain.finalHost} (different domain than ${input.rootDomain}). Trust drops at the handoff. Buyers can't tell if it's a phishing redirect. Either move checkout to a subdomain (checkout.${input.rootDomain}) or surface the partner's brand explicitly before redirect.`,
+      reasoning_slots: { page: lastStep, host: chain.finalHost, root: input.rootDomain },
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     } as any);

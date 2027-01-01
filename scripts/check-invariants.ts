@@ -164,13 +164,14 @@ const INVARIANTS: Invariant[] = [
       // ("Vestigio . analise do ciclo", "R$ 99/mes . Garantia 4x")
       // rather than punctuation in prose. Those are a design decision,
       // not a copy defect.
-      const dictPath = path.join(ROOT, "dictionary", "pt-BR.json");
-      if (fs.existsSync(dictPath)) {
+      for (const loc of ["pt-BR", "en", "es", "de"]) {
+        const dictPath = path.join(ROOT, "dictionary", `${loc}.json`);
+        if (!fs.existsSync(dictPath)) continue;
         const walkJson = (node: unknown, at: string) => {
           if (typeof node === "string") {
             if (node.trim() === "\u2014") return;
             if (node.includes("\u2014") || node.includes("\u00b7")) {
-              offenders.push(`dictionary/pt-BR.json ${at}  ${node.slice(0, 80)}`);
+              offenders.push(`dictionary/${loc}.json ${at}  ${node.slice(0, 80)}`);
             }
           } else if (Array.isArray(node)) {
             node.forEach((v, i) => walkJson(v, `${at}[${i}]`));
@@ -192,111 +193,53 @@ const INVARIANTS: Invariant[] = [
     },
   },
   {
-    name: "reasoning templates never splice an untranslated slot value",
+    name: "every explanation exists in the four languages and prints no raw code",
     check: () => {
-      // `severity` arrives from the packs as 'high' / 'medium' /
-      // 'critical'. 25 of the 38 reasoning templates interpolate it,
-      // so a fully translated Portuguese template still rendered
-      // "Severidade do vazamento de receita: high." The fix is a
-      // value lookup (engine.reasoning_slot_values), and this keeps it
-      // complete: any slot a template interpolates whose values are
-      // known English tokens must have a translation for each one.
-      const SEVERITY_TOKENS = ["critical", "high", "medium", "low", "none", "info"];
+      // Two lines reached a paying customer before this rule: "Severidade
+      // do vazamento de receita: high." (the pack stores severity as an
+      // English word, so a text may choose a branch by it, never print
+      // it) and "principalmente entre {pairLabel}" (the pack calls it
+      // `pair`). Which values each pack stores is checked against the
+      // packs in packages/projections/reasoning-text.test.ts.
+      const read = (loc: string): Record<string, string> =>
+        JSON.parse(fs.readFileSync(path.join(ROOT, "dictionary", `${loc}.json`), "utf8"))
+          .engine?.reasoning_templates ?? {};
+      const source = read("pt-BR");
       const offenders: string[] = [];
-      for (const loc of ["pt-BR", "es", "de"]) {
-        const f = path.join(ROOT, "dictionary", `${loc}.json`);
-        if (!fs.existsSync(f)) continue;
-        const engine = JSON.parse(fs.readFileSync(f, "utf8")).engine ?? {};
-        const templates: Record<string, string> = engine.reasoning_templates ?? {};
-        const usesSeverity = Object.entries(templates).filter(([, v]) =>
-          v.includes("{severity}"),
-        );
-        if (usesSeverity.length === 0) continue;
-        const mapped: Record<string, string> =
-          engine.reasoning_slot_values?.severity ?? {};
-        const missing = SEVERITY_TOKENS.filter((t) => !mapped[t]);
-        if (missing.length > 0) {
-          offenders.push(
-            `${loc}: ${usesSeverity.length} template(s) interpolate {severity} but ` +
-              `reasoning_slot_values.severity lacks ${missing.join(", ")}`,
-          );
+      for (const loc of ["en", "pt-BR", "es", "de"]) {
+        const mine = read(loc);
+        for (const key of Object.keys(source)) {
+          if (!mine[key]) offenders.push(`${loc}: ${key} has no text`);
         }
-      }
-      if (offenders.length === 0) return null;
-      return (
-        `untranslated slot values would reach the customer:\n  ` +
-        offenders.join("\n  ") +
-        `\n  Add the missing words under engine.reasoning_slot_values in each dictionary.`
-      );
-    },
-  },
-  {
-    name: "every reasoning template interpolates a slot the pack emits",
-    check: () => {
-      // I shipped "principalmente entre {pairLabel}" to a paying
-      // customer. The pack emits reasoning_slots: { severity, pair,
-      // count }, so the slot is named `pair`; {pairLabel} matched
-      // nothing and the literal brace text went into the document.
-      // Three independent reviewers of that plan caught it, including
-      // the least technical one.
-      //
-      // resolveReasoning substitutes only the keys present in
-      // reasoning_slots, so any other placeholder survives into the
-      // rendered prose. That makes a name mismatch invisible in code
-      // review and visible to the customer, which is the wrong way
-      // round.
-      const packsDir = path.join(ROOT, "packages/inference/packs");
-      const emitted = new Map<string, Set<string>>();
-      for (const file of fs.readdirSync(packsDir)) {
-        if (!file.endsWith(".ts") || file.includes(".test.")) continue;
-        const src = fs.readFileSync(path.join(packsDir, file), "utf8");
-        // Each createInference carries both the key and its slots.
-        for (const m of src.matchAll(
-          /inference_key:\s*'([a-z0-9_]+)'([\s\S]{0,4000}?)reasoning_slots:\s*\{([^}]*)\}/g,
-        )) {
-          const key = m[1];
-          // Slot names are the object's own keys, before any colon.
-          const names = [...m[3].matchAll(/([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g)].map((x) => x[1]);
-          const bare = [...m[3].matchAll(/(?:^|,)\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*(?=,|$)/g)].map(
-            (x) => x[1],
-          );
-          const set = emitted.get(key) ?? new Set<string>();
-          for (const n of [...names, ...bare]) set.add(n);
-          emitted.set(key, set);
-        }
-      }
-      if (emitted.size === 0) {
-        return "could not parse any reasoning_slots out of packages/inference/packs";
-      }
-
-      const offenders: string[] = [];
-      for (const loc of ["pt-BR", "es", "de"]) {
-        const f = path.join(ROOT, "dictionary", `${loc}.json`);
-        if (!fs.existsSync(f)) continue;
-        const templates: Record<string, string> =
-          JSON.parse(fs.readFileSync(f, "utf8")).engine?.reasoning_templates ?? {};
-        for (const [key, tpl] of Object.entries(templates)) {
-          const slots = emitted.get(key);
-          // No slots parsed for this key means the engine interpolates
-          // nothing, so a placeholder would also survive; but a key the
-          // packs build dynamically has no literal to find, so only
-          // check keys we positively know the slots for.
-          if (!slots) continue;
-          for (const m of tpl.matchAll(/\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g)) {
-            if (!slots.has(m[1])) {
-              offenders.push(
-                `${loc}: ${key} uses {${m[1]}}, pack emits ${[...slots].sort().join(", ")}`,
-              );
-            }
+        for (const [key, text] of Object.entries(mine)) {
+          if (!source[key]) offenders.push(`${loc}: ${key} does not exist in pt-BR`);
+          if (text.includes("{severity}")) offenders.push(`${loc}: ${key} prints {severity}`);
+          if (text.includes("'")) {
+            offenders.push(`${loc}: ${key} has an ASCII apostrophe, which ICU reads as a quote`);
           }
         }
       }
       if (offenders.length === 0) return null;
-      return (
-        `${offenders.length} template placeholder(s) no pack fills:\n  ` +
-        offenders.join("\n  ") +
-        `\n  An unmatched placeholder renders as literal braces to the customer.`
-      );
+      return `engine.reasoning_templates:\n  ` + offenders.slice(0, 15).join("\n  ");
+    },
+  },
+  {
+    name: "no dictionary key contains a dot",
+    check: () => {
+      // next-intl reads a dot as nesting and rejects the whole file, so
+      // one such key ("*.domain") takes down every page, not one label.
+      const offenders: string[] = [];
+      const walk = (node: unknown, at: string, loc: string): void => {
+        if (!node || typeof node !== "object") return;
+        for (const [key, value] of Object.entries(node)) {
+          if (key.includes(".")) offenders.push(`dictionary/${loc}.json ${at} > ${key}`);
+          walk(value, `${at}/${key}`, loc);
+        }
+      };
+      for (const loc of ["en", "pt-BR", "es", "de"]) {
+        walk(JSON.parse(fs.readFileSync(path.join(ROOT, "dictionary", `${loc}.json`), "utf8")), "", loc);
+      }
+      return offenders.length === 0 ? null : offenders.join("\n  ");
     },
   },
   {

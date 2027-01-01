@@ -7,6 +7,8 @@ import { ensureContext, loadFindings, loadActions, loadChangeReport, loadWorkspa
 import { AppProviders } from "./providers";
 import { syncUserLocale } from "@/libs/sync-locale";
 import { loadEngineTranslations } from "@/lib/engine-translations";
+import { localizeFindings } from "../../../packages/projections/localize";
+import { getTranslations } from "next-intl/server";
 import { touchEnvActivity, resumeIfPaused } from "@/libs/env-activity";
 import { getServerSession, type Session } from "next-auth";
 import { authOptions } from "@/libs/auth";
@@ -119,11 +121,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 		const cached = orgCtx.envId ? await loadProjectionsCacheForEnv(orgCtx.envId) : null;
 		if (cached) {
 			usedCacheFastPath = true;
+			// The cycle wrote these in the language of its day; whoever is
+			// reading may have another one now.
+			const findings = localizeFindings(cached.findings, engineTranslations);
+			const workspaces = cached.workspaces.map((w) => ({
+				...w,
+				name: engineTranslations?.workspace_names?.[w.type] ?? w.name,
+				findings: localizeFindings(w.findings ?? [], engineTranslations),
+			}));
 			mcpData = {
-				findings: cached.findings.length === 0 ? { status: "empty" } : { status: "ready", data: cached.findings },
+				findings: findings.length === 0 ? { status: "empty" } : { status: "ready", data: findings },
 				actions: cached.actions.length === 0 ? { status: "empty" } : { status: "ready", data: cached.actions },
 				changeReport: cached.change_report ? { status: "ready", data: cached.change_report } : { status: "empty" },
-				workspaces: cached.workspaces.length === 0 ? { status: "empty" } : { status: "ready", data: cached.workspaces },
+				workspaces: workspaces.length === 0 ? { status: "empty" } : { status: "ready", data: workspaces },
 				maps: cached.maps.length === 0 ? { status: "empty" } : { status: "ready", data: cached.maps },
 				currency: orgCtx.currency,
 			envId: orgCtx.envId ?? null,
@@ -222,7 +232,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 			} catch (err) {
 				const msg = err instanceof Error ? err.message : String(err);
 				console.error(`[layout] ensureContext failed — rendering error state instead of crashing:`, msg);
-				const reason = `Engine não conseguiu carregar dados deste ambiente. Equipe foi notificada. (${msg.slice(0, 120)})`;
+				const reason = (await getTranslations("console.common"))("load_failed");
 				mcpData = {
 					findings: { status: "error", message: reason },
 					actions: { status: "error", message: reason },
@@ -280,7 +290,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 			console.error(`[layout] inventory preload failed:`, msg);
 			mcpData.inventory = {
 				status: "error",
-				message: `Inventário indisponível neste momento (${msg.slice(0, 100)})`,
+				message: (await getTranslations("console.common"))("inventory_failed"),
 			} as any;
 		}
 	}

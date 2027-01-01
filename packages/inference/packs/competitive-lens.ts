@@ -38,6 +38,7 @@ import {
 	Scoping,
 	IdGenerator,
 	makeRef,
+	ReasoningPart,
 } from "../../domain";
 import { createInference } from "../shared/builders";
 import type { PackInput } from "../shared/types";
@@ -82,11 +83,7 @@ function inferCopyMirrorDetected(
 						? "Padrão emergindo no mercado: outros estão copiando sua posição (ou todos chegaram à mesma frase paralelamente). Considere um teste A/B substituindo a hero por um ângulo que só você consegue defender. Diferencial-de-produto concreto, prova social específica, ou um novo verbo de ação."
 						: `Pode ser coincidência (vocabulário padrão da categoria) ou cópia legítima de ${topDomain}. Monitore. Se um segundo competidor adotar nos próximos ciclos, o sinal cresce de severidade.`
 			}`,
-			reasoning_slots: {
-				count: String(competitorCount),
-				top_domain: topDomain,
-				severity,
-			},
+			reasoning_slots: { count: competitorCount, top_domain: topDomain, severity },
 		}),
 	];
 }
@@ -108,13 +105,27 @@ function inferTrustPostureLag(
 	// Identify the weakest sub-eixo from existing signals so the
 	// reasoning can name what's most penalizing you.
 	const weaknesses: string[] = [];
-	if (byKey.has("email.dmarc_absent")) weaknesses.push("DMARC ausente");
-	else if (byKey.has("email.dmarc_policy_weak"))
+	const parts: ReasoningPart[] = [];
+	if (byKey.has("email.dmarc_absent")) {
+		weaknesses.push("DMARC ausente");
+		parts.push({ part: "dmarc_missing" });
+	}
+	else if (byKey.has("email.dmarc_policy_weak")) {
 		weaknesses.push("DMARC fraco (p=none ou p=quarantine)");
-	if (byKey.has("email.spf_absent")) weaknesses.push("SPF ausente");
-	if (byKey.has("hsts_missing")) weaknesses.push("HSTS ausente");
-	if (byKey.has("csp_missing_or_weak"))
+		parts.push({ part: "dmarc_weak" });
+	}
+	if (byKey.has("email.spf_absent")) {
+		weaknesses.push("SPF ausente");
+		parts.push({ part: "spf_missing" });
+	}
+	if (byKey.has("hsts_missing")) {
+		weaknesses.push("HSTS ausente");
+		parts.push({ part: "hsts_missing" });
+	}
+	if (byKey.has("csp_missing_or_weak")) {
 		weaknesses.push("CSP ausente ou fraco");
+		parts.push({ part: "csp_missing_or_weak" });
+	}
 	const weaknessSummary =
 		weaknesses.length > 0
 			? `Subdomínios que mais penalizam: ${weaknesses.slice(0, 3).join(", ")}.`
@@ -134,12 +145,7 @@ function inferTrustPostureLag(
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `Seu trust posture composite está ${bucket} (${delta} pontos) abaixo da mediana dos concorrentes que você monitora. ${description}. ${weaknessSummary} O score combina 4 eixos observáveis (security headers HTTP, DMARC, SPF, HSTS). Cada eixo vale 25% do total. Em B2B esse é o sinal silencioso que separa "fornecedor sério" de "site qualquer um" antes do prospect chegar a falar com vendas. Atacar o eixo mais fraco primeiro normalmente fecha 60-70% do gap.`,
-			reasoning_slots: {
-				delta: String(delta),
-				bucket,
-				severity,
-				weaknesses: weaknesses.slice(0, 3).join(", ") || "n/a",
-			},
+			reasoning_slots: { delta, bucket, severity, factors: parts.slice(0, 3) },
 		}),
 	];
 }
@@ -184,12 +190,7 @@ function inferBrandSerpEncroachment(
 						: `Múltiplos concorrentes ocupam o espaço da sua marca. Sua SERP de marca está saturada. Produza páginas próprias respondendo às top-related queries ("vs", "review", "preço", "alternativas") pra retomar posições.`
 					: `Encroachment leve. Monitore. Se mais um competidor entrar nos próximos ciclos ou subir pra top-3, o sinal escala. Considere publicar conteúdo institucional na home (FAQ, comparativos, depoimentos) que ranqueie pela sua marca antes de competidores chegarem.`
 			}`,
-			reasoning_slots: {
-				count: String(encroacherCount),
-				best_rank: String(bestRank),
-				top_host: topHost,
-				severity,
-			},
+			reasoning_slots: { count: encroacherCount, best_rank: bestRank, top_host: topHost, severity },
 		}),
 	];
 }
@@ -234,12 +235,7 @@ function inferSerpOverlapDetected(
 						? "concentração emergindo. Avalie cada um: se ranqueiam acima de você em queries com intenção de compra, é hora de fortalecer landing pages pra essas queries específicas."
 						: "campo ainda amplo. Marque os mais ranqueados como concorrentes pra entrar no monitoramento de copy mirror + trust posture dos próximos ciclos."
 			}. ${overlapCount > 0 ? "Os candidatos já foram adicionados ao Radar como 'Auto-descobertos'. Abra a Lente Competitiva pra pinar os que importam." : ""}`,
-			reasoning_slots: {
-				count: String(overlapCount),
-				top_host: topHost,
-				top_queries: String(topQueries),
-				severity,
-			},
+			reasoning_slots: { count: overlapCount, top_host: topHost, top_queries: topQueries, severity },
 		}),
 	];
 }
@@ -294,12 +290,7 @@ function inferSurfaceGapDetected(
 						? `Padrão emergindo: competidores estão consolidando expectativas que você ainda não atende. Comece pela categoria de maior peso (${topCategoryLabel}). Incorporá-la na hero ou header pode mover percepção de "produto incompleto" pra "produto sério" sem custo de produto.`
 						: `Gap baixo mas visível. Vale ler o detalhe e decidir caso-a-caso quais categorias entram no roadmap próximo. Algumas podem ser falsa percepção (você tem o feature/política, só não comunica).`
 			}`,
-			reasoning_slots: {
-				gap_count: String(gapCount),
-				weighted_score: String(weightedScore),
-				top_category: topCategoryLabel,
-				severity,
-			},
+			reasoning_slots: { gap_count: gapCount, weighted_score: String(weightedScore), top_category: topCategoryLabel, severity },
 		}),
 	];
 }

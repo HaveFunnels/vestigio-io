@@ -14,7 +14,7 @@ import BasisChip, { stepBasis } from "../BasisChip";
 import AnnotatedScreenshot from "../AnnotatedScreenshot";
 import { usePlanShotDecoration } from "../PlanScreenshotContext";
 import { ActionListBody, FindingListBody } from "../drawer-bodies";
-import { humanizeSurfaceLabel } from "@/lib/surface-label";
+import { useSurfaceLabel } from "@/lib/surface-label";
 import {
 	buildPlanHash,
 	parsePlanHash,
@@ -1004,7 +1004,10 @@ interface SurfaceGroup {
 // negativa.
 const CROSS_SITE_LABEL_PT = "Atravessa todas as páginas";
 
-function groupStepsBySurface(steps: NextStep[]): SurfaceGroup[] {
+function groupStepsBySurface(
+	steps: NextStep[],
+	surfaceLabel: (surface: string) => string,
+): SurfaceGroup[] {
 	// Primary surface = first entry of affectedSurfaces (highest finding
 	// count). Steps with no affectedSurfaces go to a "Cross-site" bucket
 	// at the top so the customer sees systemic work isn't hidden.
@@ -1031,7 +1034,7 @@ function groupStepsBySurface(steps: NextStep[]): SurfaceGroup[] {
 		const totalImpact = list.reduce((a, s) => a + (s.combinedImpact?.midpoint ?? 0), 0);
 		return {
 			surface,
-			label: humanizeSurfaceLabel(surface),
+			label: surfaceLabel(surface),
 			steps: list,
 			totalImpact,
 		};
@@ -1063,6 +1066,7 @@ interface StepInGroupProps {
 }
 
 function StepInGroup({ step, primarySurface }: StepInGroupProps) {
+	const surfaceLabel = useSurfaceLabel();
 	const { currency } = useMcpData();
 	const impact = step.combinedImpact?.midpoint ?? 0;
 	const isDone = step.status === "done";
@@ -1101,7 +1105,7 @@ function StepInGroup({ step, primarySurface }: StepInGroupProps) {
 									key={s.surface}
 									className="font-mono text-[11px] text-content-muted"
 								>
-									{humanizeSurfaceLabel(s.surface)}
+									{surfaceLabel(s.surface)}
 								</span>
 							))}
 						</div>
@@ -1165,6 +1169,7 @@ export default function NextSteps({
 	groupBySurface = false,
 }: Props) {
 	const { currency } = useMcpData();
+	const surfaceLabel = useSurfaceLabel();
 	const [expanded, setExpanded] = useState(false);
 	// E2 — split the queue into ONE main move + supporting moves. The
 	// section used to render "top 3 expanded + collapsible rest" with no
@@ -1182,7 +1187,7 @@ export default function NextSteps({
 	// untouched; only this section changes. Cross-page steps get an
 	// "afeta também" badge so the systemic story is still visible.
 	if (groupBySurface) {
-		const groups = groupStepsBySurface(steps);
+		const groups = groupStepsBySurface(steps, surfaceLabel);
 		return (
 			<motion.section
 				initial={{ opacity: 0, y: 16 }}

@@ -15,6 +15,8 @@ export {
 	type VerificationPlanTemplate,
 	type VerificationStrategyKey,
 } from './verification-plan-template';
+export { localizeFindings } from './localize';
+export { renderReasoning } from './reasoning-text';
 export * from './types';
 export {
 	analyzeTrends,

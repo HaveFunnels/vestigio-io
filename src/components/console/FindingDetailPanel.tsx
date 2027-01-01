@@ -23,7 +23,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { formatDate } from "@/lib/format-date";
 import { renderRichText } from "@/lib/rich-text";
-import { humanizeSurfaceLabel } from "@/lib/surface-label";
+import { useSurfaceLabel } from "@/lib/surface-label";
 import Link from "next/link";
 import type {
 	FindingProjection,
@@ -45,8 +45,7 @@ import ImpactBadge from "@/components/console/ImpactBadge";
 import VerificationPanel from "@/components/console/VerificationPanel";
 import VerificationSufficiencyWarning from "@/components/console/VerificationSufficiencyWarning";
 import FixWithAiSection from "@/components/console/actions/FixWithAiSection";
-import CausalTimeline from "@/components/console/CausalTimeline";
-import { translateEngineCopy, translateFindingField } from "@/lib/engine-i18n";
+import { fmtCurrencyUnits } from "@/lib/format-currency";
 
 export interface FindingDetailPanelProps {
 	finding: FindingProjection;
@@ -75,37 +74,13 @@ export default function FindingDetailPanel({
 	const tc = useTranslations("console.common");
 	const tp = useTranslations("console.copilot.shared_prompts");
 	const tFix = useTranslations("console.actions.fix_with_ai");
-	const tEngine = useTranslations("engine");
+	const tStatus = useTranslations("console.actions.statuses");
+	const surfaceLabel = useSurfaceLabel();
 	const locale = useLocale();
 	const router = useRouter();
 	const copilot = useCopilot();
 	const mcpData = useMcpData();
 	const isFull = variant === "full";
-	const translatedEffect = translateFindingField(
-		finding,
-		"effect",
-		finding.effect,
-		tEngine
-	) as string;
-	const translatedRootCause = translateFindingField(
-		finding,
-		"root_cause",
-		finding.root_cause,
-		tEngine
-	) as string;
-	const translatedReasoning = translateFindingField(
-		finding,
-		"reasoning",
-		finding.reasoning,
-		tEngine
-	) as string;
-	const translatedRemediation = translateFindingField(
-		finding,
-		"remediation_steps",
-		finding.remediation_steps,
-		tEngine
-	) as string[];
-
 	// Resolve full ActionProjection(s) from lightweight action_refs
 	const linkedActions = useMemo<ActionProjection[]>(() => {
 		if (finding.action_refs.length === 0) return [];
@@ -158,10 +133,6 @@ export default function FindingDetailPanel({
 		const k = `pack_labels.${key}`;
 		return tc.has(k) ? tc(k) : humanizePackKey(key);
 	}
-	// Wave 23.2 — cleanSurface foi substituído por humanizeSurfaceLabel
-	// importado de @/lib/surface-label, que faz mais: traduz paths pra
-	// pt-BR + traduz parenthetical quando reconhece + estrutura arrows.
-
 	const impactTypeLabels: Record<string, string> = {
 		revenue_loss: tc("impact_types.revenue_loss"),
 		conversion_loss: tc("impact_types.conversion_loss"),
@@ -185,9 +156,7 @@ export default function FindingDetailPanel({
 			{/* Summary + badges */}
 			<DrawerSection title={td("summary")} accent={severityAccent}>
 				<p className='text-sm text-content-secondary'>
-					{renderRichText(
-						translateEngineCopy(finding.inference_key, finding.cause, tEngine)
-					)}
+					{renderRichText(finding.cause)}
 				</p>
 				<div className='mt-2 flex flex-wrap items-center gap-2'>
 					{finding.polarity === "positive" ? (
@@ -206,7 +175,7 @@ export default function FindingDetailPanel({
 					</span>
 					{finding.surface && (
 						<span className='rounded-sm border border-edge px-2 py-0.5 text-xs text-content-muted'>
-							{humanizeSurfaceLabel(finding.surface)}
+							{surfaceLabel(finding.surface)}
 						</span>
 					)}
 				</div>
@@ -247,20 +216,28 @@ export default function FindingDetailPanel({
 								{action.title}
 								{action.status && (
 									<span className='ml-auto text-[10px] text-content-faint'>
-										{action.status}
+										{tStatus.has(action.status)
+											? tStatus(action.status)
+											: action.status}
 									</span>
 								)}
 							</Link>
 						))}
 						{finding.opportunity_ref && (
 							<div className='rounded-md border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-xs text-emerald-600 dark:text-emerald-400'>
-								{finding.opportunity_ref.hypothesis}
-								{finding.opportunity_ref.value_range && (
+								{td("opportunity")}
+								{(finding.opportunity_ref.value_range?.max ?? 0) > 0 && (
 									<span className='ml-1 font-mono text-[10px]'>
-										${finding.opportunity_ref.value_range.min.toLocaleString()}
-										-$
-										{finding.opportunity_ref.value_range.max.toLocaleString()}
-										/mo
+										{fmtCurrencyUnits(
+											finding.opportunity_ref.value_range!.min,
+											mcpData.currency
+										)}
+										{" – "}
+										{fmtCurrencyUnits(
+											finding.opportunity_ref.value_range!.max,
+											mcpData.currency
+										)}
+										{tc("per_month_short")}
 									</span>
 								)}
 							</div>
@@ -269,13 +246,9 @@ export default function FindingDetailPanel({
 				</DrawerSection>
 			)}
 
-			{/* Bundle C — Causal Timeline. Self-hide quando não há
-			    envId resolvível OU quando a reconstrução não retorna
-			    cadeia (UI dá empty state explícito quando aplicável). */}
-			<CausalTimeline findingId={finding.id} />
-
 			{/* Suppression Callout */}
-			{finding.suppression_context?.is_suppressed && (
+			{finding.suppression_context?.is_suppressed &&
+				finding.suppression_context.visibility !== "visible" && (
 				<DrawerStatBox accent='warning'>
 					<div className='px-4 py-3'>
 						<div className='mb-1 flex items-center gap-2'>
@@ -283,32 +256,34 @@ export default function FindingDetailPanel({
 								{td("suppressed")}
 							</span>
 							<span className='rounded-sm border border-amber-500/20 bg-amber-500/10 px-1.5 py-0.5 text-[10px] text-amber-600 dark:text-amber-400'>
-								{finding.suppression_context.visibility}
+								{td(`suppression.labels.${finding.suppression_context.visibility}`)}
 							</span>
 						</div>
 						<p className='text-xs text-amber-600/80 dark:text-amber-300/80'>
-							{finding.suppression_context.explanation}
+							{td(
+								`suppression.explanations.${finding.suppression_context.visibility}`
+							)}
 						</p>
 					</div>
 				</DrawerStatBox>
 			)}
 
 			{/* Effect */}
-			{translatedEffect && (
+			{finding.effect && (
 				<DrawerSection title={td("effect")}>
 					<p className='text-sm text-content-muted'>
-						{renderRichText(translatedEffect)}
+						{renderRichText(finding.effect)}
 					</p>
 				</DrawerSection>
 			)}
 
 			{/* Root Cause */}
-			{translatedRootCause && (
+			{finding.root_cause && (
 				<DrawerSection title={td("root_cause")}>
 					<DrawerStatBox>
 						<div className='px-4 py-3'>
 							<span className='text-sm font-medium text-content-secondary'>
-								{renderRichText(translatedRootCause)}
+								{renderRichText(finding.root_cause)}
 							</span>
 						</div>
 					</DrawerStatBox>
@@ -324,7 +299,7 @@ export default function FindingDetailPanel({
 				<DrawerStatBox>
 					<div className='px-4 py-3'>
 						<p className='text-sm leading-relaxed text-content-secondary'>
-							{renderRichText(translatedReasoning)}
+							{renderRichText(finding.reasoning)}
 						</p>
 					</div>
 				</DrawerStatBox>
@@ -388,9 +363,9 @@ export default function FindingDetailPanel({
 			{isFull && finding.polarity !== "positive" && (
 				<DrawerSection title={td("remediation")} accent={severityAccent}>
 					<DrawerStatBox accent={severityAccent}>
-						{translatedRemediation.length > 0 ? (
+						{finding.remediation_steps?.length ? (
 							<ol className='list-none space-y-2 px-4 py-3'>
-								{translatedRemediation.map((step, i) => (
+								{finding.remediation_steps.map((step, i) => (
 									<li
 										key={i}
 										className='flex items-start gap-3 text-sm leading-relaxed text-content-secondary'

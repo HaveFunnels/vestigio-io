@@ -33,5 +33,17 @@ export interface Inference extends Timestamped {
    * translated reasoning template and interpolate these values.
    * The `reasoning` field remains as the English fallback.
    */
-  reasoning_slots?: Record<string, string | number>;
+  reasoning_slots?: ReasoningSlots;
 }
+
+/**
+ * One item of a list whose members depend on what was found ("no
+ * refund policy", "3 broken forms"). `part` is a code, looked up in
+ * `engine.reasoning_parts`; `n` is the number that goes with it.
+ */
+export interface ReasoningPart {
+  part: string;
+  n?: number;
+}
+
+export type ReasoningSlots = Record<string, string | number | ReasoningPart[]>;

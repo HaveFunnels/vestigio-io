@@ -7,7 +7,7 @@ import { ChevronDown, ExternalLink } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import { fmtCurrencyUnits } from "@/lib/format-currency";
-import { humanizeSurfaceLabel } from "@/lib/surface-label";
+import { useSurfaceLabel } from "@/lib/surface-label";
 import { useMcpData } from "@/components/app/McpDataProvider";
 import type {
 	FindingProjection,
@@ -263,44 +263,12 @@ interface FindingListProps {
 	onExpandedChange?: (key: string | null) => void;
 }
 
-// Re-translate an engine string at render time using the dict in the
-// current request locale. Engine writes finding text in the locale that
-// was loaded when the audit ran; if the audit ran in English (legacy
-// envs, missed locale propagation), this is the rescue path that still
-// shows the right title on a pt-BR plan. Falls back to the projection
-// value when no translation exists.
-function useEngineTranslator() {
-	const tEngine = useTranslations("engine");
-	return {
-		title: (inferenceKey: string, fallback: string) => {
-			if (tEngine.has(`inference_titles.${inferenceKey}`)) {
-				return tEngine(`inference_titles.${inferenceKey}`);
-			}
-			if (tEngine.has(`dynamic_titles.${inferenceKey}`)) {
-				const dyn = tEngine(`dynamic_titles.${inferenceKey}`);
-				if (!dyn.includes("{")) return dyn;
-			}
-			if (tEngine.has(`root_cause_titles.${inferenceKey}`)) {
-				return tEngine(`root_cause_titles.${inferenceKey}`);
-			}
-			// Defensive fallback: when fallback IS the raw inference_key
-			// (some legacy stored plans persisted the snake_case key as the
-			// finding title), at least humanize to Title Case so the
-			// customer doesn't see "trust boundary crossed".
-			if (/^[a-z][a-z0-9_]+$/.test(fallback)) {
-				return fallback
-					.replace(/_/g, " ")
-					.replace(/\b\w/g, (c) => c.toUpperCase());
-			}
-			return fallback;
-		},
-		rootCause: (inferenceKey: string, fallback: string | null) => {
-			if (tEngine.has(`root_cause_titles.${inferenceKey}`)) {
-				return tEngine(`root_cause_titles.${inferenceKey}`);
-			}
-			return fallback;
-		},
-	};
+// Findings arrive in the reader's language (localizeFindings, in the app
+// layout). Some old stored ones carry the raw inference_key as title:
+// those are at least made readable.
+function readableTitle(title: string): string {
+	if (!/^[a-z][a-z0-9_]+$/.test(title)) return title;
+	return title.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 export function FindingListBody({
@@ -430,10 +398,10 @@ function FindingCard({
 	useEffect(() => {
 		setOpen(defaultOpen);
 	}, [defaultOpen]);
-	const t = useEngineTranslator();
+	const surfaceLabel = useSurfaceLabel();
 
-	const title = t.title(finding.inference_key, finding.title);
-	const rootCause = t.rootCause(finding.inference_key, finding.root_cause);
+	const title = readableTitle(finding.title);
+	const rootCause = finding.root_cause;
 	const min = finding.impact?.monthly_range?.min ?? 0;
 	const max = finding.impact?.monthly_range?.max ?? 0;
 	const mid = finding.impact?.midpoint ?? 0;
@@ -526,7 +494,7 @@ function FindingCard({
 										<>
 											<Sep />
 											<span className="truncate text-[10.5px]">
-												{humanizeSurfaceLabel(finding.surface)}
+												{surfaceLabel(finding.surface)}
 											</span>
 										</>
 									)}
@@ -592,10 +560,10 @@ function FindingCard({
 											url={screenshotMatch.url}
 											alt={
 												finding.surface
-													? `Captura de ${humanizeSurfaceLabel(finding.surface)}`
+													? `Captura de ${surfaceLabel(finding.surface)}`
 													: "Captura da página"
 											}
-											caption={`Sua página${finding.surface ? `, ${humanizeSurfaceLabel(finding.surface)}` : ""}`}
+											caption={`Sua página${finding.surface ? `, ${surfaceLabel(finding.surface)}` : ""}`}
 											meta={shotDecoration.meta}
 											measuredNote={shotDecoration.note}
 											collapsedMaxH={220}

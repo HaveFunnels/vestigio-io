@@ -47,7 +47,7 @@ function inferCheckoutAbandonmentRevenueLeak(byKey: Map<string, Signal>, scoping
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `Checkout abandonment rate is ${sig.numeric_value}%. Every abandoned cart is revenue that reached the final step and walked away. At this rate, your checkout is the single largest revenue leak in the business. More than any marketing problem or product issue.`,
-    reasoning_slots: { severity },
+    reasoning_slots: { severity, rate: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -85,7 +85,7 @@ function inferHighRefundRateErodingRevenue(byKey: Map<string, Signal>, scoping: 
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `Refund rate of ${sig.numeric_value}% is eating into revenue. Each refund costs the sale plus processing fees, shipping, and operational time. A refund rate this high signals a systemic gap between what the buyer expected and what they received.`,
-    reasoning_slots: { severity },
+    reasoning_slots: { severity, rate: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -104,7 +104,7 @@ function inferSinglePaymentGatewayRisk(byKey: Map<string, Signal>, scoping: Scop
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `${sig.numeric_value}% of transactions flow through a single payment gateway. A single point of failure for all revenue. One gateway outage, rate limit, or policy change stops every transaction until resolved. No fallback means zero revenue during downtime.`,
-    reasoning_slots: { severity },
+    reasoning_slots: { severity, rate: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -123,7 +123,7 @@ function inferDiscountAbusePattern(byKey: Map<string, Signal>, scoping: Scoping,
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `${sig.numeric_value}% of orders use discount codes. When most orders are discounted, full-price purchases become the exception. Buyers learn to wait for codes, share them freely, and never pay the listed price. Margin erosion compounds every month.`,
-    reasoning_slots: { severity },
+    reasoning_slots: { severity, rate: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -142,7 +142,7 @@ function inferAdSpendPlatformConcentrationRisk(byKey: Map<string, Signal>, scopi
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `${sig.numeric_value}% of monthly ad spend is concentrated on a single platform. An account disable, policy change, or platform outage would halt acquisition. Standing up an alternative channel typically takes weeks, and revenue drops during the gap. Single-platform dependency is the acquisition-side analogue of single-payment-gateway risk.`,
-    reasoning_slots: { severity },
+    reasoning_slots: { severity, rate: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -161,7 +161,7 @@ function inferAdsWithoutConversionVisibility(byKey: Map<string, Signal>, scoping
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `Ad spend of $${sig.numeric_value}/month is running without a commerce platform connected to measure its return. Every dollar of ad spend without conversion tracking is a dollar that cannot be attributed, compared against the next dollar, or defended as worth the spend. ROAS is not low. It's literally unknown.`,
-    reasoning_slots: { severity },
+    reasoning_slots: { severity, amount: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -179,7 +179,7 @@ function inferAdCreativeDeadDestination(byKey: Map<string, Signal>, scoping: Sco
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `$${sig.numeric_value}/month of ad spend is directed at a URL that returns an error or redirects through too many hops. Every dollar of this spend reaches a dead end. Buyers who click the ad cannot complete the intended action. This is 100% waste, recoverable immediately by updating the creative's destination URL.`,
-    reasoning_slots: { severity: sig.value || 'medium' },
+    reasoning_slots: { severity: sig.value || 'medium', amount: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -197,7 +197,7 @@ function inferAdCreativeLandingTrustGap(byKey: Map<string, Signal>, scoping: Sco
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `$${sig.numeric_value}/month of ad spend sends buyers to a page that collects sensitive data (payment, password, identity) but shows fewer than 2 trust signals (badges, reviews, certificates). The gap between what the ad promises and what the landing page reassures drives abandonment. Buyers who were ready to convert decide the risk is not worth it at the moment they are asked for sensitive information.`,
-    reasoning_slots: { severity: sig.value || 'medium' },
+    reasoning_slots: { severity: sig.value || 'medium', amount: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -215,7 +215,7 @@ function inferAdCreativeFormFrictionWaste(byKey: Map<string, Signal>, scoping: S
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `$${sig.numeric_value}/month of ad spend sends buyers to a page with a form that demands excessive input. Every field past six measurably increases abandonment. The ad brought a buyer to the conversion step, and the form pushed them away. A portion of this spend converts to friction instead of revenue.`,
-    reasoning_slots: { severity: sig.value || 'medium' },
+    reasoning_slots: { severity: sig.value || 'medium', amount: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -233,7 +233,7 @@ function inferAdCreativeMobileCheckoutDegraded(byKey: Map<string, Signal>, scopi
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `$${sig.numeric_value}/month of ad spend sends mobile buyers to a page where the commercial path shows step failures or extended load times. Mobile users who arrive from the ad encounter a degraded experience. CTAs load late, forms fail, or the checkout path stalls. The ad did its job getting the click; the landing page fails to convert it.`,
-    reasoning_slots: { severity: sig.value || 'medium' },
+    reasoning_slots: { severity: sig.value || 'medium', amount: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -262,7 +262,7 @@ function inferAdCreativeMessageMismatch(byKey: Map<string, Signal>, scoping: Sco
     signal_refs: matches.map(s => makeRef('signal', s.id)),
     evidence_refs: matches.flatMap(s => s.evidence_refs),
     reasoning: `$${totalSpend}/month of ad spend sends traffic to ${matches.length} page(s) where the ad's promise doesn't match the landing page's content. The ad headline, value proposition, or CTA sets an expectation that the landing page fails to deliver. Buyers arrive expecting one thing and find another, driving bounce rates up and conversion rates down.`,
-    reasoning_slots: { severity, totalSpend },
+    reasoning_slots: { severity, totalSpend, pages: matches.length },
   })];
 }
 
@@ -281,7 +281,7 @@ function inferLowRepeatPurchaseRate(byKey: Map<string, Signal>, scoping: Scoping
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `Only ${sig.numeric_value}% of customers return to buy again. Customer acquisition cost is not being amortized across multiple purchases. Each customer is effectively a one-time transaction, making every new sale as expensive as the first.`,
-    reasoning_slots: { severity },
+    reasoning_slots: { severity, rate: sig.numeric_value ?? 0 },
   })];
 }
 

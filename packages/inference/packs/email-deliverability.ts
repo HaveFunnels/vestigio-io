@@ -175,7 +175,7 @@ function inferSpfTooBroad(
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `SPF do ${apex} mal-configurado: ${issue} Registro atual: \`${raw}\`. ${isOpenRelay ? "Troque `+all` por `-all` (hardfail) ou `~all` (softfail) após validar que todos os ESPs legítimos estão nos includes." : "Reduza o número de includes: consolide ESPs em um sub-domínio dedicado (`mail.seudominio.com`) ou use SPF flattening (UI: spf-flatten, EasyDMARC, etc) para trazer os includes pra dentro do registro."}`,
-			reasoning_slots: { apex, qualifier, includeCount: String(includeCount), severity },
+			reasoning_slots: { apex, qualifier, includeCount, severity },
 		}),
 	];
 }

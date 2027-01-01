@@ -6,6 +6,7 @@ import {
   Scoping,
   IdGenerator,
   makeRef,
+  ReasoningSlots,
 } from '../domain';
 
 // ──────────────────────────────────────────────
@@ -78,7 +79,7 @@ function inferActivationFriction(sigs: Map<string, Signal>, scoping: Scoping, cy
     return [makeInference('activation_friction_high', InferenceCategory.ActivationFriction, scoping, cycleRef,
       `Activation has ${stepCount} steps with friction`, severity, severity, 60,
       [steps, noProgress].filter(Boolean) as Signal[],
-      `Onboarding requires ${stepCount} steps. ${noProgress ? 'No progress indicators found.' : 'Excessive steps increase drop-off.'}`)];
+      `Onboarding requires ${stepCount} steps. ${noProgress ? 'No progress indicators found.' : 'Excessive steps increase drop-off.'}`, { count: stepCount, no_progress: noProgress ? 'yes' : 'no' })];
   }
   return [];
 }
@@ -89,7 +90,7 @@ function inferUnclearNextStep(sigs: Map<string, Signal>, scoping: Scoping, cycle
   return [makeInference('unclear_next_step', InferenceCategory.UnclearNextStep, scoping, cycleRef,
     'Activation steps lack clear next actions', 'medium', 'medium', 55,
     [unclear],
-    `${unclear.numeric_value || 0} onboarding step(s) found without a clear call-to-action. Users may get stuck.`)];
+    `${unclear.numeric_value || 0} onboarding step(s) found without a clear call-to-action. Users may get stuck.`, { count: unclear.numeric_value || 0 })];
 }
 
 // ── UX / Product ──────────────────────────────
@@ -101,7 +102,7 @@ function inferEmptyStateNoGuidance(sigs: Map<string, Signal>, scoping: Scoping, 
   return [makeInference('empty_state_without_guidance', InferenceCategory.EmptyStateNoGuidance, scoping, cycleRef,
     `${count} empty state(s) without user guidance`, count > 2 ? 'high' : 'medium', count > 2 ? 'high' : 'medium', 60,
     [noGuidance],
-    'Empty states without guidance leave users confused about what to do next, increasing churn risk.')];
+    'Empty states without guidance leave users confused about what to do next, increasing churn risk.', { count })];
 }
 
 function inferNavigationOvercomplex(sigs: Map<string, Signal>, scoping: Scoping, cycleRef: string): Inference[] {
@@ -113,7 +114,7 @@ function inferNavigationOvercomplex(sigs: Map<string, Signal>, scoping: Scoping,
   return [makeInference('navigation_overcomplex', InferenceCategory.NavigationOvercomplex, scoping, cycleRef,
     'App navigation is overcomplex', deep ? 'high' : 'medium', deep ? 'high' : 'medium', 55,
     [complexity, deep, noSearch].filter(Boolean) as Signal[],
-    `Navigation has ${complexity.numeric_value} items. ${deep ? `${deep.numeric_value} depth levels. ` : ''}${noSearch ? 'No search function. ' : ''}Users may struggle to find features.`)];
+    `Navigation has ${complexity.numeric_value} items. ${deep ? `${deep.numeric_value} depth levels. ` : ''}${noSearch ? 'No search function. ' : ''}Users may struggle to find features.`, { count: complexity.numeric_value ?? 0, depth: deep?.numeric_value ?? 0, no_search: noSearch ? 'yes' : 'no' })];
 }
 
 function inferFeatureDiscoveryPoor(sigs: Map<string, Signal>, scoping: Scoping, cycleRef: string): Inference[] {
@@ -138,14 +139,14 @@ function inferUpgradeInvisible(sigs: Map<string, Signal>, scoping: Scoping, cycl
     return [makeInference('upgrade_invisible', InferenceCategory.UpgradeInvisible, scoping, cycleRef,
       'No upgrade surface detected in app', 'high', 'high', 65,
       [present],
-      'No visible upgrade path found. Users cannot discover paid plans, directly reducing expansion revenue.')];
+      'No visible upgrade path found. Users cannot discover paid plans, directly reducing expansion revenue.', { state: 'absent' })];
   }
   const visibility = sigs.get('upgrade_surface_visibility');
   if (visibility?.value === 'low') {
     return [makeInference('upgrade_invisible', InferenceCategory.UpgradeInvisible, scoping, cycleRef,
       'Upgrade surfaces are hidden', 'medium', 'medium', 55,
       [present, visibility],
-      'Upgrade surfaces exist but are hidden. Users are unlikely to discover upgrade opportunities.')];
+      'Upgrade surfaces exist but are hidden. Users are unlikely to discover upgrade opportunities.', { state: 'hidden' })];
   }
   return [];
 }
@@ -189,6 +190,7 @@ function makeInference(
   cycleRef: string, conclusion: string, conclusionValue: string,
   severityHint: string | null, confidence: number,
   signals: Signal[], reasoning: string,
+  reasoning_slots?: ReasoningSlots,
 ): Inference {
   const now = new Date();
   return {
@@ -205,6 +207,7 @@ function makeInference(
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning,
+    reasoning_slots,
     description: null,
     created_at: now,
     updated_at: now,

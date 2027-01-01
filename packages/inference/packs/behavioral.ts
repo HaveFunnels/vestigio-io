@@ -143,7 +143,7 @@ function inferSensitiveInputAbandonment(byKey: Map<string, Signal>, scoping: Sco
     rootCauseContext = 'The root cause is a trust deficit at the data capture point. The form asks for information without adequate context about why it is needed or what the user gets in return.';
   }
 
-  return [createInference({ inference_key: 'sensitive_input_abandonment', category: InferenceCategory.SensitiveInputAbandonment, conclusion: 'sensitive_input_abandonment', conclusion_value: `${severity}:${fieldKind}`, severity_hint: severity, confidence: sig.confidence, scoping, cycle_ref, ids, signal_refs: [makeRef('signal', sig.id)], evidence_refs: sig.evidence_refs, reasoning: `Users abandon the form after interacting with ${fieldLabel} input fields. ${rootCauseContext}`, reasoning_slots: { severity } })];
+  return [createInference({ inference_key: 'sensitive_input_abandonment', category: InferenceCategory.SensitiveInputAbandonment, conclusion: 'sensitive_input_abandonment', conclusion_value: `${severity}:${fieldKind}`, severity_hint: severity, confidence: sig.confidence, scoping, cycle_ref, ids, signal_refs: [makeRef('signal', sig.id)], evidence_refs: sig.evidence_refs, reasoning: `Users abandon the form after interacting with ${fieldLabel} input fields. ${rootCauseContext}`, reasoning_slots: { severity, field: fieldKind } })];
 }
 
 function inferFormExcessiveFieldsBeforeConversion(byKey: Map<string, Signal>, scoping: Scoping, cycle_ref: string, ids: IdGenerator): Inference[] {
@@ -184,7 +184,7 @@ function inferSurfaceOscillationBeforeDropoff(byKey: Map<string, Signal>, scopin
   const labelA = surfaceA.replace(/^surface:[^:]+:/, '') || surfaceA;
   const labelB = surfaceB.replace(/^surface:[^:]+:/, '') || surfaceB;
 
-  return [createInference({ inference_key: 'surface_oscillation_before_dropoff', category: InferenceCategory.SurfaceOscillationBeforeDropoff, conclusion: 'surface_oscillation_before_dropoff', conclusion_value: `${severity}:${labelA}:${labelB}`, severity_hint: severity, confidence: sig.confidence, scoping, cycle_ref, ids, signal_refs: [makeRef('signal', sig.id)], evidence_refs: sig.evidence_refs, reasoning: `Users oscillate back and forth between ${labelA} and ${labelB} before dropping off. Neither surface resolves the user's decisive question. This pattern indicates unresolved decision friction: the user has a question that one surface raises but the other fails to answer, creating a navigational loop that ends in abandonment.`, reasoning_slots: { severity } })];
+  return [createInference({ inference_key: 'surface_oscillation_before_dropoff', category: InferenceCategory.SurfaceOscillationBeforeDropoff, conclusion: 'surface_oscillation_before_dropoff', conclusion_value: `${severity}:${labelA}:${labelB}`, severity_hint: severity, confidence: sig.confidence, scoping, cycle_ref, ids, signal_refs: [makeRef('signal', sig.id)], evidence_refs: sig.evidence_refs, reasoning: `Users oscillate back and forth between ${labelA} and ${labelB} before dropping off. Neither surface resolves the user's decisive question. This pattern indicates unresolved decision friction: the user has a question that one surface raises but the other fails to answer, creating a navigational loop that ends in abandonment.`, reasoning_slots: { severity, surface_a: labelA, surface_b: labelB } })];
 }
 
 function inferConversionFinalStepRetry(byKey: Map<string, Signal>, scoping: Scoping, cycle_ref: string, ids: IdGenerator): Inference[] {
@@ -235,7 +235,7 @@ function inferSensitiveInputPerceivedRiskDropoff(byKey: Map<string, Signal>, sco
     riskContext = 'The root cause is a trust-to-sensitivity mismatch. The form asks for data on a surface that provides inadequate security reassurance, privacy context, or provider trust signals for the sensitivity level required.';
   }
 
-  return [createInference({ inference_key: 'sensitive_input_perceived_risk_dropoff', category: InferenceCategory.SensitiveInputPerceivedRiskDropoff, conclusion: 'sensitive_input_perceived_risk_dropoff', conclusion_value: `${severity}:${fieldKind}`, severity_hint: severity, confidence: sig.confidence, scoping, cycle_ref, ids, signal_refs: [makeRef('signal', sig.id)], evidence_refs: sig.evidence_refs, reasoning: `Users drop off immediately after interacting with ${fieldLabel} fields. ${riskContext}`, reasoning_slots: { severity } })];
+  return [createInference({ inference_key: 'sensitive_input_perceived_risk_dropoff', category: InferenceCategory.SensitiveInputPerceivedRiskDropoff, conclusion: 'sensitive_input_perceived_risk_dropoff', conclusion_value: `${severity}:${fieldKind}`, severity_hint: severity, confidence: sig.confidence, scoping, cycle_ref, ids, signal_refs: [makeRef('signal', sig.id)], evidence_refs: sig.evidence_refs, reasoning: `Users drop off immediately after interacting with ${fieldLabel} fields. ${riskContext}`, reasoning_slots: { severity, field: fieldKind } })];
 }
 
 // ──────────────────────────────────────────────

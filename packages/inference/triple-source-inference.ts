@@ -8,6 +8,7 @@ import {
   Scoping,
   IdGenerator,
   makeRef,
+  ReasoningSlots,
 } from '../domain';
 
 // ──────────────────────────────────────────────
@@ -480,6 +481,7 @@ function mk(
   key: string, category: InferenceCategory, scoping: Scoping, cycleRef: string,
   conclusionValue: string, severityHint: string, confidence: number,
   signalRefs: string[], evidenceRefs: string[], reasoning: string,
+  reasoning_slots?: ReasoningSlots,
 ): Inference {
   const now = new Date();
   return {
@@ -501,6 +503,7 @@ function mk(
     signal_refs: signalRefs,
     evidence_refs: evidenceRefs,
     reasoning,
+    reasoning_slots,
     description: null,
     created_at: now,
     updated_at: now,

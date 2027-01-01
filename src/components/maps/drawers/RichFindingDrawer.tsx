@@ -10,7 +10,7 @@ import ChangeBadge from "@/components/console/ChangeBadge";
 import VerificationPanel from "@/components/console/VerificationPanel";
 import VerificationSufficiencyWarning from "@/components/console/VerificationSufficiencyWarning";
 import { DrawerSection } from "@/components/console/DrawerSection";
-import { humanizeSurfaceLabel } from "@/lib/surface-label";
+import { useSurfaceLabel } from "@/lib/surface-label";
 import type { MapNode } from "../../../../packages/maps";
 import type { FindingProjection } from "../../../../packages/projections";
 
@@ -26,6 +26,7 @@ export default function RichFindingDrawer({
   const tc = useTranslations("console.common");
   const tm = useTranslations("console.maps");
   const router = useRouter();
+  const surfaceLabel = useSurfaceLabel();
 
   if (!finding) {
     // Fallback for nodes without matching finding projection.
@@ -167,7 +168,7 @@ export default function RichFindingDrawer({
           </svg>
           {tm("insights.view_in_journey")}
           <span className="ml-auto text-[10px] text-content-faint">
-            {humanizeSurfaceLabel(finding.surface)}
+            {surfaceLabel(finding.surface)}
           </span>
         </Link>
       )}

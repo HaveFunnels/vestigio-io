@@ -1,5 +1,34 @@
 import { describe, it, expect } from "vitest";
-import { humanizeSurfaceLabel } from "./surface-label";
+import fs from "node:fs";
+import path from "node:path";
+import { humanizeSurfaceLabel as humanize, type SurfaceWords } from "./surface-label";
+import { INFERENCE_SURFACES } from "../../packages/projections/engine";
+
+function wordsFor(locale: string): SurfaceWords {
+	const file = path.join(process.cwd(), "dictionary", `${locale}.json`);
+	return JSON.parse(fs.readFileSync(file, "utf8")).console.surface_labels;
+}
+
+const ptBR = wordsFor("pt-BR");
+const humanizeSurfaceLabel = (surface: string) => humanize(surface, ptBR);
+
+describe("surface labels in every language", () => {
+	// A page note the engine can write but no dictionary knows is dropped
+	// in silence, so the reader loses it without anyone noticing.
+	const DROPPED_ON_PURPOSE = new Set(["behavioral", "sitewide"]);
+
+	it.each(["en", "pt-BR", "es", "de"])("%s knows every surface of the engine", (locale) => {
+		const words = wordsFor(locale);
+		for (const surface of Object.values(INFERENCE_SURFACES)) {
+			const note = surface.match(/\(([^)]+)\)\s*$/)?.[1].toLowerCase();
+			const label = humanize(surface, words);
+			expect(label, surface).not.toMatch(/(^|\s)\/\S|[()]/);
+			if (note && !DROPPED_ON_PURPOSE.has(note)) {
+				expect(label, surface).toContain("·");
+			}
+		}
+	});
+});
 
 describe("humanizeSurfaceLabel", () => {
 	it("returns empty string for empty input", () => {

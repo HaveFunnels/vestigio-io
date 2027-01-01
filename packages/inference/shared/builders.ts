@@ -20,6 +20,7 @@ import {
   Scoping,
   Signal,
   makeRef,
+  ReasoningSlots,
 } from "../../domain";
 
 export function createInference(params: {
@@ -35,7 +36,7 @@ export function createInference(params: {
   signal_refs: string[];
   evidence_refs: string[];
   reasoning: string;
-  reasoning_slots?: Record<string, string | number>;
+  reasoning_slots?: ReasoningSlots;
 }): Inference {
   const now = new Date();
   return {

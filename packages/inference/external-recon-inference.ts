@@ -4,6 +4,7 @@ import {
 	Inference,
 	InferenceCategory,
 	makeRef,
+	ReasoningSlots,
 	Scoping,
 	Signal,
 } from "../domain";
@@ -57,7 +58,7 @@ function createInference(params: {
 	signal_refs: string[];
 	evidence_refs: string[];
 	reasoning: string;
-	reasoning_slots?: Record<string, string | number>;
+	reasoning_slots?: ReasoningSlots;
 }): Inference {
 	const now = new Date();
 	return {
@@ -190,6 +191,7 @@ function inferCompetitorBrandHijack(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `${count} non-brand domains rank above the brand's own site when someone searches the brand name. Competitors and affiliates are intercepting branded search traffic the brand should own. ${sig.description}`,
+			reasoning_slots: { count },
 		}),
 	];
 }
@@ -212,6 +214,7 @@ function inferAffiliateOutranksOwn(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `${count} affiliate / review-site domains outrank the brand on its own search. ${sig.description} Every click from these pages to a competitor is a commission the brand pays AND a lost direct conversion. Reclaim by: building a stronger brand pages, suing for trademark on review pages that misrepresent.`,
+			reasoning_slots: { count },
 		}),
 	];
 }
@@ -256,6 +259,7 @@ function inferTrustpilotComplaintCluster(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `${count} negative reviews on Trustpilot have no owner response. Buyers who research the brand see complaints with no rebuttal. Every unanswered 1-2★ review costs trust and conversion. Assign someone to respond within 48h. A short empathetic reply to a 5-month-old complaint still moves the credibility needle.`,
+			reasoning_slots: { count },
 		}),
 	];
 }
@@ -278,6 +282,7 @@ function inferTrustpilotResponseSilence(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `Owner response rate is ${sig.numeric_value ?? 0}% on Trustpilot. Industry benchmark is >70%. Silence on the review platform signals "we don't engage with feedback". The most common reason high-intent prospects pick a competitor with similar features but visible care. Set up an alert for any new review and target sub-48h response.`,
+			reasoning_slots: { rate: sig.numeric_value ?? 0 },
 		}),
 	];
 }
@@ -545,6 +550,7 @@ function inferAiBotsBlocked(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `${sig.numeric_value} AI crawler(s) blocked in robots.txt. Each blocked bot is a platform that physically cannot cite the brand. Even if your content would otherwise be the best answer. ${sig.description} Fix: review robots.txt and remove Disallow rules for GPTBot, ClaudeBot, PerplexityBot, Google-Extended unless deliberate.`,
+			reasoning_slots: { count: sig.numeric_value ?? 0 },
 		}),
 	];
 }
@@ -638,6 +644,7 @@ function inferUnfindableInComparisonSearches(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `${sig.numeric_value} comparison pages exist for "<brand> vs ..." queries. But the brand's own domain doesn't surface in top 3. Competitors are authoring the comparison narrative. AI assistants summarize "<brand> vs X" using whoever owns those pages. Fix: publish own "<brand> vs <top competitor>" comparison pages on the brand's domain.`,
+			reasoning_slots: { count: sig.numeric_value ?? 0 },
 		}),
 	];
 }
@@ -704,6 +711,7 @@ function inferSchemaMarkupComprehensive(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `Schema markup is comprehensive (${sig.numeric_value} AI-priority types present). AI assistants get full structured context when parsing the site. ${sig.description} Maintain this. Every new page should include relevant schema.`,
+			reasoning_slots: { count: sig.numeric_value ?? 0 },
 		}),
 	];
 }
@@ -828,6 +836,7 @@ function inferHighAuthorityThirdPartyCitations(input: ReconInput): Inference[] {
 			signal_refs: [],
 			evidence_refs: [],
 			reasoning: `Brand is cited across ${presentCount} authoritative third-party surfaces (${sources.join(", ")}). Per Princeton GEO study, brands are 6.5× more likely to be cited via third-party sources than their own domain. This is structural moat. Invest in keeping these listings current.`,
+			reasoning_slots: { count: presentCount, sources: sources.join(", ") },
 		}),
 	];
 }
@@ -860,6 +869,7 @@ function inferCompetitorOwnsCategoryQuery(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `Category-intent SERP is dominated by ${competitorList}. When AI assistants answer "best <category>", these competitors get cited and you don't. Build a "best <category> [year]" listicle page on your own domain AND get featured in 2-3 independent listicles.`,
+			reasoning_slots: { competitors: branded?.description?.match(/Top hijackers: ([^.]+)/)?.[1] ?? "" },
 		}),
 	];
 }
@@ -884,6 +894,7 @@ function inferCompetitorOwnsComparison(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", sig.id)],
 			evidence_refs: sig.evidence_refs,
 			reasoning: `Comparison query for the brand is authored by ${competitors}. When buyers shop, AI assistants summarize "<brand> vs X" using the competitor's framing. Your weaknesses are highlighted, your strengths buried. Counter with own comparison page using fair side-by-side criteria.`,
+			reasoning_slots: { competitors: m?.[1] ?? "" },
 		}),
 	];
 }
@@ -987,6 +998,7 @@ function inferThirdPartyCitationTarget(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", g2?.id ?? capterra?.id ?? "")],
 			evidence_refs: [...(g2?.evidence_refs ?? []), ...(capterra?.evidence_refs ?? [])],
 			reasoning: `Missing presence on ${missing.join(" and ")}. These are the highest-leverage citation targets for SaaS. AI assistants prefer category-listed products with review counts >50. Action: claim profiles (free), seed 10-15 reviews from happy customers in first 30 days, target review count parity with median competitor in your category.`,
+			reasoning_slots: { platforms: missing.join(", ") },
 		}),
 	];
 }
@@ -1012,6 +1024,7 @@ function inferHighLeverageQueryUnowned(input: ReconInput): Inference[] {
 			signal_refs: [makeRef("signal", catSig.id)],
 			evidence_refs: catSig.evidence_refs,
 			reasoning: `High-leverage query "${queryHint}" is buying-intent traffic the brand is missing entirely. Action: write an 800-1200 word answer page on own domain with FAQ schema, add "best of" listicle inclusion outreach (3-5 independent sites), and amplify via Reddit/HN authentic founder presence in matching subs.`,
+			reasoning_slots: { query: catSig.description?.match(/"([^"]+)"/)?.[1] ?? "" },
 		}),
 	];
 }
@@ -1064,15 +1077,15 @@ function inferCitationDeltas(input: ReconInput): Inference[] {
 	if (!input.prior_cycle_signals_by_key) return [];
 	const out: Inference[] = [];
 
-	const CITATION_SIGNALS: Array<{ key: string; label: string; positiveValue?: string }> = [
-		{ key: "off_site.wikipedia_listing", label: "Wikipedia article" },
-		{ key: "off_site.g2_listing", label: "G2 listing" },
-		{ key: "off_site.capterra_listing", label: "Capterra listing" },
-		{ key: "off_site.producthunt_listing", label: "Product Hunt listing" },
-		{ key: "off_site.ai_wikipedia_authority", label: "Authoritative Wikipedia article", positiveValue: "authoritative" },
+	const CITATION_SIGNALS: Array<{ key: string; label: string; code: string; positiveValue?: string }> = [
+		{ key: "off_site.wikipedia_listing", label: "Wikipedia article", code: "wikipedia" },
+		{ key: "off_site.g2_listing", label: "G2 listing", code: "g2" },
+		{ key: "off_site.capterra_listing", label: "Capterra listing", code: "capterra" },
+		{ key: "off_site.producthunt_listing", label: "Product Hunt listing", code: "producthunt" },
+		{ key: "off_site.ai_wikipedia_authority", label: "Authoritative Wikipedia article", code: "wikipedia_authority", positiveValue: "authoritative" },
 	];
 
-	for (const { key, label, positiveValue } of CITATION_SIGNALS) {
+	for (const { key, label, code, positiveValue } of CITATION_SIGNALS) {
 		const priorSig = input.prior_cycle_signals_by_key.get(key);
 		const currentSig = input.byKey.get(key);
 		const priorPresent = positiveValue
@@ -1097,6 +1110,7 @@ function inferCitationDeltas(input: ReconInput): Inference[] {
 					signal_refs: currentSig ? [makeRef("signal", currentSig.id)] : [],
 					evidence_refs: currentSig?.evidence_refs ?? [],
 					reasoning: `New citation surface detected: ${label}. AI citation pool just grew. Surface this internally + amplify (announce on social, link to it from homepage trust strip).`,
+					reasoning_slots: { citation: code },
 				}),
 			);
 		} else if (priorPresent && !currentPresent) {
@@ -1114,6 +1128,7 @@ function inferCitationDeltas(input: ReconInput): Inference[] {
 					signal_refs: priorSig ? [makeRef("signal", priorSig.id)] : [],
 					evidence_refs: priorSig?.evidence_refs ?? [],
 					reasoning: `Lost citation: ${label} was present last audit, gone now. Investigate immediately. Possible reasons: listing claimed but profile got deleted, Wikipedia article merged/deleted via AfD, G2/Capterra moderation removed page. AI weight will decay within weeks if not restored.`,
+					reasoning_slots: { citation: code },
 				}),
 			);
 		}

@@ -49,7 +49,7 @@ function inferCommercialPageStale(byKey: Map<string, Signal>, scoping: Scoping, 
     signal_refs: highStakePages.map(s => makeRef('signal', s.id)),
     evidence_refs: highStakePages.flatMap(s => s.evidence_refs),
     reasoning: `${highStakePages.length} high-conversion page(s) have stale content (worst score ${worstScore}/100). Commercial pages. Checkout, pricing, product. Are where buying decisions happen. Outdated content on these surfaces directly reduces conversion confidence.`,
-    reasoning_slots: { severity, worstScore },
+    reasoning_slots: { severity, worstScore, count: highStakePages.length },
   })];
 }
 
@@ -95,7 +95,7 @@ function inferSocialProofExpired(byKey: Map<string, Signal>, scoping: Scoping, c
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `${totalStaleElements} expired social proof element(s) across ${matches.length} page(s). Testimonials with old dates, outdated customer counts, or stale revenue metrics signal that nobody is actively using or maintaining the product. Fresh social proof converts 42% better than dated references.`,
-    reasoning_slots: { severity, totalStaleElements },
+    reasoning_slots: { severity, totalStaleElements, pages: matches.length },
   })];
 }
 
@@ -125,7 +125,7 @@ function inferContentDecayProgression(byKey: Map<string, Signal>, scoping: Scopi
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Content decay detected across ${matches.length} pages (average staleness ${Math.round(avgScore)}/100). When multiple commercial pages show signs of neglect simultaneously, the site signals systemic content abandonment. AI search engines deprioritize stale content. Sites last updated >30 days ago on competitive topics are 25.7% less likely to be cited.`,
-    reasoning_slots: { severity, avgScore: Math.round(avgScore) },
+    reasoning_slots: { severity, avgScore: Math.round(avgScore), count: matches.length },
   })];
 }
 

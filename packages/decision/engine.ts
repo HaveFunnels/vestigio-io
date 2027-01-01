@@ -55,6 +55,11 @@ function sec(title: string, inference_keys: string[] = []): SecondaryAction {
   return { title, inference_keys };
 }
 
+/** Put measured values into a sentence that comes whole from the dictionary. */
+function fillText(text: string, values: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (raw, name) => String(values[name] ?? raw));
+}
+
 /**
  * Pull a concrete numeric count from an inference for data interpolation
  * in action secondary text. Looks at reasoning_slots first (structured),
@@ -1195,8 +1200,8 @@ function buildDiscoverabilityActions(
       // Extract bot names from reasoning
       const botsMatch = inf.reasoning?.match(/\b((?:GPTBot|ClaudeBot|PerplexityBot|Google-Extended|Bingbot|ChatGPT-User|anthropic-ai|Applebot-Extended|OAI-SearchBot)(?:,\s*[A-Za-z-]+)*)/);
       const botNames = botsMatch?.[1] ?? null;
-      secondary.push(sec(count != null && botNames
-        ? `${count} AI crawler(s) bloqueado(s) no robots.txt: ${botNames}. Cada bot bloqueado é uma plataforma que fisicamente não te cita. Remova Disallow ou adicione stanzas explícitas permissivas pra cada um.`
+      secondary.push(sec(count != null && count > 1 && botNames
+        ? fillText(tr('unblock_ai_bots_counted', 'Your robots.txt blocks {count} AI crawlers: {bots}. Each one is an assistant that cannot cite your brand. Remove the lines that block them, or add a rule that allows each one.'), { count, bots: botNames })
         : tr('unblock_ai_bots', 'Edit robots.txt to allow GPTBot, ClaudeBot, PerplexityBot, Google-Extended, and Bingbot. Each blocked crawler is a platform that physically cannot cite the brand.'), ['ai_bots_blocked']));
     }
   }
@@ -1335,17 +1340,17 @@ function buildBrandIntegrityActions(
     if (inf) {
       const count = inferenceConcreteCount(inf);
       secondary.push(sec(count != null
-        ? `Você tem ${count} reviews 1-2★ sem resposta no Trustpilot — comprador EU/US confere antes de pagar. Responda dentro de 48h, mesmo as antigas (resposta a review de 5 meses ainda recupera credibilidade).`
-        : tr('respond_trustpilot_complaints', 'Negative Trustpilot reviews are sitting unanswered for prospects to read. Assign someone to respond within 48 hours of each new review with an empathetic acknowledgment + concrete next step. Reply to existing unanswered negatives now — even a 5-month-old reply restores credibility.'), ['trustpilot_complaint_cluster']));
+        ? fillText(tr('respond_trustpilot_complaints_counted', 'Reply to the negative reviews still waiting on Trustpilot ({count} found). People who look up your brand read them before paying. Answer new ones within 48 hours, and the old ones too: even after 5 months, a reply helps win back trust.'), { count })
+        : tr('respond_trustpilot_complaints', 'Negative Trustpilot reviews are sitting unanswered for prospects to read. Assign someone to respond within 48 hours of each new review with an empathetic acknowledgment + concrete next step. Reply to existing unanswered negatives now, even a 5-month-old reply restores credibility.'), ['trustpilot_complaint_cluster']));
     }
   }
   {
     const inf = has('trustpilot_response_silence');
     if (inf) {
-      const rate = inferenceConcreteCount(inf); // numeric_value carries % response rate
-      secondary.push(sec(rate != null && rate < 70
-        ? `Owner response rate no Trustpilot está em ${rate}% (industry benchmark >70%). Configure alerta pra cada review nova e mire sub-48h — silêncio é razão #1 de comprador escolher concorrente com features parecidas mas cuidado visível.`
-        : tr('trustpilot_response_cadence', 'Set up a Trustpilot alert that pages someone for any new review. Target sub-48h response rate above 70% — silence is the #1 reason high-intent prospects pick a competitor with similar features but visible care.'), ['trustpilot_response_silence']));
+      const rate = inf.reasoning_slots?.rate; // % of reviews with a reply
+      secondary.push(sec(typeof rate === 'number' && rate < 70
+        ? fillText(tr('trustpilot_response_cadence_counted', 'You reply to {rate}% of your Trustpilot reviews. Set up an alert for every new review and aim for more than 70%, within 48 hours. Silence pushes interested buyers toward a competitor that visibly cares.'), { rate })
+        : tr('trustpilot_response_cadence', 'Set up a Trustpilot alert that tells someone about every new review, and aim to answer more than 70% of them within 48 hours. Silence pushes interested buyers toward a competitor that visibly cares.'), ['trustpilot_response_silence']));
     }
   }
   {
@@ -1356,9 +1361,9 @@ function buildBrandIntegrityActions(
       const indexMatch = inf.reasoning?.match(/index\s+(\d+(?:\.\d+)?)/);
       const label = labelMatch?.[1] ?? null;
       const idx = indexMatch?.[1] ?? null;
-      secondary.push(sec(label || idx
-        ? `Reclame Aqui marca a marca como "${label ?? 'crítica'}"${idx ? ` (índice ${idx}/10)` : ''}. Comprador BR confere RA antes de pagar — resolva reclamações pendentes publicamente (status = Resolvido), responda novas em ≤5 dias úteis, mire índice >7/10 em 90 dias.`
-        : tr('reclame_aqui_recovery', 'Reclame Aqui flags the brand as critical — BR buyers verify before paying. Resolve pending complaints publicly (status = Resolvido), respond to every new complaint within 5 business days, and target index acima de 7/10 within 90 days.'), ['reclame_aqui_reputation_critical']));
+      secondary.push(sec(label && idx
+        ? fillText(tr('reclame_aqui_recovery_counted', 'Reclame Aqui, the Brazilian complaints site, rates your brand “{label}” ({index}/10), and buyers in Brazil check it before paying. Resolve pending complaints publicly, answer new ones within 5 business days, and aim for a score above 7/10 within 90 days.'), { label, index: idx })
+        : tr('reclame_aqui_recovery', 'Your brand is rated as critical on Reclame Aqui, the Brazilian complaints site, and buyers in Brazil check it before paying. Resolve pending complaints publicly, answer every new one within 5 business days, and aim for a score above 7/10 within 90 days.'), ['reclame_aqui_reputation_critical']));
     }
   }
 
@@ -1368,23 +1373,18 @@ function buildBrandIntegrityActions(
     const inf = has('competitor_brand_hijack_serp');
     if (inf) {
       const count = inferenceConcreteCount(inf);
-      // Extract domain list from reasoning
-      const domainsMatch = inf.reasoning?.match(/(?:domains?|hijackers?):\s*([^.]+)/i);
-      const domains = domainsMatch?.[1]?.trim().slice(0, 80) ?? null;
-      secondary.push(sec(count != null
-        ? `${count} domínios não-brand rankeiam acima do seu domínio no nome da sua marca${domains ? ` (top: ${domains})` : ''}. Pra concorrentes rodando Google Ads no seu trademark, abra Google Ads Trademark Complaints + Meta brand reports. Reforce sinais de marca (press kit + Wikipedia + Organization schema).`
-        : tr('competitor_hijack_enforcement', 'Competitors outrank your own domain on your brand name. Publish a press kit + about page that aggressively owns brand signal. For repeat offenders running paid ads on your trademark, file Google Ads Trademark Complaints + Meta brand reports.'), ['competitor_brand_hijack_serp']));
+      secondary.push(sec(count != null && count > 1
+        ? fillText(tr('competitor_hijack_enforcement_counted', '{count} other sites appear above yours when someone searches for your brand. Publish an About page and a press page that make clear which site is the official one. If a competitor runs ads on your registered brand name, report it to Google Ads and to Meta.'), { count })
+        : tr('competitor_hijack_enforcement', 'Other sites appear above yours when someone searches for your brand. Publish an About page and a press page that make clear which site is the official one. If a competitor runs ads on your registered brand name, report it to Google Ads and to Meta.'), ['competitor_brand_hijack_serp']));
     }
   }
   {
     const inf = has('affiliate_outranks_own');
     if (inf) {
       const count = inferenceConcreteCount(inf);
-      const domainsMatch = inf.reasoning?.match(/(?:Domains?|domains?):\s*([^.]+)/);
-      const domains = domainsMatch?.[1]?.trim().slice(0, 80) ?? null;
-      secondary.push(sec(count != null
-        ? `${count} sites afiliados ganhando comissão no seu tráfego branded${domains ? ` (${domains})` : ''}. Negocie deals diretos com os 3 maiores (melhor margem que comissão de rede), faça enforcement de trademark em páginas enganosas, invista nas suas próprias branded landing pages.`
-        : tr('affiliate_traffic_recovery', 'Affiliate/review sites earn commission on traffic that should be direct. Negotiate direct deals with the top 3 affiliate sites (better margin than network commissions), file trademark enforcement on misleading review pages, and invest in your own branded landing pages.'), ['affiliate_outranks_own']));
+      secondary.push(sec(count != null && count > 1
+        ? fillText(tr('affiliate_traffic_recovery_counted', '{count} affiliate or review sites appear above yours when someone searches for your brand, and they earn a commission on people who were already looking for you. Negotiate directly with the largest, act on your trademark rights against misleading pages, and build your own pages for those searches.'), { count })
+        : tr('affiliate_traffic_recovery', 'Affiliate and review sites earn a commission on people who were already looking for you. Negotiate directly with the 3 largest, act on your trademark rights against misleading review pages, and build your own pages for searches with your brand name.'), ['affiliate_outranks_own']));
     }
   }
 

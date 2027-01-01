@@ -52,7 +52,7 @@ function t_rootCause(key: string, fallback: string): string {
 	return _translations?.root_cause_titles?.[key] ?? fallback;
 }
 function t_reasoning(key: string, fallback: string): string {
-	return _translations?.reasoning_templates?.[key] ?? fallback;
+	return _translations?.demo_reasoning?.[key] ?? fallback;
 }
 function t_remed(key: string): { steps: string[] | null; notes: string | null } {
 	const tR = _translations?.remediation?.[key];

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { motion, AnimatePresence } from "framer-motion";
 import { fmtCurrencyUnits } from "@/lib/format-currency";
-import { humanizeSurfaceLabel } from "@/lib/surface-label";
+import { useSurfaceLabel } from "@/lib/surface-label";
 import { useMcpData } from "@/components/app/McpDataProvider";
 import type { FindingProjection } from "../../../packages/projections";
 
@@ -60,6 +60,7 @@ export default function FindingCard({
 	const [open, setOpen] = useState(defaultExpanded);
 	const tc = useTranslations("console.common");
 	const td = useTranslations("console.findings.discutir");
+	const surfaceLabel = useSurfaceLabel();
 	const { currency } = useMcpData();
 	const cardCurrency = finding.impact.currency || currency;
 
@@ -117,7 +118,7 @@ export default function FindingCard({
 						{finding.surface && (
 							<>
 								<span className="text-content-faint">·</span>
-								<span className="truncate text-[11px]">{humanizeSurfaceLabel(finding.surface)}</span>
+								<span className="truncate text-[11px]">{surfaceLabel(finding.surface)}</span>
 							</>
 						)}
 						{/* Phase 3.3 — Maps reused contextually. When a finding

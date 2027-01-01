@@ -3,6 +3,7 @@ import {
 	IdGenerator,
 	Inference,
 	InferenceCategory,
+	ReasoningSlots,
 	Scoping,
 } from "../domain";
 
@@ -55,6 +56,7 @@ function createCompoundInference(
 		category: InferenceCategory;
 		conclusion_value: string;
 		reasoning: string;
+		reasoning_slots?: ReasoningSlots;
 		signal_refs: string[];
 		evidence_refs: string[];
 	},
@@ -79,7 +81,7 @@ function createCompoundInference(
 		signal_refs: params.signal_refs,
 		evidence_refs: params.evidence_refs,
 		reasoning: params.reasoning,
-		reasoning_slots: {},
+		reasoning_slots: params.reasoning_slots ?? {},
 		description: null,
 		created_at: now,
 		updated_at: now,
@@ -118,6 +120,7 @@ function compoundReputationBlocksAiCitation(input: SynthesisInput): Inference[] 
 			category: InferenceCategory.CompoundReputationBlocksAiCitation,
 			conclusion_value: `score=${score}`,
 			reasoning: `Your reputation problem is actively blocking AI search citation. AI Visibility Score is ${score}/100 AND there's a visible reputation issue (Trustpilot or Reclame Aqui flags). Schema markup + llms.txt won't fix this. AI assistants weight reputation signals heavily and route around brands with public unresolved complaints. ORDER MATTERS: respond to outstanding reviews first (1-2 weeks), THEN invest in schema/llms.txt. Otherwise you're publishing structured data into a citation pool that AI deliberately skips.`,
+			reasoning_slots: { score },
 			signal_refs: refs.signals,
 			evidence_refs: refs.evidence,
 		}),
@@ -157,6 +160,7 @@ function compoundBrandAuthorityCrisis(input: SynthesisInput): Inference[] {
 			category: InferenceCategory.CompoundBrandAuthorityCrisis,
 			conclusion_value: String(count),
 			reasoning: `Brand authority crisis on ${count}/3 fronts. Competitors, affiliates, or both are outranking your own domain on YOUR brand name. Every buyer typing your brand into search hits someone else first. Three-prong response in parallel: (a) SEO/technical. Fix title/H1/canonical/schema so the homepage is the most authoritative branded result; (b) IP enforcement. File Google Ads Trademark Complaints for any competitor running paid ads on your trademark; (c) affiliate partnership. Convert top affiliate domains from commission-takers to direct partners. Each prong alone is half a fix. Only the combination restores branded SERP control.`,
+			reasoning_slots: { count },
 			signal_refs: refs.signals,
 			evidence_refs: refs.evidence,
 		}),
@@ -176,6 +180,7 @@ function compoundAiAgentInvisibility(input: SynthesisInput): Inference[] {
 			category: InferenceCategory.CompoundAiAgentInvisibility,
 			conclusion_value: String(count),
 			reasoning: `AI agents comparing products programmatically can't parse you on ${count}/3 critical surfaces (llms.txt + Product schema + machine-readable pricing). When a buyer asks ChatGPT "compare top 5 tools for X," your brand gets filtered out before the LLM even reads your page. Because the agent's first pass is structured-data extraction, and you have none. 30-minute action covers all three: (1) /llms.txt with your one-paragraph value prop + links, (2) Product + Offer JSON-LD on /pricing, (3) /pricing.md mirroring your plans. Single biggest 2026 lift in AI-mediated buying journeys.`,
+			reasoning_slots: { count },
 			signal_refs: refs.signals,
 			evidence_refs: refs.evidence,
 		}),
@@ -195,6 +200,7 @@ function compoundMobileCommerceBroken(input: SynthesisInput): Inference[] {
 			category: InferenceCategory.CompoundMobileCommerceBroken,
 			conclusion_value: String(count),
 			reasoning: `Mobile commerce broken on ${count}/3 dimensions (conversion gap, form friction, CTA timing). This is not a "tune-up". This is a structural mobile UX failure that's leaking the majority of your traffic (most paid traffic is mobile). Action: pick up a real Android + iOS device, walk through signup-to-checkout, and write down every friction point. Don't use Chrome DevTools mobile mode. It lies about font rendering, keyboard behavior, and tap-target reach zones. Ship a separate mobile-first /checkout if needed.`,
+			reasoning_slots: { count },
 			signal_refs: refs.signals,
 			evidence_refs: refs.evidence,
 		}),
@@ -214,6 +220,7 @@ function compoundFunnelTripleLeak(input: SynthesisInput): Inference[] {
 			category: InferenceCategory.CompoundFunnelTripleLeak,
 			conclusion_value: String(count),
 			reasoning: `Revenue leaks at ${count}/3 funnel stages: top (cart abandonment), middle (failed payments), bottom (churn). This compounds. Fixing only cart abandonment to acquire more customers feeds the middle/bottom leaks. Sequence: (1) fix failed payments first (Stripe Smart Retries + dunning emails = 30-50% recovery, 1 week of work); (2) then cancel-flow + retention offers (reduce churn 20-30%, 2 weeks); (3) THEN attack cart abandonment with the retention engine in place. Without this order, every new customer is leaking out the bottom while you spend more to get them in the top.`,
+			reasoning_slots: { count },
 			signal_refs: refs.signals,
 			evidence_refs: refs.evidence,
 		}),
@@ -233,6 +240,7 @@ function compoundPaidAcquisitionBurn(input: SynthesisInput): Inference[] {
 			category: InferenceCategory.CompoundPaidAcquisitionBurn,
 			conclusion_value: String(count),
 			reasoning: `Paid acquisition is compounding waste across ${count}/3 dimensions (friction + trust + mobile). Each dollar you spend hits friction, then a trust gap, then a degraded mobile experience. The conversion rate is multiplicative across these. If CR is 1% but each layer adds 30% friction, your effective CR is 0.34%. Pause campaigns OR ship a separate paid-only landing page (sub-2s mobile load, single CTA, no nav, message-match headline, trust strip above fold). Don't increase budget until paid-landing CR is within 20% of organic-landing CR.`,
+			reasoning_slots: { count },
 			signal_refs: refs.signals,
 			evidence_refs: refs.evidence,
 		}),

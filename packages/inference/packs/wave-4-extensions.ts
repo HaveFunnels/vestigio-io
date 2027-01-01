@@ -64,7 +64,14 @@ function inferInformationDisclosure(
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Information disclosure ${severity}. ${totalCount} instance(s) of sensitive information exposed: ${leaks ? `${leaks.numeric_value} verbose error page(s)` : ''}${leaks && serverVersion ? ' + ' : ''}${serverVersion ? `${serverVersion.numeric_value} server version header(s)` : ''}. Attackers use exposed stack traces, framework versions, and internal paths to find known vulnerabilities and craft targeted exploits. Turning opportunistic attacks into surgical ones.`,
-    reasoning_slots: { severity, count: totalCount },
+    reasoning_slots: {
+      severity,
+      count: totalCount,
+      factors: [
+        ...(leaks ? [{ part: 'error_pages_verbose', n: leaks.numeric_value ?? 0 }] : []),
+        ...(serverVersion ? [{ part: 'server_version_headers', n: serverVersion.numeric_value ?? 0 }] : []),
+      ],
+    },
   })];
 }
 
@@ -165,7 +172,7 @@ function inferPricingOfferUnclear(
     signal_refs: matches.map(s => makeRef('signal', s.id)),
     evidence_refs: matches.flatMap(s => s.evidence_refs),
     reasoning: `Pricing offer unclear on ${matches.length} page(s). ${worst.value === 'high' ? 'Pricing structure could not be determined. Visitors cannot understand what each tier includes.' : 'Multiple tiers presented without a highlighted recommendation. Decision paralysis slows conversion.'} When buyers can't quickly answer "what do I get for this price?", they leave to compare competitors who make the answer obvious.`,
-    reasoning_slots: { severity: worst.value },
+    reasoning_slots: { severity: worst.value, count: matches.length },
   })];
 }
 
@@ -227,7 +234,7 @@ function inferStructuredDataMismatch(
     signal_refs: matches.map(s => makeRef('signal', s.id)),
     evidence_refs: matches.flatMap(s => s.evidence_refs),
     reasoning: `Structured data (JSON-LD) contradicts visible page content on ${matches.length} page(s) with ${totalMismatches} total mismatch(es). When Google finds that your schema claims don't match what users see (different prices, names, or ratings), rich results get stripped and trust scores drop. Costing organic traffic and click-through rate.`,
-    reasoning_slots: { severity, count: totalMismatches },
+    reasoning_slots: { severity, count: totalMismatches, pages: matches.length },
   })];
 }
 
@@ -281,14 +288,14 @@ function inferMobileTrustGap(byKey: Map<string, Signal>, scoping: Scoping, cycle
     allRefs.push(makeRef('signal', sigNetwork.id));
     allEvidence.push(...sigNetwork.evidence_refs);
   }
-  return [createInference({ inference_key: 'mobile_trust_gap', category: InferenceCategory.MobileTrustGap, conclusion: 'mobile_trust_gap', conclusion_value: severity, severity_hint: severity, confidence: Math.max(sig.confidence, sigNetwork?.confidence ?? 0, sigVerified?.confidence ?? 0), scoping, cycle_ref, ids, signal_refs: allRefs, evidence_refs: allEvidence, reasoning: `Mobile visitors see fewer trust signals than desktop visitors. Security badges, testimonials, and guarantees are hidden or broken on mobile. Trust degradation on mobile is confirmed by ${sigVerified ? 'browser verification' : 'network analysis'} showing ${sig.numeric_value} trust-related failures. Since mobile represents the majority of traffic for most sites, this trust gap directly suppresses mobile conversion.`, reasoning_slots: { severity } })];
+  return [createInference({ inference_key: 'mobile_trust_gap', category: InferenceCategory.MobileTrustGap, conclusion: 'mobile_trust_gap', conclusion_value: severity, severity_hint: severity, confidence: Math.max(sig.confidence, sigNetwork?.confidence ?? 0, sigVerified?.confidence ?? 0), scoping, cycle_ref, ids, signal_refs: allRefs, evidence_refs: allEvidence, reasoning: `Mobile visitors see fewer trust signals than desktop visitors. Security badges, testimonials, and guarantees are hidden or broken on mobile. Trust degradation on mobile is confirmed by ${sigVerified ? 'browser verification' : 'network analysis'} showing ${sig.numeric_value} trust-related failures. Since mobile represents the majority of traffic for most sites, this trust gap directly suppresses mobile conversion.`, reasoning_slots: { severity, verified: sigVerified ? 'yes' : 'no', count: sig.numeric_value ?? 0 } })];
 }
 
 function inferBehavioralMicroPatternCascade(byKey: Map<string, Signal>, scoping: Scoping, cycle_ref: string, ids: IdGenerator): Inference[] {
   const sig = byKey.get('behavioral_micro_pattern_cascade');
   if (!sig) return [];
   const severity = sig.value === 'high' ? 'high' : sig.value === 'medium' ? 'medium' : 'low';
-  return [createInference({ inference_key: 'behavioral_micro_pattern_cascade', category: InferenceCategory.BehavioralMicroPatternCascade, conclusion: 'behavioral_micro_pattern_cascade', conclusion_value: severity, severity_hint: severity, confidence: sig.confidence, scoping, cycle_ref, ids, signal_refs: [makeRef('signal', sig.id)], evidence_refs: sig.evidence_refs, reasoning: `Multiple behavioral friction signals are firing simultaneously. Users are hesitating, clicking dead elements, and navigating back repeatedly. ${sig.numeric_value} compound indicators triggered at once. This pattern indicates systematic UX confusion, not isolated issues. When hesitation, dead clicks, pricing doubt, form retries, and backtrack navigation combine, the root cause is architectural rather than cosmetic. The entire decision flow needs restructuring.`, reasoning_slots: { severity, factors: sig.numeric_value ?? 0 } })];
+  return [createInference({ inference_key: 'behavioral_micro_pattern_cascade', category: InferenceCategory.BehavioralMicroPatternCascade, conclusion: 'behavioral_micro_pattern_cascade', conclusion_value: severity, severity_hint: severity, confidence: sig.confidence, scoping, cycle_ref, ids, signal_refs: [makeRef('signal', sig.id)], evidence_refs: sig.evidence_refs, reasoning: `Multiple behavioral friction signals are firing simultaneously. Users are hesitating, clicking dead elements, and navigating back repeatedly. ${sig.numeric_value} compound indicators triggered at once. This pattern indicates systematic UX confusion, not isolated issues. When hesitation, dead clicks, pricing doubt, form retries, and backtrack navigation combine, the root cause is architectural rather than cosmetic. The entire decision flow needs restructuring.`, reasoning_slots: { severity, count: sig.numeric_value ?? 0 } })];
 }
 
 export function computeWave4ExtensionsPack(input: PackInput): Inference[] {

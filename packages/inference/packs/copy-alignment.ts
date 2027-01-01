@@ -141,7 +141,7 @@ function inferSocialProofGeneric(byKey: Map<string, Signal>, scoping: Scoping, c
   if (matches.length === 0) return [];
   const sig = matches.reduce((best, [, s]) => (!best || (s.numeric_value ?? 0) > (best.numeric_value ?? 0) ? s : best), undefined as Signal | undefined)!;
   const severity = sig.value === 'high' ? 'high' : sig.value === 'medium' ? 'medium' : 'low';
-  return [createInference({ inference_key: 'social_proof_generic', category: InferenceCategory.SocialProofGeneric, conclusion: 'social_proof_generic', conclusion_value: severity, severity_hint: severity, confidence: Math.min(80, sig.confidence + 5), scoping, cycle_ref, ids, signal_refs: matches.map(([, s]) => makeRef('signal', s.id)), evidence_refs: matches.flatMap(([, s]) => s.evidence_refs), reasoning: `Testimonials are generic and unattributed. Reviews like "Great product!" without a name, company, or measurable outcome reduce trust instead of building it. Buyers question if the reviews are real. ${matches.length} page(s) show social proof that lacks specificity.`, reasoning_slots: { severity } })];
+  return [createInference({ inference_key: 'social_proof_generic', category: InferenceCategory.SocialProofGeneric, conclusion: 'social_proof_generic', conclusion_value: severity, severity_hint: severity, confidence: Math.min(80, sig.confidence + 5), scoping, cycle_ref, ids, signal_refs: matches.map(([, s]) => makeRef('signal', s.id)), evidence_refs: matches.flatMap(([, s]) => s.evidence_refs), reasoning: `Testimonials are generic and unattributed. Reviews like "Great product!" without a name, company, or measurable outcome reduce trust instead of building it. Buyers question if the reviews are real. ${matches.length} page(s) show social proof that lacks specificity.`, reasoning_slots: { severity, pages: matches.length } })];
 }
 
 function inferFormErrorMessagesUnhelpful(byKey: Map<string, Signal>, scoping: Scoping, cycle_ref: string, ids: IdGenerator): Inference[] {
@@ -149,7 +149,7 @@ function inferFormErrorMessagesUnhelpful(byKey: Map<string, Signal>, scoping: Sc
   if (matches.length === 0) return [];
   const sig = matches.reduce((best, [, s]) => (!best || (s.numeric_value ?? 0) > (best.numeric_value ?? 0) ? s : best), undefined as Signal | undefined)!;
   const severity = sig.value === 'high' ? 'high' : sig.value === 'medium' ? 'medium' : 'low';
-  return [createInference({ inference_key: 'form_error_messages_unhelpful', category: InferenceCategory.FormErrorMessagesUnhelpful, conclusion: 'form_error_messages_unhelpful', conclusion_value: severity, severity_hint: severity, confidence: Math.min(80, sig.confidence + 5), scoping, cycle_ref, ids, signal_refs: matches.map(([, s]) => makeRef('signal', s.id)), evidence_refs: matches.flatMap(([, s]) => s.evidence_refs), reasoning: `Form error messages are technical instead of helpful. When a buyer enters an invalid email and sees "Invalid input" instead of "Please enter a valid email (e.g. name@example.com)", they don't know what to fix and abandon the form. ${matches.length} form(s) use generic or technical error messages.`, reasoning_slots: { severity } })];
+  return [createInference({ inference_key: 'form_error_messages_unhelpful', category: InferenceCategory.FormErrorMessagesUnhelpful, conclusion: 'form_error_messages_unhelpful', conclusion_value: severity, severity_hint: severity, confidence: Math.min(80, sig.confidence + 5), scoping, cycle_ref, ids, signal_refs: matches.map(([, s]) => makeRef('signal', s.id)), evidence_refs: matches.flatMap(([, s]) => s.evidence_refs), reasoning: `Form error messages are technical instead of helpful. When a buyer enters an invalid email and sees "Invalid input" instead of "Please enter a valid email (e.g. name@example.com)", they don't know what to fix and abandon the form. ${matches.length} form(s) use generic or technical error messages.`, reasoning_slots: { severity, pages: matches.length } })];
 }
 
 function inferOnboardingNoQuickWin(byKey: Map<string, Signal>, scoping: Scoping, cycle_ref: string, ids: IdGenerator): Inference[] {
@@ -157,7 +157,7 @@ function inferOnboardingNoQuickWin(byKey: Map<string, Signal>, scoping: Scoping,
   if (matches.length === 0) return [];
   const sig = matches.reduce((best, [, s]) => (!best || (s.numeric_value ?? 0) > (best.numeric_value ?? 0) ? s : best), undefined as Signal | undefined)!;
   const severity = sig.value === 'high' ? 'high' : sig.value === 'medium' ? 'medium' : 'low';
-  return [createInference({ inference_key: 'onboarding_no_quick_win', category: InferenceCategory.OnboardingNoQuickWin, conclusion: 'onboarding_no_quick_win', conclusion_value: severity, severity_hint: severity, confidence: Math.min(80, sig.confidence + 5), scoping, cycle_ref, ids, signal_refs: matches.map(([, s]) => makeRef('signal', s.id)), evidence_refs: matches.flatMap(([, s]) => s.evidence_refs), reasoning: `New users don't experience product value in the first session. Without a quick win in the first minutes. A visible result, a completed setup, a personalized recommendation. Trial users conclude the product isn't for them and never return. ${matches.length} onboarding surface(s) lack immediate value delivery.`, reasoning_slots: { severity } })];
+  return [createInference({ inference_key: 'onboarding_no_quick_win', category: InferenceCategory.OnboardingNoQuickWin, conclusion: 'onboarding_no_quick_win', conclusion_value: severity, severity_hint: severity, confidence: Math.min(80, sig.confidence + 5), scoping, cycle_ref, ids, signal_refs: matches.map(([, s]) => makeRef('signal', s.id)), evidence_refs: matches.flatMap(([, s]) => s.evidence_refs), reasoning: `New users don't experience product value in the first session. Without a quick win in the first minutes. A visible result, a completed setup, a personalized recommendation. Trial users conclude the product isn't for them and never return. ${matches.length} onboarding surface(s) lack immediate value delivery.`, reasoning_slots: { severity, pages: matches.length } })];
 }
 
 // ──────────────────────────────────────────────
@@ -186,7 +186,7 @@ function inferValuePropositionBuried(byKey: Map<string, Signal>, scoping: Scopin
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `The value proposition is ${score < 30 ? 'absent' : 'buried below the fold'} (score ${score}/100). Visitors cannot tell what you do or why it matters within 5 seconds of landing. The hero section. The single highest-leverage piece of copy on the site. Fails to communicate the core promise. ${allMatches.length} page(s) affected.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: { severity, score, pages: allMatches.length, state: score < 30 ? 'absent' : 'buried' },
   })];
 }
 
@@ -212,7 +212,12 @@ function inferSocialProofIneffective(byKey: Map<string, Signal>, scoping: Scopin
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Social proof is present but ineffective. ${genericMatches.length > 0 ? 'Testimonials lack names, companies, or measurable outcomes' : ''}${genericMatches.length > 0 && misplacedMatches.length > 0 ? ' and ' : ''}${misplacedMatches.length > 0 ? 'proof is placed away from decision points' : ''}. Generic or misplaced social proof doesn't just fail to convince. It signals inauthenticity. ${allMatches.length} page(s) affected.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: {
+      severity,
+      score,
+      pages: allMatches.length,
+      problem: genericMatches.length > 0 && misplacedMatches.length > 0 ? 'both' : genericMatches.length > 0 ? 'generic' : 'misplaced',
+    },
   })];
 }
 
@@ -236,7 +241,7 @@ function inferObjectionUnaddressed(byKey: Map<string, Signal>, scoping: Scoping,
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Key buyer objections go unanswered on decision pages (objection coverage score ${score}/100). Pricing pages without FAQ or guarantee, product pages without comparison or risk reversal. Buyers who can't find answers to their concerns leave and buy from someone who addresses them. ${matches.length} decision page(s) affected.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: { severity, score, pages: matches.length },
   })];
 }
 
@@ -257,7 +262,7 @@ function inferUrgencyDarkPattern(byKey: Map<string, Signal>, scoping: Scoping, c
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Manipulative urgency/scarcity tactics detected on ${matches.length} page(s). Fake countdown timers, fabricated stock levels, and manufactured urgency erode trust and may violate consumer protection regulations. Short-term conversion gains from dark patterns are offset by increased returns, chargebacks, and brand damage.`,
-    reasoning_slots: { severity: 'high' },
+    reasoning_slots: { severity: 'high', pages: matches.length },
   })];
 }
 
@@ -278,7 +283,7 @@ function inferOnboardingCopyWeak(byKey: Map<string, Signal>, scoping: Scoping, c
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Onboarding copy does not promise or deliver a quick win on ${matches.length} surface(s). The copy fails to guide new users to an immediate value moment. Without a clear "here's what you'll get in 2 minutes" promise, users disengage before experiencing the product's core benefit.`,
-    reasoning_slots: { severity: 'medium' },
+    reasoning_slots: { severity: 'medium', pages: matches.length },
   })];
 }
 
@@ -302,7 +307,7 @@ function inferNavigationConfusing(byKey: Map<string, Signal>, scoping: Scoping, 
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Navigation uses internal jargon instead of buyer language (clarity score ${score}/100). When navigation labels don't match the words buyers think in, they can't find what they need and leave. Navigation is the silent CTA hierarchy that either guides or loses visitors. ${matches.length} surface(s) affected.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: { severity, score, pages: matches.length },
   })];
 }
 
@@ -326,7 +331,7 @@ function inferAboveFoldCluttered(byKey: Map<string, Signal>, scoping: Scoping, c
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Above-the-fold area is cluttered (density score ${score}/100). Too many elements, competing CTAs, and visual noise above the fold bury the value proposition and overwhelm visitors. When everything screams for attention, nothing gets it. ${matches.length} page(s) affected.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: { severity, score, pages: matches.length },
   })];
 }
 
@@ -350,7 +355,7 @@ function inferCopyCrossPageInconsistent(byKey: Map<string, Signal>, scoping: Sco
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Pages contradict each other or shift tone (consistency score ${score}/100). Homepage promises "simple" but pricing page is complex. Landing page is casual but checkout is formal. These contradictions erode buyer confidence because the brand feels like it's run by different people. ${matches.length} page(s) flagged.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: { severity, score, pages: matches.length },
   })];
 }
 
@@ -378,7 +383,7 @@ function inferLocalizationPersuasionLost(byKey: Map<string, Signal>, scoping: Sc
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Translated page(s) lost persuasive power during localization (quality score ${score}/100). Urgency language, social proof specificity, CTA power, or value proposition framing was flattened into generic literal translation. ${matches.length} locale comparison(s) flagged. Buyers in non-primary locales see a weaker sales message.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: { severity, score, pages: matches.length },
   })];
 }
 
@@ -402,7 +407,7 @@ function inferMicroCopyFrictionHigh(byKey: Map<string, Signal>, scoping: Scoping
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Micro-copy creates unnecessary friction on form/app pages (score ${score}/100). Generic button labels like "Submit", unclear form labels, missing helper text, or technical error messages make users work harder than they should. ${matches.length} page(s) flagged. Every confusing label is a moment where the user stops and considers leaving.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: { severity, score, pages: matches.length },
   })];
 }
 
@@ -426,7 +431,7 @@ function inferSeoConversionConflict(byKey: Map<string, Signal>, scoping: Scoping
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `SEO optimization conflicts with conversion persuasion (tension score ${score}/100). Headlines read like search queries instead of compelling statements, keyword stuffing dilutes the sales message, or the H1 targets a keyword but fails to communicate value. ${matches.length} page(s) flagged. Search traffic arrives but the page reads like it was written for Google, not for buyers.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: { severity, score, pages: matches.length },
   })];
 }
 
@@ -450,7 +455,7 @@ function inferCopyStaleReferences(byKey: Map<string, Signal>, scoping: Scoping, 
     signal_refs: signals.map(s => makeRef('signal', s.id)),
     evidence_refs: signals.flatMap(s => s.evidence_refs),
     reasoning: `Stale content detected across ${matches.length} page(s) (worst staleness score ${score}/100). Outdated copyright years, past dates, expired promotion references, or old social proof numbers signal neglect. Buyers notice when a site looks abandoned. An old copyright year or a "Black Friday sale" in March tells them nobody is maintaining this store.`,
-    reasoning_slots: { severity, score },
+    reasoning_slots: { severity, score, pages: matches.length },
   })];
 }
 // ──────────────────────────────────────────────

@@ -30,11 +30,20 @@ export function loadEngineTranslationsForLocale(locale: string | null | undefine
     const dict = JSON.parse(raw);
     const engine = dict.engine as EngineTranslations | undefined;
     if (!engine) return undefined;
-    // The engine's own literals are the English text, except for the fix
-    // steps: REMEDIATION_CATALOG is written in Portuguese. English accounts
-    // take those from the dictionary and everything else from the code.
+    // The engine's own literals are the English text. English accounts take
+    // from the dictionary only what the code does not hold in a readable
+    // form: the fix steps (REMEDIATION_CATALOG is written in Portuguese),
+    // the explanations (written there as whole sentences, in the four
+    // languages) and the two name lists a stored finding is read through.
     if (wanted === "en") {
-      return { remediation: engine.remediation, locale: "en" } as EngineTranslations;
+      return {
+        remediation: engine.remediation,
+        reasoning_templates: engine.reasoning_templates,
+        reasoning_parts: engine.reasoning_parts,
+        root_cause_titles: engine.root_cause_titles,
+        workspace_names: engine.workspace_names,
+        locale: "en",
+      } as EngineTranslations;
     }
     engine.locale = wanted;
     return engine;
@@ -52,8 +61,8 @@ export function loadEngineTranslationsForLocale(locale: string | null | undefine
  *   2. Locale cookie — covers anonymous visitors.
  *   3. Default "en".
  *
- * Returns undefined if i18n is disabled. For English it carries only the fix
- * steps (every other engine text already defaults to an English literal).
+ * Returns undefined if i18n is disabled. For English it carries only what
+ * the engine's own literals do not cover (see loadEngineTranslationsForLocale).
  */
 export async function loadEngineTranslations(): Promise<EngineTranslations | undefined> {
   if (!integrations.isI18nEnabled) return undefined;

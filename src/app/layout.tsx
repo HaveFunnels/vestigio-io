@@ -177,6 +177,11 @@ export default async function RootLayout({
 		getTimeZone(),
 	]);
 
+	// The engine's texts reach the browser already inside the findings and
+	// the plan, so no component reads them: sending the section would add
+	// hundreds of kilobytes to every page, the homepage included.
+	const { engine: _engine, ...clientMessages } = messages;
+
 	return (
 		<html lang={locale} className={`dark ${satoshi.variable} ${jetbrainsMono.variable} ${geist.variable} ${geistMono.variable} ${calSans.variable} ${fraunces.variable}`} suppressHydrationWarning={true}>
 			<head>
@@ -195,7 +200,7 @@ export default async function RootLayout({
 				    non-fatal onError + getMessageFallback callbacks, and
 				    Next.js refuses to serialize functions across the
 				    RSC→client boundary. See that file for details. */}
-				<IntlProviderClient locale={locale} messages={messages} now={now} timeZone={timeZone}>
+				<IntlProviderClient locale={locale} messages={clientMessages} now={now} timeZone={timeZone}>
 					<BrandingProvider>
 						{children}
 					</BrandingProvider>

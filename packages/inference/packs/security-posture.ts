@@ -22,6 +22,7 @@ import {
   Scoping,
   IdGenerator,
   makeRef,
+  ReasoningPart,
 } from "../../domain";
 import { createInference } from "../shared/builders";
 import type { PackInput } from "../shared/types";
@@ -41,14 +42,16 @@ function inferSecurityHeaderWeakness(
   if (!score && !hstsMissing && !cspWeak) return [];
 
   const factors: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevant: Signal[] = [];
 
   if (score) {
     relevant.push(score);
     factors.push(`headers score ${score.numeric_value}/100`);
+    parts.push({ part: 'headers_score', n: score.numeric_value ?? 0 });
   }
-  if (hstsMissing) { relevant.push(hstsMissing); factors.push('HSTS missing'); }
-  if (cspWeak) { relevant.push(cspWeak); factors.push(cspWeak.value === 'weak' ? 'CSP weak (unsafe-inline/eval)' : 'CSP missing'); }
+  if (hstsMissing) { relevant.push(hstsMissing); factors.push('HSTS missing'); parts.push({ part: 'hsts_missing' }); }
+  if (cspWeak) { relevant.push(cspWeak); factors.push(cspWeak.value === 'weak' ? 'CSP weak (unsafe-inline/eval)' : 'CSP missing'); parts.push({ part: cspWeak.value === 'weak' ? 'csp_weak' : 'csp_missing' }); }
 
   const numericScore = score?.numeric_value ?? 100;
   const severity = numericScore < 30 ? 'high' : numericScore < 60 ? 'medium' : 'low';
@@ -73,7 +76,7 @@ function inferSecurityHeaderWeakness(
     // does not change what the buyer SEES, it removes the guardrail
     // that would contain an injected or downgraded page.
     reasoning: `Defence-in-depth headers ${severity}. ${factors.join('; ')}. These headers do not change what the browser displays: they are the guardrail. Without CSP, a third-party script that gets compromised runs unrestricted on the payment page and can read card fields. Without HSTS, a buyer on a hostile network can be served the page over HTTP before the redirect happens.`,
-    reasoning_slots: { severity, factors: factors.join('; ') },
+    reasoning_slots: { severity, factors: parts },
   })];
 }
 
@@ -91,11 +94,12 @@ function inferMixedContentExposure(
   if (!mixedScript && !mixedForm && !mixedCheckout) return [];
 
   const factors: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevant: Signal[] = [];
 
-  if (mixedScript) { relevant.push(mixedScript); factors.push(`${mixedScript.numeric_value} mixed script(s)`); }
-  if (mixedForm) { relevant.push(mixedForm); factors.push(`${mixedForm.numeric_value} insecure form action(s)`); }
-  if (mixedCheckout) { relevant.push(mixedCheckout); factors.push(`mixed content on ${mixedCheckout.numeric_value} commercial page(s)`); }
+  if (mixedScript) { relevant.push(mixedScript); factors.push(`${mixedScript.numeric_value} mixed script(s)`); parts.push({ part: 'mixed_scripts', n: mixedScript.numeric_value ?? 0 }); }
+  if (mixedForm) { relevant.push(mixedForm); factors.push(`${mixedForm.numeric_value} insecure form action(s)`); parts.push({ part: 'insecure_forms', n: mixedForm.numeric_value ?? 0 }); }
+  if (mixedCheckout) { relevant.push(mixedCheckout); factors.push(`mixed content on ${mixedCheckout.numeric_value} commercial page(s)`); parts.push({ part: 'mixed_commercial_pages', n: mixedCheckout.numeric_value ?? 0 }); }
 
   const severity = mixedCheckout ? 'high' : (mixedForm || mixedScript) ? 'medium' : 'low';
 
@@ -110,7 +114,7 @@ function inferMixedContentExposure(
     signal_refs: relevant.map(s => makeRef('signal', s.id)),
     evidence_refs: relevant.flatMap(s => s.evidence_refs),
     reasoning: `Checkout breakage risk ${severity}. ${factors.join('; ')}. Payment scripts, forms, and trust badges loaded over HTTP are silently blocked on HTTPS pages. The buyer clicks Pay and nothing happens.`,
-    reasoning_slots: { severity, factors: factors.join('; ') },
+    reasoning_slots: { severity, factors: parts },
   })];
 }
 
@@ -127,10 +131,11 @@ function inferOpenRedirectIndicator(
   if (!urlParam && !crossDomain) return [];
 
   const factors: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevant: Signal[] = [];
 
-  if (urlParam) { relevant.push(urlParam); factors.push(`${urlParam.numeric_value} URL-parameter redirect(s)`); }
-  if (crossDomain) { relevant.push(crossDomain); factors.push(`${crossDomain.numeric_value} cross-domain redirect(s) to unknown destinations`); }
+  if (urlParam) { relevant.push(urlParam); factors.push(`${urlParam.numeric_value} URL-parameter redirect(s)`); parts.push({ part: 'redirects_by_parameter', n: urlParam.numeric_value ?? 0 }); }
+  if (crossDomain) { relevant.push(crossDomain); factors.push(`${crossDomain.numeric_value} cross-domain redirect(s) to unknown destinations`); parts.push({ part: 'redirects_unknown', n: crossDomain.numeric_value ?? 0 }); }
 
   const severity = (urlParam && crossDomain) ? 'high' : 'medium';
 
@@ -145,7 +150,7 @@ function inferOpenRedirectIndicator(
     signal_refs: relevant.map(s => makeRef('signal', s.id)),
     evidence_refs: relevant.flatMap(s => s.evidence_refs),
     reasoning: `Domain phishing risk ${severity}. ${factors.join('; ')}. Attackers create legitimate-looking links on your domain that redirect buyers to fake checkout pages. Real customers lose money thinking they are on your site.`,
-    reasoning_slots: { severity, factors: factors.join('; ') },
+    reasoning_slots: { severity, factors: parts },
   })];
 }
 
@@ -163,11 +168,12 @@ function inferSensitiveEndpointExposed(
   if (!adminExposed && !sensitiveFile && !apiDocs) return [];
 
   const factors: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevant: Signal[] = [];
 
-  if (sensitiveFile) { relevant.push(sensitiveFile); factors.push(`${sensitiveFile.numeric_value} sensitive file(s) publicly accessible`); }
-  if (adminExposed) { relevant.push(adminExposed); factors.push(`${adminExposed.numeric_value} admin path(s) exposed`); }
-  if (apiDocs) { relevant.push(apiDocs); factors.push(`${apiDocs.numeric_value} API doc endpoint(s) public`); }
+  if (sensitiveFile) { relevant.push(sensitiveFile); factors.push(`${sensitiveFile.numeric_value} sensitive file(s) publicly accessible`); parts.push({ part: 'sensitive_files', n: sensitiveFile.numeric_value ?? 0 }); }
+  if (adminExposed) { relevant.push(adminExposed); factors.push(`${adminExposed.numeric_value} admin path(s) exposed`); parts.push({ part: 'admin_paths', n: adminExposed.numeric_value ?? 0 }); }
+  if (apiDocs) { relevant.push(apiDocs); factors.push(`${apiDocs.numeric_value} API doc endpoint(s) public`); parts.push({ part: 'api_docs', n: apiDocs.numeric_value ?? 0 }); }
 
   const severity = sensitiveFile ? 'high' : (adminExposed || apiDocs) ? 'medium' : 'low';
 
@@ -182,7 +188,7 @@ function inferSensitiveEndpointExposed(
     signal_refs: relevant.map(s => makeRef('signal', s.id)),
     evidence_refs: relevant.flatMap(s => s.evidence_refs),
     reasoning: `Infrastructure exposure ${severity}. ${factors.join('; ')}. Publicly accessible credentials and admin panels mean one breach away from total commerce shutdown. Revenue goes to zero.`,
-    reasoning_slots: { severity, factors: factors.join('; ') },
+    reasoning_slots: { severity, factors: parts },
   })];
 }
 

@@ -8,6 +8,7 @@ import {
   Scoping,
   IdGenerator,
   makeRef,
+  ReasoningSlots,
 } from '../domain';
 
 // ──────────────────────────────────────────────
@@ -770,6 +771,7 @@ function buildInference(
   signalRefs: string[],
   evidenceRefs: string[],
   reasoning: string,
+  reasoning_slots?: ReasoningSlots,
 ): Inference {
   const now = new Date();
   return {
@@ -791,6 +793,7 @@ function buildInference(
     signal_refs: signalRefs,
     evidence_refs: evidenceRefs,
     reasoning,
+    reasoning_slots,
     description: null,
     created_at: now,
     updated_at: now,
@@ -906,7 +909,7 @@ function inferStagingEnvironmentPubliclyAccessible(
     exposed.map(p => makeRef('evidence', p.evidence.id)),
     `Subdomínio(s) de staging/dev/test detectado(s) respondendo HTTP 200 sem proteção de autenticação: ${subdomains}. ` +
     `Ambientes de homologação expostos permitem que atacantes encontrem vulnerabilidades em código não endurecido ` +
-    `e acessem dados reais de clientes usados em testes. Impacto direto na segurança e conformidade.`,
+    `e acessem dados reais de clientes usados em testes. Impacto direto na segurança e conformidade.`, { subdomains },
   )];
 }
 
@@ -941,7 +944,7 @@ function inferAdminPanelExposedToInternet(
     exposed.map(p => makeRef('evidence', p.evidence.id)),
     `Subdomínio(s) de administração detectado(s) respondendo publicamente: ${subdomains}. ` +
     `Qualquer pessoa pode tentar acessar controles críticos do negócio. Exposição de painel admin ` +
-    `é vetor primário de ataques de credential stuffing e brute force. Risco direto de comprometimento operacional.`,
+    `é vetor primário de ataques de credential stuffing e brute force. Risco direto de comprometimento operacional.`, { subdomains },
   )];
 }
 
@@ -973,7 +976,7 @@ function inferSubdomainBrandVisualFragmentation(
     `${alive.length} subdomínios ativos detectados (${subdomains}). ` +
     `Quando múltiplas superfícies da marca operam em subdomínios distintos sem identidade visual unificada, ` +
     `clientes que navegam entre elas perdem continuidade e confiança. Fragmentação de marca erode reconhecimento ` +
-    `e aumenta taxa de abandono entre superfícies. Confiança reduzida. Confirmação visual requer Playwright.`,
+    `e aumenta taxa de abandono entre superfícies. Confiança reduzida. Confirmação visual requer Playwright.`, { count: alive.length, subdomains },
   )];
 }
 
@@ -1012,7 +1015,7 @@ function inferAppSubdomainDisconnectedFromSite(
     disconnected.map(p => makeRef('evidence', p.evidence.id)),
     `Subdomínio(s) de aplicação ativo(s) detectado(s) sem link visível no site principal: ${subdomains}. ` +
     `Clientes existentes não encontram como acessar o produto. Recorrem ao suporte ou simplesmente abandonam. ` +
-    `Canal de atendimento sobrecarregado e risco de churn por fricção de acesso.`,
+    `Canal de atendimento sobrecarregado e risco de churn por fricção de acesso.`, { subdomains },
   )];
 }
 
@@ -1051,7 +1054,7 @@ function inferWhatsappChannelDisconnected(
     disconnected.map(p => makeRef('evidence', p.evidence.id)),
     `Subdomínio(s) de WhatsApp/atendimento ativo(s) detectado(s) sem link nas páginas comerciais: ${subdomains}. ` +
     `Canal de vendas existe mas ninguém o encontra. Investimento desperdiçado em infraestrutura de atendimento. ` +
-    `Compradores que querem tirar dúvidas antes de comprar não conseguem, reduzindo conversão.`,
+    `Compradores que querem tirar dúvidas antes de comprar não conseguem, reduzindo conversão.`, { subdomains },
   )];
 }
 
@@ -1086,7 +1089,7 @@ function inferMultiplePaymentSubdomainsFragmentingTrust(
     alivePayment.map(p => makeRef('evidence', p.evidence.id)),
     `${alivePayment.length} subdomínio(s) de pagamento detectado(s) ativo(s): ${subdomains}. ` +
     `Comprador é redirecionado para domínio desconhecido no momento do pagamento. Gatilho de ansiedade de fraude. ` +
-    `Mudança de domínio no momento mais sensível da jornada de compra reduz confiança e suprime conversão.`,
+    `Mudança de domínio no momento mais sensível da jornada de compra reduz confiança e suprime conversão.`, { count: alivePayment.length, subdomains },
   )];
 }
 
@@ -1111,7 +1114,7 @@ function inferFormSubmitUnreachableMobile(scoping: Scoping, cycleRef: string, ev
   let confidence = 70; if (hb) confidence += 10;
   const fieldCount = (() => { const p = longForms[0].payload as { fields?: unknown[]; input_count?: number; field_count?: number }; return (p.fields as unknown[] | undefined)?.length ?? p.input_count ?? p.field_count ?? 7; })();
   const severity = fieldCount > 8 ? 'high' : 'medium';
-  return [buildInference('form_submit_unreachable_mobile', InferenceCategory.FrictionPath, scoping, cycleRef, severity, severity, confidence, [], [...longForms.slice(0, 2).map(e => makeRef('evidence', e.id)), ...getBrowserEvidenceRefs(evidence)], `Formulário com ${fieldCount} campos detectado sem botão de submit fixo. Em mobile, botão fica fora do viewport. Comprador desiste antes de submeter. ${hb ? 'Confirmado por navegador real.' : 'Heurística: >6 campos sem position:sticky/fixed no submit.'}`)];
+  return [buildInference('form_submit_unreachable_mobile', InferenceCategory.FrictionPath, scoping, cycleRef, severity, severity, confidence, [], [...longForms.slice(0, 2).map(e => makeRef('evidence', e.id)), ...getBrowserEvidenceRefs(evidence)], `Formulário com ${fieldCount} campos detectado sem botão de submit fixo. Em mobile, botão fica fora do viewport. Comprador desiste antes de submeter. ${hb ? 'Confirmado por navegador real.' : 'Heurística: >6 campos sem position:sticky/fixed no submit.'}`, { count: fieldCount })];
 }
 
 function inferTrustBadgesInvisibleAtCheckout(scoping: Scoping, cycleRef: string, evidence: readonly Evidence[], _corpus: string, _enrichments: Evidence[], _hasLLM: boolean): Inference[] {
@@ -1151,7 +1154,7 @@ function inferNavigationTrapsCommercialFlow(scoping: Scoping, cycleRef: string, 
   const hb = hasBrowserEvidencePresent(evidence);
   let confidence = 65; if (hb) confidence += 10;
   const severity = deadEnds.length > 3 ? 'high' : 'medium';
-  return [buildInference('navigation_traps_commercial_flow', InferenceCategory.ConversionClarity, scoping, cycleRef, severity, severity, confidence, [], [...deadEnds.slice(0, 3).map(e => makeRef('evidence', e.id)), ...getBrowserEvidenceRefs(evidence)], `${deadEnds.length} página(s) sem link de retorno para conversão. Visitantes perdem intenção de compra em becos sem saída. ${hb ? 'Confirmado: browser não encontrou caminho de conversão.' : 'Heurística: páginas de blog/about com 0 links comerciais.'}`)];
+  return [buildInference('navigation_traps_commercial_flow', InferenceCategory.ConversionClarity, scoping, cycleRef, severity, severity, confidence, [], [...deadEnds.slice(0, 3).map(e => makeRef('evidence', e.id)), ...getBrowserEvidenceRefs(evidence)], `${deadEnds.length} página(s) sem link de retorno para conversão. Visitantes perdem intenção de compra em becos sem saída. ${hb ? 'Confirmado: browser não encontrou caminho de conversão.' : 'Heurística: páginas de blog/about com 0 links comerciais.'}`, { count: deadEnds.length })];
 }
 
 function inferSocialProofLoadsTooLate(scoping: Scoping, cycleRef: string, evidence: readonly Evidence[], _corpus: string, _enrichments: Evidence[], _hasLLM: boolean): Inference[] {
@@ -1186,7 +1189,7 @@ function inferConsentBannerObscuresFirstAction(scoping: Scoping, cycleRef: strin
   const hb = hasBrowserEvidencePresent(evidence);
   let confidence = 72; if (hb) confidence += 10; if (!hasCtaAboveFold) confidence -= 5;
   const severity = hb ? 'high' : 'medium';
-  return [buildInference('consent_banner_obscures_first_action', InferenceCategory.FrictionPath, scoping, cycleRef, severity, severity, confidence, [], [...sev.slice(0, 2).map(e => makeRef('evidence', e.id)), ...pev.slice(0, 1).map(e => makeRef('evidence', e.id)), ...getBrowserEvidenceRefs(evidence)], `Script de consentimento (${provider}) detectado. Banner oculta primeira ação comercial nos primeiros 400px. Cada segundo de hesitação é comprador perdido. ${hb ? 'Confirmado: interação bloqueada pelo banner.' : 'Heurística: consent script + CTA nos primeiros 400px.'}`)];
+  return [buildInference('consent_banner_obscures_first_action', InferenceCategory.FrictionPath, scoping, cycleRef, severity, severity, confidence, [], [...sev.slice(0, 2).map(e => makeRef('evidence', e.id)), ...pev.slice(0, 1).map(e => makeRef('evidence', e.id)), ...getBrowserEvidenceRefs(evidence)], `Script de consentimento (${provider}) detectado. Banner oculta primeira ação comercial nos primeiros 400px. Cada segundo de hesitação é comprador perdido. ${hb ? 'Confirmado: interação bloqueada pelo banner.' : 'Heurística: consent script + CTA nos primeiros 400px.'}`, { provider: provider === 'desconhecido' ? '' : provider })];
 }
 
 function inferPriceHiddenBehindInteraction(scoping: Scoping, cycleRef: string, evidence: readonly Evidence[], _corpus: string, _enrichments: Evidence[], _hasLLM: boolean): Inference[] {

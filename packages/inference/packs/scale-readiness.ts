@@ -20,6 +20,7 @@ import {
   Scoping,
   IdGenerator,
   makeRef,
+  ReasoningPart,
 } from "../../domain";
 import { createInference } from "../shared/builders";
 import type { PackInput } from "../shared/types";
@@ -132,7 +133,13 @@ function inferTrustBoundary(
       signal_refs: relevantSignals.map((s) => makeRef('signal', s.id)),
       evidence_refs: relevantSignals.flatMap((s) => s.evidence_refs),
       reasoning: buildTrustBoundaryReasoning(isCrossed, hasWeakSurface, hasLongRedirect, measuredContinuity),
-      reasoning_slots: { severity },
+      reasoning_slots: {
+        severity,
+        state: isCrossed ? 'crossed' : measuredContinuity >= MEASURED_CONTINUITY_MIN ? 'measured' : 'clear',
+        weak_surface: hasWeakSurface ? 'yes' : 'no',
+        long_redirect: hasLongRedirect ? 'yes' : 'no',
+        purchases: measuredContinuity,
+      },
     }),
   ];
 }
@@ -221,12 +228,13 @@ function inferRevenuePathFragility(
   // Fixed: removed trust.boundary_crossed to avoid double-counting with checkout.off_domain
   // trust_boundary_crossed is already accounted for in its own inference
   const fragileSignals: Signal[] = [];
+  const parts: ReasoningPart[] = [];
   let score = 0;
 
-  if (checkoutOffDomain?.value === 'true') { fragileSignals.push(checkoutOffDomain); score += 30; }
-  if (redirectChain) { fragileSignals.push(redirectChain); score += 15; }
-  if (slowResponse) { fragileSignals.push(slowResponse); score += 10; }
-  if (httpErrors) { fragileSignals.push(httpErrors); score += 20; }
+  if (checkoutOffDomain?.value === 'true') { fragileSignals.push(checkoutOffDomain); parts.push({ part: 'checkout_off_domain' }); score += 30; }
+  if (redirectChain) { fragileSignals.push(redirectChain); parts.push({ part: 'redirects_total', n: redirectChain.numeric_value ?? 0 }); score += 15; }
+  if (slowResponse) { fragileSignals.push(slowResponse); parts.push({ part: 'slow_pages' }); score += 10; }
+  if (httpErrors) { fragileSignals.push(httpErrors); parts.push({ part: 'http_errors' }); score += 20; }
 
   if (score === 0) return [];
 
@@ -245,7 +253,7 @@ function inferRevenuePathFragility(
       evidence_refs: fragileSignals.flatMap((s) => s.evidence_refs),
       reasoning: `Revenue path fragility: ${fragility}. Contributing factors: ` +
         fragileSignals.map((s) => s.description).join('; '),
-      reasoning_slots: { severity: fragility, factors: fragileSignals.map((s) => s.description).join('; ') },
+      reasoning_slots: { severity: fragility, factors: parts },
     }),
   ];
 }
@@ -295,11 +303,13 @@ function inferCheckoutIntegrity(
 
   let integrityScore = 100;
   const issues: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevantSignals: Signal[] = [checkoutMode];
 
   if (checkoutOffDomain?.value === 'true') {
     integrityScore -= 35;
     issues.push('checkout is off-domain');
+    parts.push({ part: 'checkout_off_domain' });
     relevantSignals.push(checkoutOffDomain);
   }
   // Removed trust.boundary_crossed here — it is redundant with checkout.off_domain
@@ -307,10 +317,12 @@ function inferCheckoutIntegrity(
   if (policyCoverage?.value === 'weak') {
     integrityScore -= 25;
     issues.push('weak policy coverage');
+    parts.push({ part: 'policies_weak' });
     relevantSignals.push(policyCoverage);
   } else if (policyCoverage?.value === 'partial') {
     integrityScore -= 10;
     issues.push('partial policy coverage');
+    parts.push({ part: 'policies_partial' });
     relevantSignals.push(policyCoverage);
   }
 
@@ -331,7 +343,7 @@ function inferCheckoutIntegrity(
       reasoning: issues.length > 0
         ? `Checkout integrity is ${integrity} (score: ${integrityScore}/100). Issues: ${issues.join(', ')}.`
         : `Checkout integrity is ${integrity} (score: ${integrityScore}/100). No significant issues detected.`,
-      reasoning_slots: { severity: integrity, score: integrityScore },
+      reasoning_slots: { severity: integrity, score: integrityScore, factors: parts },
     }),
   ];
 }

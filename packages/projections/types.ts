@@ -5,6 +5,8 @@
 // No business logic. No inference. Pure data shaping.
 // ──────────────────────────────────────────────
 
+import type { ReasoningSlots } from '../domain';
+
 /**
  * Verification lifecycle stage — projection-layer string union.
  *
@@ -126,6 +128,8 @@ export interface FindingProjection {
   id: string;
   title: string;
   root_cause: string | null;
+  /** Absent on findings stored before the field existed. */
+  root_cause_key?: string | null;
   severity: string;
   /**
    * Wave 15.6: URL we actually fetched/inspected to produce this finding.
@@ -182,6 +186,9 @@ export interface FindingProjection {
   freshness: string;
   inference_key: string;
   reasoning: string;
+  /** What varied in the explanation, so it can be written again in
+   *  another language. Absent on findings stored before the field. */
+  reasoning_slots?: ReasoningSlots | null;
   cause: string;
   effect: string;
   basis_type: string;
@@ -838,27 +845,15 @@ export interface EngineTranslations {
     verification_notes: string;
   }>;
   /**
-   * Reasoning templates keyed by inference_key. Uses ICU MessageFormat
-   * placeholders ({severity}, {count}, {factors}) for site-specific data.
-   * Falls back to the English reasoning built inline in the inference engine.
+   * The explanation under each problem, keyed by inference_key (or
+   * `<family>_*` for keys built at run time), in ICU MessageFormat.
+   * See reasoning-text.ts for the values each one receives.
    */
   reasoning_templates?: Record<string, string>;
-  /**
-   * Locale-native wording for the slot VALUES the packs emit, keyed by
-   * slot name then by the raw value.
-   *
-   * Without this, 25 of the 38 reasoning templates interpolated an
-   * English word into Portuguese prose: `severity` carries 'high' /
-   * 'medium' / 'critical' straight from the packs, so the plan read
-   * "Severidade do vazamento de receita: high." Translating the
-   * template was never enough, because the value arrives from the
-   * inference layer and not from the dictionary.
-   *
-   * Only values present here are substituted. An unmapped value
-   * passes through unchanged, so a new severity level degrades to the
-   * raw token rather than to an empty string.
-   */
-  reasoning_slot_values?: Record<string, Record<string, string>>;
+  /** The items a `factors` list can hold, keyed by part code. */
+  reasoning_parts?: Record<string, string>;
+  /** Explanations of the demo organization's made-up problems. */
+  demo_reasoning?: Record<string, string>;
   /**
    * Human-readable titles for compound finding types (security_revenue_chain,
    * ad_promise_reality_behavior, etc.). Optional — falls back to the English

@@ -31,6 +31,7 @@ import {
   Scoping,
   IdGenerator,
   makeRef,
+  ReasoningPart,
 } from "../../domain";
 import { createInference } from "../shared/builders";
 import type { PackInput } from "../shared/types";
@@ -91,7 +92,7 @@ function inferFormDataLeavesDomain(
     signal_refs: [makeRef('signal', exposure.id)],
     evidence_refs: exposure.evidence_refs,
     reasoning: `${exposure.numeric_value} form(s) submit user data to unrecognized external domains. ${isPayment ? 'Payment fields are included. This is a direct trust and compliance risk at the conversion point.' : 'User data leaves the domain boundary without a recognized payment provider, creating trust and privacy concerns.'} This is distinct from a known provider redirect (Stripe, PayPal). These are unrecognized external endpoints.`,
-    reasoning_slots: { severity, count: exposure.numeric_value || 0 },
+    reasoning_slots: { severity, count: exposure.numeric_value || 0, is_payment: isPayment ? 'yes' : 'no' },
   })];
 }
 
@@ -141,6 +142,7 @@ function inferRedirectTrustErosion(
   if (!sig && !urlParam && !crossDomain) return [];
 
   const factors: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevant: Signal[] = [];
   let hops = 0;
 
@@ -148,14 +150,17 @@ function inferRedirectTrustErosion(
     relevant.push(sig);
     hops = sig.numeric_value || 0;
     factors.push(`${hops} redirect hop(s) crossing domains on checkout path`);
+    parts.push({ part: 'redirects_crossing_domains', n: hops });
   }
   if (urlParam) {
     relevant.push(urlParam);
     factors.push(`${urlParam.numeric_value} URL-parameter redirect(s) exposing open redirect risk`);
+    parts.push({ part: 'redirects_by_parameter', n: urlParam.numeric_value ?? 0 });
   }
   if (crossDomain) {
     relevant.push(crossDomain);
     factors.push(`${crossDomain.numeric_value} cross-domain redirect(s) to unknown destinations`);
+    parts.push({ part: 'redirects_unknown', n: crossDomain.numeric_value ?? 0 });
   }
 
   const severity = (hops >= 3 || (urlParam && crossDomain)) ? 'high'
@@ -174,7 +179,7 @@ function inferRedirectTrustErosion(
     signal_refs: relevant.map(s => makeRef('signal', s.id)),
     evidence_refs: relevant.flatMap(s => s.evidence_refs),
     reasoning: `Redirect trust erosion ${severity}. ${factors.join('; ')}. Industry data shows each redirect loses 5-15% of users. On the path to payment, this compounds into direct revenue loss as buyers interpret domain changes as untrustworthy.`,
-    reasoning_slots: { severity, factors: factors.join('; ') },
+    reasoning_slots: { severity, factors: parts },
   })];
 }
 
@@ -633,7 +638,7 @@ function inferRefundProcessUnclear(
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `A refund/return policy page exists but is missing ${sig.numeric_value} critical detail(s) that buyers need when something goes wrong. Without a clear return window, a described refund process, and contact information for returns, the policy exists in name only. It cannot actually guide a dissatisfied customer through resolution. The gap between "policy present" and "policy useful" is where chargebacks happen.`,
-    reasoning_slots: { severity },
+    reasoning_slots: { severity, count: sig.numeric_value ?? 0 },
   })];
 }
 
@@ -659,7 +664,7 @@ function inferPostPurchaseProofWeak(
     signal_refs: [makeRef('signal', sig.id)],
     evidence_refs: sig.evidence_refs,
     reasoning: `An order confirmation page exists but contains only ${sig.numeric_value} words. Too little to serve as meaningful purchase proof. A confirmation page that does not clearly show order details, expected delivery timeline, and next steps leaves the buyer uncertain whether the purchase was actually processed. This uncertainty drives "I didn't order this" and "I never received it" disputes. The page exists, but it does not reassure.`,
-    reasoning_slots: { severity },
+    reasoning_slots: { severity, words: sig.numeric_value ?? 0 },
   })];
 }
 

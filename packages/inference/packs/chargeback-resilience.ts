@@ -15,6 +15,7 @@ import {
   Scoping,
   IdGenerator,
   makeRef,
+  ReasoningPart,
 } from "../../domain";
 import { createInference } from "../shared/builders";
 import type { PackInput } from "../shared/types";
@@ -34,21 +35,25 @@ function inferRefundPolicyRisk(
   if (!hasCheckout) return []; // no commerce, no chargeback risk from policy
 
   const factors: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevantSignals: Signal[] = [];
   let score = 0;
 
   if (refundPresent?.value === 'false') {
     factors.push('refund policy not detected');
+    parts.push({ part: 'refund_policy_missing' });
     relevantSignals.push(refundPresent);
     score += 35;
   }
   if (refundAccessible?.value === 'false') {
     factors.push('no dedicated refund/return policy page');
+    parts.push({ part: 'refund_page_missing' });
     relevantSignals.push(refundAccessible);
     score += 20;
   }
   if (policyCoverage?.value === 'weak') {
     factors.push('overall policy coverage is weak');
+    parts.push({ part: 'policies_weak' });
     relevantSignals.push(policyCoverage);
     score += 15;
   }
@@ -59,9 +64,11 @@ function inferRefundPolicyRisk(
     relevantSignals.push(qualityScore);
     if (qualityScore.value === 'poor') {
       factors.push('LLM-assessed policy quality is poor');
+      parts.push({ part: 'policy_quality_poor' });
       score += 15;
     } else if (qualityScore.value === 'fair') {
       factors.push('LLM-assessed policy quality is only fair');
+      parts.push({ part: 'policy_quality_fair' });
       score += 8;
     }
   }
@@ -74,9 +81,11 @@ function inferRefundPolicyRisk(
     const flagCount = ambiguityDetected.numeric_value || 0;
     if (flagCount >= 3) {
       factors.push(`${flagCount} ambiguous clauses detected by LLM`);
+      parts.push({ part: 'policy_clauses_ambiguous', n: flagCount });
       score += 12;
     } else if (flagCount > 0) {
       factors.push(`${flagCount} ambiguous clause(s) detected by LLM`);
+      parts.push({ part: 'policy_clauses_ambiguous', n: flagCount });
       score += 6;
     }
   }
@@ -89,6 +98,7 @@ function inferRefundPolicyRisk(
       relevantSignals.push(ms);
     }
     factors.push(`${missingSectionSignals.length} critical section(s) missing per LLM analysis`);
+    parts.push({ part: 'policy_sections_missing', n: missingSectionSignals.length });
     score += Math.min(20, missingSectionSignals.length * 5);
   }
 
@@ -107,7 +117,7 @@ function inferRefundPolicyRisk(
     signal_refs: relevantSignals.map(s => makeRef('signal', s.id)),
     evidence_refs: relevantSignals.flatMap(s => s.evidence_refs),
     reasoning: `Refund policy risk: ${severity}. ${factors.join('. ')}. Without clear refund processes, customers resolve dissatisfaction through chargebacks.`,
-    reasoning_slots: { severity, factors: factors.join('. ') },
+    reasoning_slots: { severity, factors: parts },
   })];
 }
 
@@ -123,21 +133,25 @@ function inferSupportAccessibility(
   const lowVisibility = byKey.get('support_visibility_low');
 
   const factors: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevantSignals: Signal[] = [];
   let score = 0;
 
   if (noContact) {
     factors.push('no contact method detected');
+    parts.push({ part: 'contact_missing' });
     relevantSignals.push(noContact);
     score += 40;
   } else if (contactPresent && (contactPresent.numeric_value || 0) < 2) {
     factors.push('only one contact channel available');
+    parts.push({ part: 'contact_single' });
     relevantSignals.push(contactPresent);
     score += 15;
   }
 
   if (lowVisibility) {
     factors.push('support not prominently visible');
+    parts.push({ part: 'support_low_visibility' });
     relevantSignals.push(lowVisibility);
     score += 15;
   }
@@ -157,7 +171,7 @@ function inferSupportAccessibility(
     signal_refs: relevantSignals.map(s => makeRef('signal', s.id)),
     evidence_refs: relevantSignals.flatMap(s => s.evidence_refs),
     reasoning: `Support accessibility: ${severity}. ${factors.join('. ')}. When customers can't reach support, they file chargebacks instead.`,
-    reasoning_slots: { severity, factors: factors.join('. ') },
+    reasoning_slots: { severity, factors: parts },
   })];
 }
 
@@ -176,21 +190,25 @@ function inferExpectationAlignment(
   if (!hasCheckout) return [];
 
   const factors: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevantSignals: Signal[] = [];
   let score = 0;
 
   if (pricingNotVisible) {
     factors.push('no pricing page. Customers may not understand charges');
+    parts.push({ part: 'pricing_page_missing' });
     relevantSignals.push(pricingNotVisible);
     score += 25;
   }
   if (noPostPurchase) {
     factors.push('no order confirmation page. Customers unsure if purchase completed');
+    parts.push({ part: 'confirmation_page_missing' });
     relevantSignals.push(noPostPurchase);
     score += 20;
   }
   if (checkoutOffDomain?.value === 'true') {
     factors.push('checkout leaves domain. Brand disconnect creates charge confusion');
+    parts.push({ part: 'checkout_off_domain' });
     relevantSignals.push(checkoutOffDomain);
     score += 15;
   }
@@ -210,7 +228,7 @@ function inferExpectationAlignment(
     signal_refs: relevantSignals.map(s => makeRef('signal', s.id)),
     evidence_refs: relevantSignals.flatMap(s => s.evidence_refs),
     reasoning: `Expectation alignment: ${severity}. ${factors.join('. ')}. Misaligned expectations are the #1 driver of "unauthorized charge" disputes.`,
-    reasoning_slots: { severity, factors: factors.join('. ') },
+    reasoning_slots: { severity, factors: parts },
   })];
 }
 
@@ -233,14 +251,15 @@ function inferDisputeRisk(
   const pricingNotVisible = byKey.get('pricing_not_visible');
 
   const factors: string[] = [];
+  const parts: ReasoningPart[] = [];
   const relevantSignals: Signal[] = [];
   let score = 0;
 
-  if (refundGap?.value === 'false') { factors.push('no refund policy'); relevantSignals.push(refundGap); score += 20; }
-  if (noContact) { factors.push('no contact method'); relevantSignals.push(noContact); score += 20; }
-  if (trustBoundary?.value === 'true') { factors.push('trust boundary crossed at checkout'); relevantSignals.push(trustBoundary); score += 15; }
-  if (policyCoverage?.value === 'weak') { factors.push('weak policy coverage'); relevantSignals.push(policyCoverage); score += 10; }
-  if (pricingNotVisible) { factors.push('pricing not visible'); relevantSignals.push(pricingNotVisible); score += 10; }
+  if (refundGap?.value === 'false') { factors.push('no refund policy'); parts.push({ part: 'refund_policy_missing' }); relevantSignals.push(refundGap); score += 20; }
+  if (noContact) { factors.push('no contact method'); parts.push({ part: 'contact_missing' }); relevantSignals.push(noContact); score += 20; }
+  if (trustBoundary?.value === 'true') { factors.push('trust boundary crossed at checkout'); parts.push({ part: 'checkout_off_domain' }); relevantSignals.push(trustBoundary); score += 15; }
+  if (policyCoverage?.value === 'weak') { factors.push('weak policy coverage'); parts.push({ part: 'policies_weak' }); relevantSignals.push(policyCoverage); score += 10; }
+  if (pricingNotVisible) { factors.push('pricing not visible'); parts.push({ part: 'pricing_not_visible' }); relevantSignals.push(pricingNotVisible); score += 10; }
 
   if (score === 0) return [];
 
@@ -257,7 +276,7 @@ function inferDisputeRisk(
     signal_refs: relevantSignals.map(s => makeRef('signal', s.id)),
     evidence_refs: relevantSignals.flatMap(s => s.evidence_refs),
     reasoning: `Dispute risk: ${severity}. ${factors.length} risk factor(s): ${factors.join('; ')}. Each factor independently increases the probability of chargebacks.`,
-    reasoning_slots: { severity, factors: factors.join('; ') },
+    reasoning_slots: { severity, factors: parts },
   })];
 }
 

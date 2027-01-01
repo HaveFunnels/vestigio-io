@@ -477,7 +477,7 @@ export function inferReviewsLowSpecificity(
 			62,
 			[],
 			pageContent.slice(0, 2).map((e) => makeRef("evidence", e.id)),
-			`Você tem widget de reviews instalado mas a média das avaliações é ~${Math.round(avg)} palavras por review. Reviews curtas ("Amei!", "5 estrelas") são prova social no papel mas não movem conversão — comprador BR responde a especificidade ("sou tamanho M, manga ficou 2cm maior"), não a contagem. Configure prompts pós-compra que pedem detalhes específicos (tamanho, uso, comparação) — TrustVox/Yourviews/Judge.me têm templates. Eleva tempo de leitura na página de produto e tira dúvidas que hoje viram abandono.`,
+			`Você tem widget de reviews instalado mas a média das avaliações é ~${Math.round(avg)} palavras por review. Reviews curtas ("Amei!", "5 estrelas") são prova social no papel mas não movem conversão — comprador BR responde a especificidade ("sou tamanho M, manga ficou 2cm maior"), não a contagem. Configure prompts pós-compra que pedem detalhes específicos (tamanho, uso, comparação) — TrustVox/Yourviews/Judge.me têm templates. Eleva tempo de leitura na página de produto e tira dúvidas que hoje viram abandono.`, { words: Math.round(avg) },
 		),
 	];
 }

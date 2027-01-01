@@ -8,6 +8,7 @@ import {
   Scoping,
   IdGenerator,
   makeRef,
+  ReasoningSlots,
 } from '../domain';
 import type { BusinessContext } from '../perception/business-context';
 import { shouldSuppressMissingPattern } from '../signals/peer-prevalence';
@@ -1516,6 +1517,7 @@ export function buildInference(
   signalRefs: string[],
   evidenceRefs: string[],
   reasoning: string,
+  reasoning_slots?: ReasoningSlots,
 ): Inference {
   const now = new Date();
   return {
@@ -1537,6 +1539,7 @@ export function buildInference(
     signal_refs: signalRefs,
     evidence_refs: evidenceRefs,
     reasoning,
+    reasoning_slots,
     description: null,
     created_at: now,
     updated_at: now,

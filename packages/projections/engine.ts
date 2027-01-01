@@ -1,4 +1,4 @@
-import { Inference, makeRef, parseRef } from '../domain';
+import { Inference, makeRef, parseRef, type ReasoningSlots } from '../domain';
 import { MultiPackResult } from '../workspace';
 import { INFERENCE_TO_PACK } from './inference-to-pack';
 export { INFERENCE_TO_PACK } from './inference-to-pack';
@@ -31,6 +31,7 @@ import {
 import type { DecisionChange, CycleChangeReport } from '../change-detection/types';
 import { lookupRemediation, lookupRemediationForAction } from './remediation-catalog';
 import { splitTitleIntoSteps } from './split-title';
+import { renderReasoning } from './reasoning-text';
 
 // ──────────────────────────────────────────────
 // Projection Engine
@@ -81,7 +82,7 @@ const COMPOUND_TYPE_TITLES: Record<string, string> = {
 };
 
 // Inference → typical page surface
-const INFERENCE_SURFACES: Record<string, string> = {
+export const INFERENCE_SURFACES: Record<string, string> = {
   trust_boundary_crossed: '/checkout',
   policy_gap: '/policies',
   checkout_integrity: '/checkout',
@@ -447,7 +448,7 @@ export const INFERENCE_TITLES: Record<string, string> = {
   social_proof_expired: 'Your social proof shows stale dates and outdated metrics',
   commercial_page_stale: 'Your commercial pages contain outdated content that signals neglect',
   pricing_page_outdated: 'Your pricing page has expired offers or stale competitive claims',
-  content_decay_progression: 'Content freshness is degrading across multiple audit cycles',
+  content_decay_progression: 'Several of your pages have not been updated in a while',
   // ── SaaS Growth Readiness ───────────────────────
   activation_blocked: 'New users get stuck before they ever see your product work',
   activation_friction_high: 'Your onboarding is losing trials before they become customers',
@@ -498,9 +499,9 @@ export const INFERENCE_TITLES: Record<string, string> = {
   channel_traffic_divertible: 'Attackers can redirect your customers somewhere else',
   commerce_operations_exposed: 'Your admin pages are visible to the public on your store',
   traffic_landing_low_trust_posture: 'Your ad clicks land on pages that look sketchy to buyers',
-  channel_compromise_visible: 'Your site shows signs of being compromised that scare off buyers',
+  channel_compromise_visible: 'Weak points in several parts of your site can put off careful buyers',
   commercial_path_abuse_friendly: 'Your checkout is easy to exploit for fraud',
-  checkout_trust_brittle_infrastructure: 'Your checkout depends on free services that often break',
+  checkout_trust_brittle_infrastructure: 'Your payment pages have weaknesses and nothing behind them to limit the damage',
   economic_exploitation_active: 'Your store is being gamed to lose money on purpose',
   // Phase 3B: Deep discovery findings
   promotion_logic_exposed: 'Buyers can abuse your discount codes to pay less than intended',
@@ -564,7 +565,7 @@ export const INFERENCE_TITLES: Record<string, string> = {
   checkout_abandon_no_feedback: 'Buyers start checkout, see no progress, and bail',
   sensitive_input_perceived_risk_dropoff: 'Buyers enter their info, get nervous, and close the tab',
   // Wave 3.3: Security posture
-  security_header_weakness: 'Browsers signal your site as unsafe to buyers',
+  security_header_weakness: 'Your site lacks protections against tampered scripts and unsafe networks',
   mixed_content_exposure: 'Checkout silently breaks for some visitors',
   sensitive_endpoint_exposed: 'Infrastructure credentials are one search away',
   // Wave 3.3 expansion: cybersecurity pack
@@ -624,19 +625,19 @@ export const INFERENCE_TITLES: Record<string, string> = {
   guest_checkout_absent: 'Buyers are forced to create an account before they can purchase',
   demand_capture_absent: "Visitors who don't buy leave with no way to bring them back",
   // Wave 27 BR D2C
-  pix_discount_not_visible: 'PIX accepted but no discount surfaced — buyer learns only at checkout',
-  whatsapp_attribution_missing: 'WhatsApp links carry no UTM — WA-driven revenue invisible in analytics',
-  whatsapp_personal_number_no_sla: 'WhatsApp uses a personal cell pattern — no Business API SLA / catalog / templates',
+  pix_discount_not_visible: 'PIX accepted but no discount surfaced: buyer learns only at checkout',
+  whatsapp_attribution_missing: 'WhatsApp links carry no UTM: WA-driven revenue invisible in analytics',
+  whatsapp_personal_number_no_sla: 'WhatsApp uses a personal cell pattern: no Business API SLA / catalog / templates',
   installment_not_visible: 'Your site doesn\'t mention installments, and Brazilian buyers expect them',
-  whatsapp_buried_in_footer: 'WhatsApp link only in footer — no floating button or above-fold CTA',
-  reviews_low_specificity: 'Reviews exist but average <12 words — generic praise does not move conversion',
-  customer_photos_absent_in_reviews: 'Review widget shows no customer photos — UGC beats stock for trust',
-  mobile_sticky_cta_absent: 'No sticky/fixed bottom CTA — mobile buyers lose the buy button on scroll',
+  whatsapp_buried_in_footer: 'WhatsApp link only in footer: no floating button or above-fold CTA',
+  reviews_low_specificity: 'Reviews exist but average <12 words: generic praise does not move conversion',
+  customer_photos_absent_in_reviews: 'Review widget shows no customer photos: UGC beats stock for trust',
+  mobile_sticky_cta_absent: 'No sticky/fixed bottom CTA: mobile buyers lose the buy button on scroll',
   // Wave 27 BR SaaS B2B
-  customer_proof_minimal: 'No customer logos, no case studies, no G2 badge — zero external trust signals',
-  signup_no_card_claim_missing: 'Trial offered but "no credit card required" not stated — buyers assume card needed',
-  security_compliance_signal_absent: 'No SOC 2 / ISO 27001 / LGPD / PCI markers — B2B procurement hits friction',
-  pricing_usd_only_for_br_site: 'PT-BR site with USD-only pricing — buyer must mentally convert mid-funnel',
+  customer_proof_minimal: 'No customer logos, no case studies, no G2 badge: zero external trust signals',
+  signup_no_card_claim_missing: 'Trial offered but "no credit card required" not stated: buyers assume card needed',
+  security_compliance_signal_absent: 'No SOC 2 / ISO 27001 / LGPD / PCI markers: B2B procurement hits friction',
+  pricing_usd_only_for_br_site: 'PT-BR site with USD-only pricing: buyer must mentally convert mid-funnel',
   // SaaS
   no_free_trial_offered: "Buyers can't try before they commit money",
   integration_ecosystem_invisible: "Buyers don't know if your product fits their workflow",
@@ -842,7 +843,7 @@ const DYNAMIC_FALLBACKS: Record<DynamicSection, Record<string, string>> = {
   },
 };
 
-function resolveDynamicText(
+export function resolveDynamicText(
   key: string,
   section: DynamicSection,
   translations?: EngineTranslations,
@@ -888,14 +889,14 @@ const DYNAMIC_REMEDIATION_FAMILIES = [
   'funnel_weak_connection',
 ];
 
-function translatedRemediation(key: string, translations?: EngineTranslations) {
+export function translatedRemediation(key: string, translations?: EngineTranslations) {
   const dict = translations?.remediation;
   if (!dict) return undefined;
   const family = DYNAMIC_REMEDIATION_FAMILIES.find((f) => key.startsWith(`${f}_`));
   return dict[key] ?? (family ? dict[family] : undefined);
 }
 
-function resolveParameterizedTitle(inferenceKey: string, conclusionValue: string, fallback: string, translations?: EngineTranslations): string {
+export function resolveParameterizedTitle(inferenceKey: string, conclusionValue: string, fallback: string, translations?: EngineTranslations): string {
   if (inferenceKey === 'sensitive_input_abandonment') {
     // conclusion_value = "severity:field_kind"
     const parts = conclusionValue.split(':');
@@ -993,54 +994,23 @@ function deriveClaimType(
 }
 
 /**
- * Resolve translated reasoning using templates + slots.
- * Template format: "Frame text {severity}. {factors}. Explanation."
- * Slots come from Inference.reasoning_slots (set at inference time).
- * Falls back to the English reasoning string when no template or slots.
+ * The explanation in the reader's language, or the one the pack wrote
+ * when the dictionary cannot build a complete sentence.
+ *
+ * Funnel keys are built at run time (funnel_broken_path_browse_to_decision)
+ * and need their stage names resolved, so they have a section of their own.
  */
 function resolveReasoning(
   inferenceKey: string,
-  inf: Inference,
+  slots: ReasoningSlots | null | undefined,
   fallbackReasoning: string,
   translations?: EngineTranslations,
 ): string {
-  // reasoning_templates is keyed by inference_key, so a key the engine
-  // BUILDS at runtime (funnel_broken_path_browse_to_decision) can
-  // never appear there. Those fell through to the English literal the
-  // pack composes, which is how a pt-BR plan printed 'The "Browse"
-  // stage has NO link to the "Decision" stage' under a Portuguese
-  // title. The dynamic section resolves the stage names itself, so
-  // what comes back has no placeholders left for the slot loop.
-  const template =
-    translations?.reasoning_templates?.[inferenceKey] ??
-    resolveDynamicText(inferenceKey, 'dynamic_reasoning', translations);
-  if (!template) return fallbackReasoning;
-
-  // Slots are optional.
-  //
-  // This used to require BOTH a template and reasoning_slots, which
-  // locked the translation layer shut for most of the engine: 33 of
-  // the 37 inference keys that actually fire carry no slots, so a
-  // Portuguese template for any of them was looked up, found, and
-  // then discarded in favour of the English fallback. A template with
-  // no placeholders has nothing to interpolate and needs no slots.
-  let result = template;
-  if (inf.reasoning_slots) {
-    // Simple {key} interpolation, no ICU complexity needed here
-    for (const [key, value] of Object.entries(inf.reasoning_slots)) {
-      // Translate the VALUE too, where the dictionary has a word for
-      // it. The packs emit severity as 'high' / 'medium' / 'critical',
-      // so a Portuguese template carrying {severity} still rendered
-      // "Severidade do vazamento de receita: high." The template was
-      // translated; the value spliced into it never was. 25 of the 38
-      // templates interpolate severity, which is why this is a lookup
-      // rather than 25 rewrites.
-      const localized =
-        translations?.reasoning_slot_values?.[key]?.[String(value)] ?? String(value);
-      result = result.replace(new RegExp(`\\{${key}\\}`, 'g'), localized);
-    }
-  }
-  return result;
+  return (
+    renderReasoning(inferenceKey, slots, translations) ??
+    resolveDynamicText(inferenceKey, 'dynamic_reasoning', translations) ??
+    fallbackReasoning
+  );
 }
 
 /**
@@ -1561,6 +1531,7 @@ export function projectFindings(
       id: `finding_${vc.inference_key}${idSuffix}`,
       title,
       root_cause: rootCauseTitle,
+      root_cause_key: rc?.root_cause_key ?? null,
       severity: mapSeverityFromInference(inf),
       source_url: sourceUrl,
       source_url_observed_at: sourceObservedAt,
@@ -1579,7 +1550,8 @@ export function projectFindings(
       surface: resolveFindingSurface(vc.inference_key, sourceUrl, realPaths),
       freshness: inf.freshness.freshness_state,
       inference_key: vc.inference_key,
-      reasoning: resolveReasoning(vc.inference_key, inf, vc.reasoning, translations),
+      reasoning: resolveReasoning(vc.inference_key, inf.reasoning_slots, vc.reasoning, translations),
+      reasoning_slots: inf.reasoning_slots ?? null,
       cause: resolveCause(vc, translations),
       effect: resolveEffect(vc, translations),
       basis_type: vc.basis_type,
@@ -3061,7 +3033,10 @@ function addPositiveFindings(findings: FindingProjection[], inferences: Inferenc
           const entry = lookupRemediation(check.key);
           return {
             verification_strategy: entry?.verification_strategy ?? null,
-            verification_notes: entry?.verification_notes ?? null,
+            verification_notes:
+              translatedRemediation(check.key, translations)?.verification_notes ??
+              entry?.verification_notes ??
+              null,
             verification_eta_seconds: entry?.verification_eta_seconds ?? null,
           };
         })(),

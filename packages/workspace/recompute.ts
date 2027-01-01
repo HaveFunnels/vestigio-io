@@ -1361,6 +1361,7 @@ function* recomputeAllGen(input: MultiPackInput): Generator<string, MultiPackRes
         signal_refs: [],
         evidence_refs: [],
         reasoning: `${materialRegressions.length} material regression(s) detected since last audit. Worsened decisions: ${regressedKeys.slice(0, 3).join(', ')}. This is a confirmed degradation of a previously better state.`,
+        reasoning_slots: { count: materialRegressions.length },
         description: null,
         created_at: now,
         updated_at: now,

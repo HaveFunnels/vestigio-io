@@ -2,9 +2,11 @@
 
 import { useId, useState } from "react";
 import { IconCheck, IconCompare, IconFix } from "@/components/app/traffic-icons";
+import { useTrafficWords, type TrafficWords } from "@/components/app/traffic-words";
 import {
 	PHONE,
 	placementName,
+	type CopyKind,
 	type DecisionDimension,
 	type Fix,
 	type PageCopy,
@@ -56,16 +58,7 @@ export interface FixActions {
 	/** False when it did not save, so the button can say so. */
 	mark: (dimension: DecisionDimension, key: string, happenedOn: string) => Promise<boolean>;
 	undo: (id: string) => Promise<boolean>;
-	copied: (dimension: DecisionDimension, label: string) => void;
-}
-
-function dayMonth(day: string): string {
-	const [, m, d] = day.split("-");
-	return `${d}/${m}`;
-}
-
-function pct(v: number): string {
-	return v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+	copied: (dimension: DecisionDimension, kind: CopyKind) => void;
 }
 
 function today(): string {
@@ -99,17 +92,19 @@ const TONE = {
 
 function PhoneShot({
 	shot,
-	caption,
+	moment,
 	quiet,
 	className = "w-40",
 	expandable = false,
 }: {
 	shot: Shot;
-	caption: string;
+	/** Which picture this is, for its caption. */
+	moment: "now" | "before" | "after";
 	quiet: string;
 	className?: string;
 	expandable?: boolean;
 }) {
+	const { t, day } = useTrafficWords();
 	const [whole, setWhole] = useState(false);
 	const fold = Math.min(1, PHONE.height / shot.height);
 	const taller = shot.height > PHONE.height;
@@ -124,7 +119,7 @@ function PhoneShot({
 				{/* eslint-disable-next-line @next/next/no-img-element */}
 				<img
 					src={shot.url}
-					alt={`${caption}, no celular, em ${dayMonth(shot.capturedOn)}`}
+					alt={t(`fix.shot_${moment}_alt`, { day: day(shot.capturedOn) })}
 					loading="lazy"
 					className="absolute inset-x-0 top-0 w-full"
 				/>
@@ -134,13 +129,13 @@ function PhoneShot({
 						style={{ top: `${fold * 100}%` }}
 					>
 						<span className="absolute right-1 top-1 rounded-pill bg-[#A8490D] px-1.5 py-0.5 text-[10px] font-semibold text-white">
-							a primeira tela acaba aqui
+							{t("fix.fold")}
 						</span>
 					</div>
 				)}
 			</div>
 			<figcaption className={`mt-1.5 text-[11.5px] leading-snug ${quiet}`}>
-				{caption}, em {dayMonth(shot.capturedOn)}
+				{t(`fix.shot_${moment}`, { day: day(shot.capturedOn) })}
 				{expandable && taller && (
 					<button
 						type="button"
@@ -148,7 +143,7 @@ function PhoneShot({
 						aria-expanded={whole}
 						className="mt-0.5 block underline decoration-dotted underline-offset-2"
 					>
-						{whole ? "ver só a primeira tela" : "ver mais da página"}
+						{whole ? t("fix.fold_only") : t("fix.fold_more")}
 					</button>
 				)}
 			</figcaption>
@@ -183,6 +178,8 @@ export default function VerdictFix({
 	 *  something to change is not known yet. */
 	loading?: boolean;
 }) {
+	const w = useTrafficWords();
+	const { t } = w;
 	const c = TONE[tone];
 	const dateId = useId();
 	const [open, setOpen] = useState(startOpen);
@@ -190,7 +187,7 @@ export default function VerdictFix({
 	const [day, setDay] = useState(today);
 	const [saving, setSaving] = useState(false);
 	const [failed, setFailed] = useState(false);
-	const [copied, setCopied] = useState<string | null>(null);
+	const [copied, setCopied] = useState<CopyKind | null>(null);
 
 	const run = async (work: () => Promise<boolean>) => {
 		setSaving(true);
@@ -216,7 +213,7 @@ export default function VerdictFix({
 			className={`${button} border ${c.secondary}`}
 		>
 			<IconFix size={14} />
-			{open ? "Fechar" : fix.change ? "Como corrigir" : "O que conferir"}
+			{open ? t("fix.close") : fix.change ? t("fix.how") : t("fix.check")}
 		</button>
 	);
 
@@ -228,12 +225,12 @@ export default function VerdictFix({
 					<>
 						<span className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold ${c.strong}`}>
 							<IconCheck size={14} />
-							Feito em {dayMonth(marked.happenedOn)}
+							{t("fix.done_on", { day: w.day(marked.happenedOn) })}
 						</span>
 						<span className={`text-[12px] ${c.quiet}`}>
 							{marked.noRate
-								? `Sem antes e depois: nossa medição mudou em ${dayMonth(MEASUREMENT_CHANGED_ON)}.`
-								: `O antes e depois sai em ${dayMonth(marked.readyOn)}.`}
+								? t("fix.no_rate", { day: w.day(MEASUREMENT_CHANGED_ON) })
+								: t("fix.ready_on", { day: w.day(marked.readyOn) })}
 						</span>
 						<button
 							type="button"
@@ -241,12 +238,12 @@ export default function VerdictFix({
 							onClick={() => run(() => actions.undo(marked.id))}
 							className={link}
 						>
-							desfazer
+							{t("fix.undo")}
 						</button>
 					</>
 				) : !fix.change && !picking ? (
 					<button type="button" onClick={() => setPicking(true)} className={link}>
-						mudei algo aqui
+						{t("fix.changed_here")}
 					</button>
 				) : (
 					<>
@@ -257,12 +254,12 @@ export default function VerdictFix({
 							className={`${button} ${c.primary}`}
 						>
 							<IconCheck size={14} />
-							{saving ? "Salvando" : fix.change ? "Fiz isso" : "Salvar mudança"}
+							{saving ? t("fix.saving") : fix.change ? t("fix.did_it") : t("fix.save_change")}
 						</button>
 						{picking ? (
 							<span className="inline-flex items-center gap-2">
 								<label htmlFor={dateId} className={`text-[12px] ${c.quiet}`}>
-									no dia
+									{t("fix.on_day")}
 								</label>
 								<input
 									id={dateId}
@@ -275,7 +272,7 @@ export default function VerdictFix({
 							</span>
 						) : (
 							<button type="button" onClick={() => setPicking(true)} className={link}>
-								fiz em outro dia
+								{t("fix.other_day")}
 							</button>
 						)}
 						{!fix.change && (
@@ -285,7 +282,7 @@ export default function VerdictFix({
 								onClick={() => setPicking(false)}
 								className={link}
 							>
-								cancelar
+								{t("fix.cancel")}
 							</button>
 						)}
 					</>
@@ -294,7 +291,7 @@ export default function VerdictFix({
 			</div>
 			{failed && (
 				<p role="alert" className={`mt-2 text-[12px] ${c.error}`}>
-					Não salvou. Tente de novo.
+					{t("fix.failed")}
 				</p>
 			)}
 
@@ -303,7 +300,7 @@ export default function VerdictFix({
 					{shot && (
 						<PhoneShot
 							shot={shot}
-							caption="O que a pessoa vê ao chegar"
+							moment="now"
 							quiet={c.quiet}
 							expandable
 						/>
@@ -316,34 +313,34 @@ export default function VerdictFix({
 						</ol>
 						{fix.copy.length > 0 && (
 							<ul className="mt-4 space-y-2">
-								{fix.copy.map((t) => (
+								{fix.copy.map((item) => (
 									<li
-										key={t.label}
+										key={item.kind}
 										className={`flex items-start justify-between gap-3 rounded-mid border px-3 py-2 ${c.box}`}
 									>
 										<span className="min-w-0">
-											<span className={`block text-[11.5px] ${c.quiet}`}>{t.label}</span>
+											<span className={`block text-[11.5px] ${c.quiet}`}>{t(`fix.label_${item.kind}`)}</span>
 											<span
 												className={`block whitespace-pre-line break-words text-[13.5px] leading-snug ${c.strong}`}
 											>
-												{t.text}
+												{item.text}
 											</span>
 										</span>
 										<button
 											type="button"
 											onClick={() => {
 												navigator.clipboard
-													.writeText(t.text)
+													.writeText(item.text)
 													.then(() => {
-														setCopied(t.label);
-														actions.copied(dimension, t.label);
+														setCopied(item.kind);
+														actions.copied(dimension, item.kind);
 													})
 													.catch(() => setCopied(null));
 											}}
 											className={`${link} min-h-9 shrink-0`}
-											aria-label={`Copiar: ${t.label}`}
+											aria-label={t("fix.copy_aria", { label: t(`fix.label_${item.kind}`) })}
 										>
-											{copied === t.label ? "copiado" : "copiar"}
+											{copied === item.kind ? t("fix.copied") : t("fix.copy")}
 										</button>
 									</li>
 								))}
@@ -356,80 +353,76 @@ export default function VerdictFix({
 	);
 }
 
-const DID: Record<string, string> = {
-	"page:corrigir": "Você corrigiu a página",
-	"page:anuncio_errado": "Você trocou os anúncios que caem em",
-	"campaign:cortar": "Você desligou a campanha",
-	"campaign:corrigir": "Você corrigiu a campanha",
-	"campaign:medicao_suspeita": "Você corrigiu a medição da campanha",
-	"placement:desligar": "Você parou de anunciar em",
-	"placement:conferir": "Você mudou os anúncios em",
-};
-
 /** What happened, in the reader's terms. Never "because of": the same
  *  weeks may hold a price change or a holiday. */
-function outcome(f: MarkedFix): { text: string; tone: string } {
+function outcome(f: MarkedFix, { t, day }: TrafficWords): { text: string; tone: string } {
 	const quiet = "text-content-secondary";
 	const changed = {
-		text: `Nossa medição mudou em ${dayMonth(MEASUREMENT_CHANGED_ON)}, no meio deste período, então o antes e o depois não se comparam.`,
+		text: t("did.remeasured", { day: day(MEASUREMENT_CHANGED_ON) }),
 		tone: quiet,
 	};
 	switch (f.result) {
 		case null:
-			return f.noRate ? changed : { text: `O antes e depois sai em ${dayMonth(f.readyOn)}.`, tone: quiet };
+			return f.noRate
+				? changed
+				: { text: t("fix.ready_on", { day: day(f.readyOn) }), tone: quiet };
 		case "melhorou":
-			return { text: "As visitas perdidas caíram.", tone: "text-accent-text" };
+			return { text: t("did.melhorou"), tone: "text-accent-text" };
 		case "piorou":
-			return { text: "As visitas perdidas subiram.", tone: "text-attention" };
+			return { text: t("did.piorou"), tone: "text-attention" };
 		case "igual":
-			return { text: "Não mudou mais do que a margem de erro.", tone: quiet };
+			return { text: t("did.igual"), tone: quiet };
 		case "parou":
 			return f.verdict === "cortar" || f.verdict === "desligar"
-				? { text: "As visitas pararam de chegar, como era para ser.", tone: "text-accent-text" }
-				: { text: "Quase não chegaram mais visitas, então não dá para comparar.", tone: quiet };
+				? { text: t("did.parou_planned"), tone: "text-accent-text" }
+				: { text: t("did.parou"), tone: quiet };
 		case "continua":
-			return {
-				text: "Ainda chegam visitas por aqui. Confira se ficou algum anúncio ligado.",
-				tone: "text-attention",
-			};
+			return { text: t("did.continua"), tone: "text-attention" };
 		case "sem_base":
-			return { text: "Teve poucas visitas para comparar.", tone: quiet };
+			return { text: t("did.sem_base"), tone: quiet };
 		case "medicao_mudou":
 			return changed;
 	}
 }
 
 export function FixResults({ fixes }: { fixes: MarkedFix[] }) {
+	const w = useTrafficWords();
+	const { t, pct, rich } = w;
 	if (fixes.length === 0) return null;
 	return (
 		<section className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 			<h2 className="flex items-center gap-2 text-[14.5px] font-semibold text-content">
-				<IconCompare size={16} />O que você mudou
+				<IconCompare size={16} />
+				{t("did.title")}
 			</h2>
 			<p className="mt-1 text-[12.5px] leading-relaxed text-content-muted">
-				Comparamos os 21 dias antes com os 21 dias depois. Outra coisa pode ter mudado no mesmo
-				período, por isso o total dos seus anúncios vai ao lado.
+				{t("did.intro")}
 			</p>
 			<ul className="mt-3 divide-y divide-edge">
 				{fixes.map((f) => {
-					const o = outcome(f);
+					const o = outcome(f, w);
+					const did = `did.${f.dimension}_${f.verdict}`;
 					const measured =
 						f.result === "melhorou" || f.result === "piorou" || f.result === "igual";
 					return (
 						<li key={f.id} className="py-3.5">
 							<p className="break-words text-[13.5px] leading-relaxed text-content">
-								{DID[`${f.dimension}:${f.verdict}`] ?? "Você mexeu em"}{" "}
-								<strong>{f.dimension === "placement" ? placementName(f.key) : f.label}</strong> em {dayMonth(f.happenedOn)}.{" "}
+								{rich(t.has(did) ? did : "did.other", {
+									name: f.dimension === "placement" ? placementName(f.key, w) : f.label,
+									day: w.day(f.happenedOn),
+								})}{" "}
 								<span className={o.tone}>{o.text}</span>
 							</p>
 							{measured && f.beforePct !== null && f.afterPct !== null && (
 								<p className="mt-1 text-[12.5px] tabular-nums text-content-muted">
-									De {pct(f.beforePct)}% para{" "}
-									<strong className="text-content">{pct(f.afterPct)}%</strong> de visitas perdidas.
+									{rich("did.rates", { before: pct(f.beforePct), after: pct(f.afterPct) })}
 									{f.accountBeforePct !== null && f.accountAfterPct !== null && (
 										<>
 											{" "}
-											Todos os seus anúncios: de {pct(f.accountBeforePct)}% para {pct(f.accountAfterPct)}%.
+											{t("did.rates_account", {
+												before: pct(f.accountBeforePct),
+												after: pct(f.accountAfterPct),
+											})}
 										</>
 									)}
 								</p>
@@ -439,7 +432,7 @@ export function FixResults({ fixes }: { fixes: MarkedFix[] }) {
 									{f.before && (
 										<PhoneShot
 											shot={f.before}
-											caption="Antes"
+											moment="before"
 											quiet="text-content-muted"
 											className="w-28"
 										/>
@@ -447,7 +440,7 @@ export function FixResults({ fixes }: { fixes: MarkedFix[] }) {
 									{f.after && (
 										<PhoneShot
 											shot={f.after}
-											caption="Depois"
+											moment="after"
 											quiet="text-content-muted"
 											className="w-28"
 										/>

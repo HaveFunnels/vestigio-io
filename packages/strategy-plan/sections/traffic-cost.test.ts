@@ -3,6 +3,7 @@ import { placementKeyFromInsights } from "../../integrations/meta-ads-placements
 import { adCosts, type CostTally } from "./traffic-cost";
 import { buildTrafficStatement, type StatementSessionInput } from "./traffic-statement";
 import { placementFix, whatWorks } from "./traffic-fix-steps";
+import { trafficWordsFor } from "@/libs/traffic-words-server";
 
 const visits = (
 	campaign: string,
@@ -252,8 +253,8 @@ describe("cost in the statement", () => {
 });
 
 describe("what to do about a dear place", () => {
-	it("tries one ad set before touching the others", () => {
-		const steps = placementFix("an", "desligar", "compra", true).steps;
+	it("tries one ad set before touching the others", async () => {
+		const steps = placementFix("an", await trafficWordsFor("pt-BR"), "desligar", "compras", true).steps;
 		expect(steps[0]).toContain("que mais gasta");
 		expect(steps.join(" ")).toContain("Espere duas semanas");
 		expect(steps.join(" ")).toContain("5%");

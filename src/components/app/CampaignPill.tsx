@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { IconCheck, IconCopy } from "./traffic-icons";
+import { useTrafficWords } from "./traffic-words";
 
 // ──────────────────────────────────────────────
 // A campaign name, shaped for what it is actually for.
@@ -30,6 +31,7 @@ interface Props {
 }
 
 export default function CampaignPill({ name, label, tone = "light" }: Props) {
+	const { t } = useTrafficWords();
 	const [copied, setCopied] = useState(false);
 
 	const copy = async () => {
@@ -85,7 +87,7 @@ export default function CampaignPill({ name, label, tone = "light" }: Props) {
 			<button
 				type="button"
 				onClick={copy}
-				aria-label={copied ? "Nome copiado" : "Copiar nome da campanha"}
+				aria-label={copied ? t("pill.copied") : t("pill.copy")}
 				className={`grid place-items-center rounded-pill py-1.5 pl-1.5 pr-2.5 transition-colors ${
 					deep
 						? "text-emerald-100/80 hover:bg-white/15 hover:text-white"

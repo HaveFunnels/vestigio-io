@@ -82,7 +82,15 @@ export interface StitchedWeek {
 	outcomeKind: "showed" | "booked" | "revenue" | null;
 	note: string | null;
 	/** Changes the operator logged inside this week. */
-	changes: string[];
+	changes: LoggedChange[];
+}
+
+export interface LoggedChange {
+	what: string;
+	/** The recommendation it answers ("page_corrigir"), when it was marked
+	 *  with the button. The screen says it in the reader's language;
+	 *  what someone typed stays as typed. */
+	mark: string | null;
 }
 
 export interface Stitch {
@@ -128,7 +136,7 @@ export function pickOutcomeKind(
 export function stitch(
 	measured: MeasuredWeek[],
 	truth: GroundTruthWeek[],
-	changes: { happenedOn: string; what: string }[] = [],
+	changes: { happenedOn: string; what: string; mark?: string | null }[] = [],
 ): Stitch {
 	const kind = pickOutcomeKind(truth);
 	const byWeek = new Map(truth.map((t) => [t.week, t]));
@@ -159,7 +167,7 @@ export function stitch(
 					const at = new Date(`${c.happenedOn.slice(0, 10)}T00:00:00.000Z`).getTime();
 					return at >= weekStart && at < weekEnd;
 				})
-				.map((c) => c.what),
+				.map((c) => ({ what: c.what, mark: c.mark ?? null })),
 		};
 	});
 
@@ -219,8 +227,10 @@ export async function readStitch(
 		 ORDER BY "week" ASC`,
 		environmentId,
 	);
-	const changeRows = await prisma.$queryRawUnsafe<{ happenedOn: Date; what: string }[]>(
-		`SELECT "happenedOn","what"
+	const changeRows = await prisma.$queryRawUnsafe<
+		{ happenedOn: Date; what: string; mark: string | null }[]
+	>(
+		`SELECT "happenedOn","what","verdictDimension" || '_' || "verdict" AS mark
 		 FROM "TrafficChange"
 		 WHERE "envId" = $1
 		 ORDER BY "happenedOn" ASC
@@ -240,6 +250,7 @@ export async function readStitch(
 		changeRows.map((c) => ({
 			happenedOn: c.happenedOn.toISOString(),
 			what: c.what,
+			mark: c.mark,
 		})),
 	);
 }

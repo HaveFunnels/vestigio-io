@@ -1,3 +1,5 @@
+import { useTrafficWords } from "@/components/app/traffic-words";
+
 // ──────────────────────────────────────────────
 // A rate over weeks, drawn small.
 //
@@ -27,6 +29,7 @@ export default function Sparkline({
 	className,
 	title,
 }: Props) {
+	const { t, pct } = useTrafficWords();
 	// Two points is a line between two dots, not a trend. Saying
 	// nothing is more honest than drawing a slope.
 	if (points.length < 3) return null;
@@ -55,7 +58,11 @@ export default function Sparkline({
 			role="img"
 			aria-label={
 				title ??
-				`De ${values[0].toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% a ${last.blindPct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% em ${points.length} semanas`
+				t("trend.spark", {
+					from: pct(values[0]),
+					to: pct(last.blindPct),
+					n: points.length,
+				})
 			}
 		>
 			<path

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { useTrafficWords } from "@/components/app/traffic-words";
 import { correctionsToSave } from "../../../packages/strategy-plan/sections/traffic-product-view";
 import type { TrafficStatement } from "../../../packages/strategy-plan/sections/traffic-statement";
 
@@ -53,16 +54,19 @@ export default function OrganiseProducts({
 	label: string;
 	onSaved: (action: "save" | "reset") => void;
 }) {
+	const { t } = useTrafficWords();
 	const formId = useId();
 	const [open, setOpen] = useState(false);
 	const [draft, setDraft] = useState<Draft>(() => draftOf(pages));
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const noun = isStore ? "produto" : "serviço";
+	const store = isStore ? "yes" : "no";
 	const products = [...draft.names.keys()].filter((id) => id !== NONE && id !== SHOWCASE);
 	const pagesIn = (id: string) => pages.filter((p) => draft.groupOf.get(p.path) === id);
-	const showcase = draft.names.get(SHOWCASE);
+	// The draft keeps the name the engine knows the group by. Only what is
+	// printed follows the language.
+	const hasShowcase = draft.names.has(SHOWCASE);
 
 	const move = (path: string, to: string) => {
 		const names = new Map(draft.names);
@@ -86,7 +90,7 @@ export default function OrganiseProducts({
 		const res = await fetch("/api/traffic-products", init).catch(() => null);
 		setSaving(false);
 		if (!res?.ok) {
-			setError("Não salvou. Tente de novo.");
+			setError(t("organise.failed"));
 			return;
 		}
 		setOpen(false);
@@ -96,7 +100,7 @@ export default function OrganiseProducts({
 	const save = () => {
 		const unnamed = products.find((id) => pagesIn(id).length > 0 && !draft.names.get(id)?.trim());
 		if (unnamed) {
-			setError(`Falta o nome de um ${noun}.`);
+			setError(t("organise.name_missing", { store }));
 			document.getElementById(`${formId}-${unnamed}`)?.focus();
 			return;
 		}
@@ -143,11 +147,11 @@ export default function OrganiseProducts({
 					<span className="min-w-0 flex-1 basis-56">
 						<span className="block break-all font-mono text-[12px] text-content">{p.path}</span>
 						<span className="block text-[11.5px] tabular-nums text-content-muted">
-							{p.sessions.toLocaleString("pt-BR")} visitas
+							{t("organise.visits", { n: p.sessions })}
 						</span>
 					</span>
 					<select
-						aria-label={`Onde fica ${p.path}`}
+						aria-label={t("organise.where", { path: p.path })}
 						value={id}
 						disabled={saving}
 						onChange={(e) => move(p.path, e.target.value)}
@@ -157,12 +161,12 @@ export default function OrganiseProducts({
 							.filter((o) => o === id || (pagesIn(o).length > 0 && draft.names.get(o)?.trim()))
 							.map((o) => (
 								<option key={o} value={o}>
-									{draft.names.get(o)?.trim() || "Sem nome ainda"}
+									{draft.names.get(o)?.trim() || t("organise.unnamed")}
 								</option>
 							))}
-						{showcase !== undefined && <option value={SHOWCASE}>{showcase}</option>}
-						<option value={NONE}>Não é um {noun}</option>
-						<option value={NEW}>Um {noun} novo</option>
+						{hasShowcase && <option value={SHOWCASE}>{t("showcase_name")}</option>}
+						<option value={NONE}>{t("organise.not_one", { store })}</option>
+						<option value={NEW}>{t("organise.new_one", { store })}</option>
 					</select>
 				</li>
 			))}
@@ -171,10 +175,9 @@ export default function OrganiseProducts({
 
 	return (
 		<div className="w-full py-1">
-			<h3 className="text-[14px] font-semibold text-content">Organizar {noun}s</h3>
+			<h3 className="text-[14px] font-semibold text-content">{t("organise.title", { store })}</h3>
 			<p className="mt-1 max-w-[68ch] text-[12.5px] leading-relaxed text-content-muted">
-				Separamos pelo endereço das páginas. Se duas páginas são do mesmo {noun}, coloque as duas
-				no mesmo lugar. O nome é o que aparece na lista.
+				{t("organise.intro", { store })}
 			</p>
 			<div className="mt-3 divide-y divide-edge border-y border-edge">
 				{products
@@ -182,7 +185,7 @@ export default function OrganiseProducts({
 					.map((id) => (
 						<div key={id} className="py-3.5">
 							<label htmlFor={`${formId}-${id}`} className="block text-[11.5px] text-content-muted">
-								Nome do {noun}
+								{t("organise.name_label", { store })}
 							</label>
 							<input
 								id={`${formId}-${id}`}
@@ -197,15 +200,15 @@ export default function OrganiseProducts({
 							{list(id)}
 						</div>
 					))}
-				{showcase !== undefined && pagesIn(SHOWCASE).length > 0 && (
+				{hasShowcase && pagesIn(SHOWCASE).length > 0 && (
 					<div className="py-3.5">
-						<p className="text-[13px] font-semibold text-content">{showcase}</p>
+						<p className="text-[13px] font-semibold text-content">{t("showcase_name")}</p>
 						{list(SHOWCASE)}
 					</div>
 				)}
 				{pagesIn(NONE).length > 0 && (
 					<div className="py-3.5">
-						<p className="text-[13px] font-semibold text-content">Não são {noun}s</p>
+						<p className="text-[13px] font-semibold text-content">{t("organise.not_these", { store })}</p>
 						{list(NONE)}
 					</div>
 				)}
@@ -222,10 +225,10 @@ export default function OrganiseProducts({
 					onClick={save}
 					className="inline-flex min-h-10 items-center rounded-mid bg-[#0A5240] px-4 text-[13px] font-semibold text-white hover:bg-[#073A2D] disabled:opacity-50"
 				>
-					{saving ? "Salvando" : "Salvar"}
+					{saving ? t("organise.saving") : t("organise.save")}
 				</button>
 				<button type="button" disabled={saving} onClick={() => setOpen(false)} className={link}>
-					Cancelar
+					{t("organise.cancel")}
 				</button>
 				{corrected && (
 					<button
@@ -234,7 +237,7 @@ export default function OrganiseProducts({
 						onClick={() => send({ method: "DELETE" }, "reset")}
 						className={link}
 					>
-						Voltar para as sugestões
+						{t("organise.reset")}
 					</button>
 				)}
 			</div>

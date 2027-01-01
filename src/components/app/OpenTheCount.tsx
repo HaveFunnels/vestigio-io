@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTrafficWords } from "@/components/app/traffic-words";
 
 // ──────────────────────────────────────────────
 // Opening a counted number.
@@ -28,13 +29,8 @@ interface SessionRow {
 	durationS: number;
 }
 
-/** What the pixel calls each gesture, in words. */
-const GESTURE: Record<string, string> = {
-	tap: "tocou na tela",
-	swipe: "arrastou",
-	scroll: "rolou",
-	key: "usou o teclado",
-};
+/** What the pixel calls each gesture. */
+const GESTURES: ReadonlySet<string> = new Set(["tap", "swipe", "scroll", "key"]);
 
 interface Props {
 	dimension: "campaign" | "page";
@@ -46,6 +42,7 @@ interface Props {
 }
 
 export default function OpenTheCount({ dimension, keyValue, expected, label }: Props) {
+	const { t, day, rich, known } = useTrafficWords();
 	const [open, setOpen] = useState(false);
 	const [rows, setRows] = useState<SessionRow[] | null>(null);
 	const [matched, setMatched] = useState<number | null>(null);
@@ -67,7 +64,7 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 			setRows(body.sessions);
 			setMatched(typeof body.matched === "number" ? body.matched : null);
 		} catch {
-			setError("não foi possível abrir a lista agora");
+			setError(t("sessions.failed"));
 		}
 	};
 
@@ -79,7 +76,7 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 				className="text-[11px] text-content-muted underline decoration-dotted underline-offset-2 hover:text-content"
 				aria-expanded={open}
 			>
-				{open ? "fechar" : "ver as visitas"}
+				{open ? t("sessions.close") : t("sessions.open")}
 			</button>
 			{open && (
 				<div className="mt-2 rounded-mid border border-edge bg-surface-inset p-3">
@@ -92,21 +89,16 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 							<p className="mb-2 text-[11.5px] text-content-muted">
 								{matched !== null && (
 									<>
-										A tabela contou <strong className="text-content">{expected}</strong>
-										{matched !== expected ? (
-											// A mismatch is shown, never smoothed. The row and
-											// the list read the same window from the same
-											// predicate, so a difference is information.
-											<>
-												{" "}
-												e esta lista acha{" "}
-												<strong className="text-attention">{matched}</strong>
-											</>
-										) : (
-											<> e esta lista acha o mesmo</>
-										)}
-										. Mostrando {rows.length}
-										{matched > rows.length && ` das ${matched}`}.
+										{/* A mismatch is shown, never smoothed. The row and the
+										    list read the same window from the same predicate, so
+										    a difference is information. */}
+										{rich(matched === expected ? "sessions.same" : "sessions.differs", {
+											expected,
+											matched,
+										})}{" "}
+										{matched > rows.length
+											? t("sessions.showing_of", { n: rows.length, all: matched })
+											: t("sessions.showing", { n: rows.length })}
 									</>
 								)}
 							</p>
@@ -114,37 +106,37 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 								<table className="w-full border-collapse text-[11.5px]">
 									<thead>
 										<tr className="text-left text-content-muted">
-											<th className="py-1 pr-3 font-medium">Quando</th>
-											<th className="py-1 pr-3 font-medium">Rolou</th>
-											<th className="py-1 pr-3 font-medium">Tempo</th>
-											<th className="py-1 font-medium">O que fez</th>
+											<th className="py-1 pr-3 font-medium">{t("sessions.col_when")}</th>
+											<th className="py-1 pr-3 font-medium">{t("sessions.col_scroll")}</th>
+											<th className="py-1 pr-3 font-medium">{t("sessions.col_time")}</th>
+											<th className="py-1 font-medium">{t("sessions.col_did")}</th>
 										</tr>
 									</thead>
 									<tbody>
 										{rows.map((s, i) => {
 											const did: string[] = [];
-											for (const t of s.touched) if (GESTURE[t]) did.push(GESTURE[t]);
-											if (s.clicked) did.push("clicou");
-											if (s.form) did.push("formulário");
+											for (const g of s.touched) if (GESTURES.has(g)) did.push(t(`sessions.${g}`));
+											if (s.clicked) did.push(t("sessions.clicked"));
+											if (s.form) did.push(t("sessions.form"));
 											// An ad can link straight to the checkout, and being
 											// put there is not something the person did.
-											if (s.checkout && s.pages !== 1) did.push("checkout");
-											if (s.pages > 1) did.push(`${s.pages} páginas`);
-											for (const c of s.contact) did.push(c);
+											if (s.checkout && s.pages !== 1) did.push(t("sessions.checkout"));
+											if (s.pages > 1) did.push(t("sessions.pages", { n: s.pages }));
+											for (const c of s.contact) did.push(known("channel", c));
 											return (
 												<tr key={`${s.at}-${i}`} className="border-t border-edge/60">
 													<td className="py-1.5 pr-3 tabular-nums text-content-secondary">
-														{s.at.slice(5, 16).replace("T", " ")}
+														{day(s.at)} {s.at.slice(11, 16)}
 													</td>
 													<td className="py-1.5 pr-3 tabular-nums text-content-secondary">
-														{s.scroll}%
+														{t("rate", { pct: s.scroll })}
 													</td>
 													<td className="py-1.5 pr-3 tabular-nums text-content-secondary">
 														{s.durationS}s
 													</td>
 													<td className="py-1.5 text-content-secondary">
 														{did.length === 0 ? (
-															<span className="text-content-faint">nada</span>
+															<span className="text-content-faint">{t("sessions.nothing")}</span>
 														) : (
 															did.join(", ")
 														)}
@@ -156,7 +148,7 @@ export default function OpenTheCount({ dimension, keyValue, expected, label }: P
 								</table>
 							</div>
 							<p className="mt-2 text-[11px] leading-relaxed text-content-muted">
-								São visitas perdidas porque a última coluna está vazia. {label}
+								{t("sessions.why")} {label}
 							</p>
 						</>
 					)}

@@ -1,5 +1,6 @@
 import { placementName } from "../../../packages/strategy-plan/sections/traffic-fix-steps";
 import CampaignPill from "./CampaignPill";
+import { useTrafficWords } from "./traffic-words";
 
 interface LosesMore {
 	name: string;
@@ -21,9 +22,6 @@ export interface ArrivalsView {
 	unnamed: string[];
 }
 
-const n = (v: number) => v.toLocaleString("pt-BR");
-const dayMonth = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-
 /**
  * From the click Meta counted to the person who stayed to look.
  *
@@ -38,10 +36,12 @@ export default function ArrivalsCard({
 	arrivals: ArrivalsView;
 	labelOf: (campaign: string) => string;
 }) {
+	const words = useTrafficWords();
+	const { t, n, day, rich } = words;
 	const steps = [
-		{ label: "Cliques que o Meta contou para o site", value: a.clicks },
-		{ label: "Visitas que chegaram", value: a.arrived },
-		{ label: "Ficaram o bastante para ver algo", value: a.arrived - a.leftAtOnce },
+		{ label: t("arrivals.clicks"), value: a.clicks },
+		{ label: t("arrivals.arrived"), value: a.arrived },
+		{ label: t("arrivals.stayed"), value: a.arrived - a.leftAtOnce },
 	];
 	const widest = Math.max(a.clicks, a.arrived);
 	const missing = a.clicks - a.arrived;
@@ -51,10 +51,10 @@ export default function ArrivalsCard({
 	return (
 		<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 			<h2 className="text-[14.5px] font-semibold text-content">
-				Do clique no anúncio até a página
+				{t("arrivals.title")}
 			</h2>
 			<p className="mt-0.5 text-[12.5px] text-content-muted">
-				Anúncios do Meta, de {dayMonth(a.since)} a {dayMonth(a.until)}
+				{t("arrivals.period", { since: day(a.since), until: day(a.until) })}
 			</p>
 
 			<dl className="mt-4 space-y-3">
@@ -75,75 +75,61 @@ export default function ArrivalsCard({
 			</dl>
 
 			<p className="mt-4 text-[15px] leading-relaxed text-content">
-				{a.lostPct > 0 ? (
-					<>
-						De cada 100 cliques, <strong>{a.lostPct}</strong> não viraram visita no seu site.
-					</>
-				) : (
-					<>Praticamente todos os cliques viraram visita no seu site.</>
-				)}
+				{a.lostPct > 0 ? rich("arrivals.lost", { n: a.lostPct }) : t("arrivals.lost_none")}
 				{opened !== null && missing > 0 && unmeasured > 0 && (
-					<>
-						{" "}
-						Dos {n(missing)} que faltam, em {n(a.clicks - opened)} o Meta também não viu a
-						página abrir. Nos outros {n(unmeasured)} a página abriu, mas a nossa medição não
-						chegou a registrar a visita.
-					</>
+					<> {t("arrivals.missing", { missing, unseen: a.clicks - opened, unmeasured })}</>
 				)}
 			</p>
 			{a.lostPct > 0 && (
 				<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-					Perder uma parte é normal: tem quem toque duas vezes, quem desista enquanto a página
-					carrega e quem use um navegador que bloqueia a medição. O que dá para melhorar é a
-					velocidade. Abra o seu site pelo celular, sem Wi-Fi, e veja quanto demora.
+					{t("arrivals.note")}
 				</p>
 			)}
 
 			{a.placements.length > 0 && (
-				<Worse title="Lugares que perdem mais cliques">
+				<Worse title={t("arrivals.places_title")}>
 					{a.placements.map((p) => (
 						<li key={p.name} className="text-[14px] leading-relaxed text-content">
-							<strong>{placementName(p.name)}</strong>: {p.lostPct} de cada 100 cliques não
-							chegam. Nos outros lugares das mesmas campanhas, são {p.restLostPct}.
+							{rich("arrivals.place", {
+								name: placementName(p.name, words),
+								n: p.lostPct,
+								rest: p.restLostPct,
+							})}
 						</li>
 					))}
 					<li className="text-[12.5px] leading-relaxed text-content-muted">
-						As campanhas são as mesmas, então a diferença costuma vir do lugar, como toques sem
-						querer. Antes de desligar, compare o custo.
+						{t("arrivals.places_note")}
 					</li>
 				</Worse>
 			)}
 
 			{a.campaigns.length > 0 && (
-				<Worse title="Campanhas que perdem mais cliques">
+				<Worse title={t("arrivals.campaigns_title")}>
 					{a.campaigns.map((c) => (
 						<li key={c.name} className="text-[14px] leading-relaxed text-content">
 							<CampaignPill name={c.name} label={labelOf(c.name)} />{" "}
-							<span>
-								{c.lostPct} de cada 100 cliques não chegam. Nas outras campanhas, são{" "}
-								{c.restLostPct}.
-							</span>
+							<span>{t("arrivals.campaign", { n: c.lostPct, rest: c.restLostPct })}</span>
 						</li>
 					))}
 					<li className="text-[12.5px] leading-relaxed text-content-muted">
-						Abra o link do anúncio pelo celular. Ele deve ir direto para a página certa, sem
-						passar por outro endereço no caminho.
+						{t("arrivals.campaigns_note")}
 					</li>
 				</Worse>
 			)}
 
 			{a.unnamed.length > 0 && (
-				<Worse title="Campanhas que não reconhecemos nas visitas">
+				<Worse title={t("arrivals.unnamed_title")}>
 					{a.unnamed.map((name) => (
 						<li key={name}>
 							<CampaignPill name={name} label={name} />
 						</li>
 					))}
 					<li className="text-[12.5px] leading-relaxed text-content-muted">
-						O Meta viu a página abrir, mas nenhuma visita trouxe o nome ou o número delas. Elas
-						ficaram fora desta conta. Confira se o anúncio leva a este site e se os parâmetros de
-						URL incluem{" "}
-						<code className="break-all">{"utm_campaign={{campaign.name}}|{{campaign.id}}"}</code>.
+						{rich("arrivals.unnamed_note", {
+							code: () => (
+								<code className="break-all">{"utm_campaign={{campaign.name}}|{{campaign.id}}"}</code>
+							),
+						})}
 					</li>
 				</Worse>
 			)}

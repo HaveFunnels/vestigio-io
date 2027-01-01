@@ -1,15 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import MetricInfo from "@/components/app/MetricInfo";
+import { useTrafficWords } from "@/components/app/traffic-words";
 import { MEASUREMENT_CHANGED_ON } from "../../../packages/strategy-plan/sections/measurement-change";
-
-/** Local, because this component does not import the traffic page's
- *  formatters and a one-decimal percentage does not warrant a shared
- *  module. */
-function pct(v: number): string {
-	return String(Math.round(v * 10) / 10).replace(".", ",");
-}
 
 // ──────────────────────────────────────────────
 // Our own track record, printed where the customer can see it.
@@ -61,17 +55,6 @@ export interface ScoreboardData {
 	moneyFellCount: number;
 }
 
-const VERDICT_LABEL: Record<string, string> = {
-	cortar: "desligar",
-	corrigir: "corrigir a página",
-	medicao_suspeita: "conferir a medição",
-	anuncio_errado: "trocar os anúncios",
-	desligar: "parar de anunciar ali",
-	conferir: "comparar o custo dali",
-};
-
-/** Said plainly. "Melhorou" on its own does not say melhorou for whom,
- *  and the answer is always the same: the waste fell. */
 /** Days left before a verdict can honestly be apurado. Computed from
  *  the issue date, never from outcomeDays, which does not exist until
  *  the verdict has already been judged: reading it here printed "21d"
@@ -82,16 +65,17 @@ function daysLeft(issuedAt: string): number {
 	return Math.max(0, 21 - elapsed);
 }
 
-const OUTCOME: Record<string, { label: string; tone: string }> = {
-	melhorou: { label: "a perda caiu", tone: "text-accent-text" },
-	piorou: { label: "a perda subiu", tone: "text-attention" },
-	igual: { label: "ficou igual", tone: "text-content-secondary" },
-	cumprido: { label: "você desligou", tone: "text-accent-text" },
-	sumiu: { label: "parou de rodar", tone: "text-content-secondary" },
-	indefinido: { label: "não dá para dizer", tone: "text-content-muted" },
+const OUTCOME_TONE: Record<string, string> = {
+	melhorou: "text-accent-text",
+	piorou: "text-attention",
+	igual: "text-content-secondary",
+	cumprido: "text-accent-text",
+	sumiu: "text-content-secondary",
+	indefinido: "text-content-muted",
 };
 
 export default function Scoreboard({ data }: { data: ScoreboardData }) {
+	const { t, pct, day, rich, known } = useTrafficWords();
 	const [open, setOpen] = useState(false);
 
 	// Nothing to stand on yet. Said as a date rather than hidden,
@@ -126,36 +110,29 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 		<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 			<div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 				<span className="text-[14.5px] font-semibold text-content">
-					Nossas recomendações funcionaram?
+					{t("board.title")}
 				</span>
 				{oldest && (
-					<span className="text-[11.5px] text-content-muted">desde {oldest.slice(8, 10)}/{oldest.slice(5, 7)}</span>
+					<span className="text-[11.5px] text-content-muted">{t("board.since", { day: day(oldest) })}</span>
 				)}
 			</div>
 
 			{data.judged === 0 ? (
 				<p className="text-[13.5px] leading-relaxed text-content-secondary">
-					Ainda é cedo para dizer. Já fizemos{" "}
-					{data.pending === 1 ? "1 recomendação" : `${data.pending} recomendações`} e
-					conferimos cada uma três semanas depois, para dar tempo de você agir. O resultado
-					aparece aqui, inclusive quando a gente errar.
+					{t("board.early", { n: data.pending })}
 				</p>
 			) : (
 				<>
 					<p className="text-[15px] leading-relaxed text-content">
-						Das <strong>{data.judged}</strong> recomendações que já deu para conferir,{" "}
-						<strong className="text-accent-text">{hits}</strong>{" "}
-						{hits === 1 ? "deu certo" : "deram certo"} e{" "}
-						<strong className={data.piorou > 0 ? "text-attention" : undefined}>
-							{data.piorou}
-						</strong>{" "}
-						{data.piorou === 1 ? "deu errado" : "deram errado"}
-						{data.igual > 0 && (
-							<>
-								, e {data.igual} não {data.igual === 1 ? "mudou" : "mudaram"} nada
-							</>
-						)}
-						. {rate !== null && <>Isso é {rate}%.</>}
+						{rich(data.igual > 0 ? "board.result_same" : "board.result", {
+							judged: data.judged,
+							hits,
+							misses: data.piorou,
+							same: data.igual,
+							b: (c) => <strong>{c}</strong>,
+							...(data.piorou > 0 ? {} : { bad: (c: ReactNode) => <strong>{c}</strong> }),
+						})}
+						{rate !== null && <> {t("board.rate", { pct: rate })}</>}
 					</p>
 					{/* The sentence that makes the number mean something.
 					    Without it a reader cannot tell whether 70% is good,
@@ -163,19 +140,16 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 					    against a competitor's board, because nobody else
 					    publishes one. */}
 					<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-						Deu certo quando as visitas perdidas caíram além da margem de erro, e deu errado
-						quando subiram. Campanha que só parou de rodar não conta como acerto.{" "}
+						{t("board.how")}{" "}
 						<MetricInfo>
 							{/* The figure is a constant measured on one account. It
 							    was printed as "medido na sua conta" to everyone. */}
-							{`Campanhas param sozinhas o tempo todo. Em uma conta que medimos, ${pct(data.baseDisappearancePct)}% pararam em três semanas sem ninguém recomendar nada. Contar isso como acerto inflaria o nosso resultado.`}
+							{t("board.how_info", { pct: pct(data.baseDisappearancePct) })}
 						</MetricInfo>
 					</p>
 					{data.corroborated > 0 && (
 						<p className="mt-1.5 text-[12.5px] leading-relaxed text-content-muted">
-							{data.corroborated}{" "}
-							{data.corroborated === 1 ? "recomendação tem" : "recomendações têm"} uma
-							mudança que você marcou como feita.
+							{t("board.corroborated", { n: data.corroborated })}
 						</p>
 					)}
 					{data.moneyFellCount > 0 && (
@@ -183,9 +157,7 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 						// business earned less is the one sentence that would
 						// prove we optimise a metric that is not theirs.
 						<p className="mt-1.5 text-[12.5px] leading-relaxed text-attention">
-							{data.moneyFellCount}{" "}
-							{data.moneyFellCount === 1 ? "vez as visitas perdidas caíram" : "vezes as visitas perdidas caíram"} e o
-							resultado que você anotou caiu junto. Isso não conta como acerto.
+							{t("board.money_fell", { n: data.moneyFellCount })}
 						</p>
 					)}
 				</>
@@ -206,26 +178,17 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 			    it is kept away from the hit rate for exactly that reason. */}
 			{data.cumprido > 0 && (
 				<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-					Fora dessa conta:{" "}
-					<strong className="text-content">
-						{data.cumprido} {data.cumprido === 1 ? "recomendação" : "recomendações"}
-					</strong>{" "}
-					de desligar {data.cumprido === 1 ? "foi" : "foram"} feita
-					{data.cumprido === 1 ? "" : "s"}, pelo que você marcou, e as visitas pararam de
-					chegar. Não conta como acerto nem como erro, porque depois de desligado não há mais
-					o que medir.
+					{rich("board.followed", { n: data.cumprido })}
 				</p>
 			)}
 
 			{untold > 0 && (
 				<p className="mt-2 text-[12.5px] leading-relaxed text-content-muted">
-					{data.cumprido > 0 ? "Também fora" : "Fora"} dessa conta:{" "}
-					<strong className="text-content">
-						{untold} {untold === 1 ? "recomendação" : "recomendações"}
-					</strong>{" "}
-					sem resposta. Nossa medição mudou em {MEASUREMENT_CHANGED_ON.slice(8, 10)}/
-					{MEASUREMENT_CHANGED_ON.slice(5, 7)}, e a porcentagem de antes não se compara com a de
-					depois.
+					{rich("board.untold", {
+						also: data.cumprido > 0 ? "yes" : "no",
+						n: untold,
+						day: day(MEASUREMENT_CHANGED_ON),
+					})}
 				</p>
 			)}
 
@@ -235,7 +198,7 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 				className="mt-3 text-[11.5px] text-content-muted underline decoration-dotted underline-offset-2 hover:text-content"
 				aria-expanded={open}
 			>
-				{open ? "fechar o histórico" : "ver uma por uma"}
+				{open ? t("board.close") : t("board.open")}
 			</button>
 
 			{open && (
@@ -243,30 +206,31 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 					<table className="w-full border-collapse text-[12px]">
 						<thead className="sticky top-0 bg-surface-inset">
 							<tr className="text-left text-content-muted">
-								<th className="px-3 py-2 font-medium">Quando</th>
-								<th className="px-3 py-2 font-medium">Onde</th>
-								<th className="px-3 py-2 font-medium">A gente disse</th>
-								<th className="px-3 py-2 text-right font-medium">Perdidas na época</th>
-								<th className="px-3 py-2 text-right font-medium">Depois</th>
-								<th className="px-3 py-2 font-medium">Deu</th>
+								<th className="px-3 py-2 font-medium">{t("board.col_when")}</th>
+								<th className="px-3 py-2 font-medium">{t("board.col_where")}</th>
+								<th className="px-3 py-2 font-medium">{t("board.col_said")}</th>
+								<th className="px-3 py-2 text-right font-medium">{t("board.col_then")}</th>
+								<th className="px-3 py-2 text-right font-medium">{t("board.col_after")}</th>
+								<th className="px-3 py-2 font-medium">{t("board.col_outcome")}</th>
 							</tr>
 						</thead>
 						<tbody>
 							{data.rows.map((r) => {
-								const o = r.outcome ? OUTCOME[r.outcome] : null;
+								const tone = r.outcome ? OUTCOME_TONE[r.outcome] : null;
+								const left = daysLeft(r.issuedAt);
 								return (
 									<tr key={`${r.key}-${r.issuedAt}`} className="border-t border-edge/60">
 										<td className="px-3 py-2 tabular-nums text-content-secondary">
-											{r.issuedAt.slice(8, 10)}/{r.issuedAt.slice(5, 7)}
+											{day(r.issuedAt)}
 										</td>
 										<td className="max-w-56 truncate px-3 py-2 text-content-secondary">
 											{r.label ?? r.key}
 										</td>
 										<td className="px-3 py-2 text-content-secondary">
-											{VERDICT_LABEL[r.verdict] ?? r.verdict}
+											{known("board.said", r.verdict)}
 										</td>
 										<td className="px-3 py-2 text-right tabular-nums text-content-secondary">
-											{r.claimedPct.toFixed(0).replace(".", ",")}%
+											{t("rate", { pct: Math.round(r.claimedPct) })}
 										</td>
 										<td className="px-3 py-2 text-right tabular-nums text-content-secondary">
 											{/* A word, not a dash. The cell is empty for a
@@ -274,20 +238,18 @@ export default function Scoreboard({ data }: { data: ScoreboardData }) {
 											    not looked yet, or the traffic stopped and
 											    there was nothing left to measure. */}
 											{r.outcomeBlindPct === null ? (
-												<span className="text-content-faint">sem dado</span>
+												<span className="text-content-faint">{t("board.no_data")}</span>
 											) : (
-												`${r.outcomeBlindPct.toFixed(0)}%`
+												t("rate", { pct: Math.round(r.outcomeBlindPct) })
 											)}
 										</td>
-										<td className={`px-3 py-2 ${o?.tone ?? "text-content-muted"}`}>
-											{o ? (
-												o.label
+										<td className={`px-3 py-2 ${tone ?? "text-content-muted"}`}>
+											{r.outcome && tone ? (
+												t(`board.outcome.${r.outcome}`)
 											) : (
 												// Pending, said as a wait rather than as a blank.
 												<span className="text-content-faint">
-													{daysLeft(r.issuedAt) === 0
-														? "sai hoje"
-														: `sai em ${daysLeft(r.issuedAt)} dias`}
+													{left === 0 ? t("board.today") : t("board.in_days", { n: left })}
 												</span>
 											)}
 										</td>

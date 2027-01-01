@@ -8,6 +8,7 @@ import {
 	scopeToProduct,
 } from "./traffic-product-view";
 import { groupPages } from "./traffic-products";
+import { trafficWordsFor } from "@/libs/traffic-words-server";
 import {
 	MAX_FALSE_ZERO_RISK,
 	PAGE_ALONE_FLOOR,
@@ -162,7 +163,7 @@ describe("numbers the browser keeps a copy of", () => {
 		expect(PAGE_FLOOR_PCT).toBe(PAGE_ALONE_FLOOR);
 	});
 
-	it("name the ads to change on a page judged on its own", () => {
+	it("name the ads to change on a page judged on its own", async () => {
 		const fix = pageFix({
 			verdict: "anuncio_errado",
 			facts: null,
@@ -173,8 +174,9 @@ describe("numbers the browser keeps a copy of", () => {
 				{ displayName: "ruim", arrivedBlind: 60, judgedOn: { blindPct: 60 } },
 				{ displayName: "boa", arrivedBlind: 10, judgedOn: { blindPct: 10 } },
 			],
+			words: await trafficWordsFor("pt-BR"),
 		});
-		expect(fix.copy).toEqual([{ label: "Campanha", text: "ruim" }]);
+		expect(fix.copy).toEqual([{ kind: "campaign", text: "ruim" }]);
 	});
 });
 

@@ -13,7 +13,8 @@ import { getScreenshotUrl, r2Configured } from "@/libs/r2-screenshots";
 // numbers back.
 // ──────────────────────────────────────────────
 
-/** How it reads in the change log, next to what people typed. */
+/** What the row says in the table. The screen reads the dimension and
+ *  the verdict beside it, and shows console.traffic.log instead. */
 const DONE: Record<string, string> = {
 	"page:corrigir": "Página corrigida",
 	"page:anuncio_errado": "Anúncios trocados",

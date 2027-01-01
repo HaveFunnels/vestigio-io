@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { IconCheck } from "@/components/app/traffic-icons";
+import { useTrafficWords } from "@/components/app/traffic-words";
 
 // ──────────────────────────────────────────────
 // Where to keep advertising.
@@ -40,6 +41,7 @@ export default function WhatWorks({
 	groups: WorkingGroup[];
 	children?: ReactNode;
 }) {
+	const { t } = useTrafficWords();
 	const filled = groups.filter((g) => g.items.length > 0);
 	return (
 		<section className="mb-6 rounded-card border border-accent/25 bg-accent/5 px-5 py-5">
@@ -47,7 +49,7 @@ export default function WhatWorks({
 				<span className="text-accent-text">
 					<IconCheck size={16} />
 				</span>
-				Onde continuar anunciando
+				{t("works.title")}
 			</h2>
 			<p className="mt-1.5 text-[14px] leading-relaxed text-content-secondary">{lead}</p>
 
@@ -69,7 +71,7 @@ export default function WhatWorks({
 													{i.cost && `, ${i.cost}`},{" "}
 												</>
 											)}
-											{Math.round(i.lostPct)} de cada 100 visitas perdidas
+											{t("works.lost_line", { n: Math.round(i.lostPct) })}
 										</div>
 									</li>
 								))}

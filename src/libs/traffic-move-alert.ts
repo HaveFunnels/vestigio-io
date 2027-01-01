@@ -2,6 +2,7 @@ import { prisma } from "@/libs/prismaDb";
 import { notifyOrganization } from "@/libs/notifications";
 import { renderEmailFromTemplate, renderSmsFromTemplate, rawHtml } from "@/libs/notification-templates";
 import { wasRecentlySent } from "@/libs/notification-triggers";
+import { trafficWordsFor, type TrafficWordsFor } from "@/libs/traffic-words-server";
 import {
 	buildTrafficStatement,
 	detectTrafficMoves,
@@ -36,6 +37,10 @@ import { crossesMeasurementChange } from "../../packages/strategy-plan/sections/
 // one: alertOnRegression already defaults true, the WhatsApp template
 // is already approved, and the bell UI already renders it. A new event
 // type would mean a migration and a preference nobody has toggled.
+//
+// The email text is its own ("traffic_move"). The regression one was
+// written around the title of a finding, and a whole sentence inside it
+// read as "a campanha X piorou 8 pontos piorou desde a última".
 // ──────────────────────────────────────────────
 
 /** Both weeks of sessions, read once. */
@@ -67,22 +72,18 @@ export function weekStamp(d: Date): string {
  * fact that nothing else changed, because that last clause is what
  * makes the number worth reading instead of arguing with.
  */
-export function moveSentence(m: TrafficMove): string {
-	const kind = m.kind === "campaign" ? "A campanha" : m.kind === "page" ? "A página" : "O termo";
-	const verb = m.direction === "worse" ? "piorou" : "melhorou";
-	const pts = Math.abs(m.deltaPoints).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-	const was = m.beforePct.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-	const now = m.nowPct.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-	let s = `${kind} ${m.label} ${verb} ${pts} pontos: estava em ${was}% e está em ${now}% de acessos que não fazem nada.`;
-	if (m.kind === "campaign" && m.samePage) {
-		s += " Ela cai na mesma página de antes.";
-	}
-	if (m.purchases > 0) {
-		s += ` Ainda produziu ${m.purchases.toLocaleString("pt-BR")} ${
-			m.purchases === 1 ? "compra" : "compras"
-		} nesta semana, então não é para pausar sem olhar.`;
-	}
-	return s;
+export function moveSentence(m: TrafficMove, { t, pct }: Pick<TrafficWordsFor, "t" | "pct">): string {
+	const said = [
+		t(`alert.${m.kind}_${m.direction}`, {
+			name: m.label,
+			points: pct(Math.abs(m.deltaPoints)),
+			before: pct(m.beforePct),
+			now: pct(m.nowPct),
+		}),
+	];
+	if (m.kind === "campaign" && m.samePage) said.push(t("alert.same_page"));
+	if (m.purchases > 0) said.push(t("alert.still_sells", { n: m.purchases }));
+	return said.join(" ");
 }
 
 export async function sendTrafficMoveAlerts(
@@ -132,7 +133,7 @@ export async function sendTrafficMoveAlerts(
 			id: true,
 			domain: true,
 			organizationId: true,
-			organization: { select: { id: true } },
+			organization: { select: { locale: true, ownerId: true } },
 		},
 		take: MAX_ENVS,
 	});
@@ -197,11 +198,20 @@ export async function sendTrafficMoveAlerts(
 			// Three campaigns worsening on one product page is what the
 			// live account actually produced, and reporting it as three
 			// problems invites three investigations of one cause.
+			const locale =
+				env.organization.locale ??
+				(
+					await prisma.user.findUnique({
+						where: { id: env.organization.ownerId },
+						select: { locale: true },
+					})
+				)?.locale;
+			const words = await trafficWordsFor(locale);
 			const shared = sharedPageMove(moves);
 			const headline = moves[0];
 			const lead = shared
-				? `${shared.count} campanhas que caem em ${shared.path} pioraram na mesma semana. Quando campanhas diferentes pioram no mesmo lugar, o problema tende a ser a página, não os anúncios.`
-				: moveSentence(headline);
+				? words.t("alert.together", { n: shared.count, path: shared.path })
+				: moveSentence(headline, words);
 			const rest = shared ? moves.slice(0, 4) : moves.slice(1, 4);
 			const vars = {
 				count: String(moves.length),
@@ -211,14 +221,14 @@ export async function sendTrafficMoveAlerts(
 					rest.length > 0
 						? rawHtml(
 								`<br/><br/>${rest
-									.map((m) => escapeForEmail(moveSentence(m)))
+									.map((m) => escapeForEmail(moveSentence(m, words)))
 									.join("<br/><br/>")}`,
 							)
 						: "",
 			};
 
-			const email = renderEmailFromTemplate("regression", vars, baseUrl());
-			const smsText = renderSmsFromTemplate("regression", vars);
+			const email = renderEmailFromTemplate("traffic_move", vars, baseUrl(), words.locale);
+			const smsText = renderSmsFromTemplate("traffic_move", vars, words.locale);
 			if (!email) {
 				skipped++;
 				continue;

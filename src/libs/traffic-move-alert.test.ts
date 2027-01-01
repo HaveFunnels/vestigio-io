@@ -1,6 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { moveSentence, weekStamp } from "./traffic-move-alert";
+import { moveSentence as sentenceIn, weekStamp } from "./traffic-move-alert";
+import { trafficWordsFor } from "./traffic-words-server";
 import type { TrafficMove } from "../../packages/strategy-plan/sections/traffic-statement";
+
+const words = await trafficWordsFor("pt-BR");
+const moveSentence = (m: TrafficMove) => sentenceIn(m, words);
 
 function move(over: Partial<TrafficMove> = {}): TrafficMove {
 	return {

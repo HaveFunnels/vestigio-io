@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
+import { getLocale, getTranslations } from "next-intl/server";
 import { authOptions } from "@/libs/auth";
 import { resolveOrgContext } from "@/libs/resolve-org";
 import { RULER_VERSION } from "../../../../../packages/strategy-plan/sections/traffic-statement";
@@ -36,6 +37,10 @@ function csvCell(v: unknown): string {
 	return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+function pctOf(part: number, all: number, decimal: string): string {
+	return String(Math.round((1000 * part) / all) / 10).replace(".", decimal);
+}
+
 export async function GET() {
 	const session = await getServerSession(authOptions);
 	if (!session?.user) {
@@ -70,22 +75,14 @@ export async function GET() {
 			orgCtx.envId,
 		);
 
-		// Semicolon-separated: the destination is a Brazilian
-		// spreadsheet, where the comma is the decimal separator and a
-		// comma-separated file opens as one column.
-		const head = [
-			"dia",
-			"dimensao",
-			"chave",
-			"nome",
-			"visitas",
-			"visitas_perdidas",
-			"chegaram_a_acao",
-			"compras",
-			"contatos",
-			"perdidas_pct",
-			"regua",
-		].join(";");
+		const t = await getTranslations("console.traffic.export");
+		const locale = await getLocale();
+		// Semicolon-separated where the comma is the decimal separator: a
+		// comma-separated file opens as one column in those spreadsheets.
+		const english = locale.startsWith("en");
+		const separator = english ? "," : ";";
+		const today = new Date().toISOString().slice(0, 10);
+		const head = t("columns").split(";").join(separator);
 
 		const body = rows.map((r) =>
 			[
@@ -98,37 +95,33 @@ export async function GET() {
 				r.action,
 				r.purchases,
 				r.contacts,
-				r.sessions > 0
-					? String(Math.round((1000 * r.blind) / r.sessions) / 10).replace(".", ",")
-					: "",
+				r.sessions > 0 ? pctOf(r.blind, r.sessions, english ? "." : ",") : "",
 				r.rulerVersion,
 			]
 				.map(csvCell)
-				.join(";"),
+				.join(separator),
 		);
 
 		// A header the spreadsheet ignores and a human does not. The
 		// ruler is stated in the file because a number without its
 		// definition stops being auditable the moment it leaves here.
 		const preamble = [
-			`# Visitas vindas dos seus anuncios, dia a dia`,
-			`# Exportado em ${new Date().toISOString().slice(0, 10)}`,
-			`# Regua em vigor na exportacao: v${RULER_VERSION}`,
-			`# visita perdida = entrou pelo anuncio e nao fez nada: nao rolou, nao`,
-			`#   tocou na tela, nao clicou, nao abriu formulario, WhatsApp ou`,
-			`#   telefone, e nao abriu uma segunda pagina.`,
-			`# Linhas com regua diferente foram medidas com outra definicao e nao`,
-			`#   devem ser comparadas diretamente.`,
-			`# Ate ${MEASUREMENT_CHANGED_ON} a medicao perdia parte de quem sai nos primeiros`,
-			`#   segundos e dos toques na tela. Nao compare a porcentagem de antes com a`,
-			`#   de depois.`,
-		].join("\n");
+			t("about"),
+			t("exported_on", { day: today }),
+			t("ruler", { version: RULER_VERSION }),
+			t("def"),
+			t("other_ruler"),
+			t("remeasured", { day: MEASUREMENT_CHANGED_ON }),
+		]
+			.map((line) => `# ${line}`)
+			.join("\n");
 
-		const csv = `${preamble}\n${head}\n${body.join("\n")}\n`;
+		// The mark at the start tells Excel the accents are UTF-8.
+		const csv = `\uFEFF${preamble}\n${head}\n${body.join("\n")}\n`;
 		return new NextResponse(csv, {
 			headers: {
 				"Content-Type": "text/csv; charset=utf-8",
-				"Content-Disposition": `attachment; filename="vestigio-anuncios-${new Date().toISOString().slice(0, 10)}.csv"`,
+				"Content-Disposition": `attachment; filename="${t("file")}-${today}.csv"`,
 				"Cache-Control": "no-store",
 			},
 		});

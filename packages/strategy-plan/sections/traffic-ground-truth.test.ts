@@ -141,7 +141,7 @@ describe("attaching what the operator changed", () => {
 		]);
 		// 2026-09-14 is the second Monday, so the 16th belongs to it.
 		expect(s.weeks[0].changes).toEqual([]);
-		expect(s.weeks[1].changes).toEqual(["trocamos a foto do produto"]);
+		expect(s.weeks[1].changes).toEqual([{ what: "trocamos a foto do produto", mark: null }]);
 	});
 
 	it("keeps a change on the week's first and last day", () => {
@@ -150,8 +150,8 @@ describe("attaching what the operator changed", () => {
 			{ happenedOn: "2026-09-13", what: "ultimo dia" },
 			{ happenedOn: "2026-09-14", what: "semana seguinte" },
 		]);
-		expect(s.weeks[0].changes).toEqual(["primeiro dia", "ultimo dia"]);
-		expect(s.weeks[1].changes).toEqual(["semana seguinte"]);
+		expect(s.weeks[0].changes.map((c) => c.what)).toEqual(["primeiro dia", "ultimo dia"]);
+		expect(s.weeks[1].changes.map((c) => c.what)).toEqual(["semana seguinte"]);
 	});
 
 	it("carries the note through without interpreting it", () => {

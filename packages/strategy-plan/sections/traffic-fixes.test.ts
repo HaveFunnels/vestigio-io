@@ -12,6 +12,9 @@ import {
 } from "./traffic-fix-steps";
 import { checkCopy, hashText, samePath } from "../../../workers/verification/paid-page-capture";
 import { judge } from "./traffic-scoreboard";
+import { trafficWordsFor } from "@/libs/traffic-words-server";
+
+const words = await trafficWordsFor("pt-BR");
 
 const FIX = {
 	verdict: "corrigir",
@@ -92,6 +95,7 @@ const PAGE = {
 	medianLoadMs: 1200,
 	campaigns: [],
 	elsewhereMedianPct: 20,
+	words,
 };
 
 describe("the steps", () => {
@@ -126,7 +130,7 @@ describe("the steps", () => {
 				{ displayName: "Boa", arrivedBlind: 10, judgedOn: { blindPct: 10 } },
 			],
 		});
-		expect(f.copy).toEqual([{ label: "Campanha", text: "Ruim" }]);
+		expect(f.copy).toEqual([{ kind: "campaign", text: "Ruim" }]);
 		expect(f.steps[1]).toContain("Boa");
 	});
 
@@ -136,12 +140,13 @@ describe("the steps", () => {
 			displayName: "Clínica",
 			topLandingPath: "/avaliacao",
 			pauseCost: 4,
-			pauseCostUnit: "contatos",
+			pauseCostUnit: "contatos" as const,
 			facts: null,
 			copy: null,
 			medianLoadMs: null,
 			adAtFault: false,
 			siblings: [],
+			words,
 		});
 		expect(f.steps[0]).toContain("4 contatos");
 	});
@@ -156,7 +161,7 @@ describe("the steps", () => {
 			displayName: "Cama 3",
 			topLandingPath: "/cama",
 			pauseCost: 4,
-			pauseCostUnit: "compras",
+			pauseCostUnit: "compras" as const,
 			facts: null,
 			copy: null,
 			medianLoadMs: null,
@@ -165,6 +170,7 @@ describe("the steps", () => {
 				{ displayName: "Cama 3", judgedOn: { blindPct: 84 } },
 				{ displayName: "Cama 2", judgedOn: { blindPct: 40 } },
 			],
+			words,
 		});
 		expect(f.steps[0]).toContain("Troque o anúncio");
 		expect(f.steps[1]).toContain("Cama 2");
@@ -179,12 +185,13 @@ describe("the steps", () => {
 			displayName: "Potes",
 			topLandingPath: "/potes",
 			pauseCost: 1,
-			pauseCostUnit: "compra",
+			pauseCostUnit: "compras" as const,
 			facts: null,
 			copy: null,
 			medianLoadMs: null,
 			adAtFault: false,
 			siblings: [],
+			words,
 		};
 		const look = campaignFix(bare);
 		expect(look.change).toBe(false);
@@ -200,14 +207,14 @@ describe("the steps", () => {
 		expect(pageFix({ ...PAGE, facts: null }).change).toBe(false);
 		expect(pageFix({ ...PAGE, facts: null, verdict: "anuncio_errado" }).change).toBe(true);
 
-		expect(placementFix("an", "conferir").change).toBe(false);
-		expect(placementFix("an", "desligar").change).toBe(true);
-		expect(placementFix("an", "desligar", "compra", true).change).toBe(true);
+		expect(placementFix("an", words, "conferir").change).toBe(false);
+		expect(placementFix("an", words, "desligar").change).toBe(true);
+		expect(placementFix("an", words, "desligar", "compras", true).change).toBe(true);
 	});
 
 	it("uses the name the ads manager uses", () => {
-		expect(placementFix("an").steps.join()).toContain("Audience Network");
-		expect(placementFix("Instagram_Reels").steps.join()).toContain("Instagram Reels");
+		expect(placementFix("an", words).steps.join()).toContain("Audience Network");
+		expect(placementFix("Instagram_Reels", words).steps.join()).toContain("Instagram Reels");
 	});
 });
 
@@ -305,7 +312,7 @@ describe("what works", () => {
 	});
 
 	it("sends a placement that sells to the cost, not to the off switch", () => {
-		const steps = placementFix("an", "conferir", "contato").steps.join(" ");
+		const steps = placementFix("an", words, "conferir", "contatos").steps.join(" ");
 		expect(steps).toContain("custo por contato");
 		expect(steps).toContain("Deixe ligado");
 	});

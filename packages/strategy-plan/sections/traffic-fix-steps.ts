@@ -12,7 +12,8 @@
 // recognise would send someone to fix a thing that is fine.
 //
 // No imports on purpose. This runs in the browser, and importing the
-// engine would ship it to every reader of the page.
+// engine would ship it to every reader of the page. The words come in
+// from whoever calls, in the reader's language.
 // ──────────────────────────────────────────────
 
 /** Phone viewport the captures are taken in. An ad click is a phone. */
@@ -48,13 +49,25 @@ export interface PageCopy {
 	button: string | null;
 }
 
+/** The sentences (console.traffic in the dictionaries) and how the
+ *  reader's language writes a rate. */
+export interface FixWords {
+	t: (key: string, values?: Record<string, string | number>) => string;
+	pct: (v: number) => string;
+}
+
+export type CopyKind = "headline" | "subheadline" | "button" | "campaign" | "campaigns";
+
+/** What this account counts as a result. */
+export type ResultUnit = "compras" | "contatos";
+
 export interface Fix {
 	steps: string[];
 	/** Whether the steps say what to change. False when all they ask is to
 	 *  go and look: nobody can answer "fiz isso" to that. */
 	change: boolean;
 	/** Text to paste, ready. */
-	copy: { label: string; text: string }[];
+	copy: { kind: CopyKind; text: string }[];
 }
 
 export type DecisionDimension = "page" | "campaign" | "placement";
@@ -198,28 +211,30 @@ export function adIsTheTarget(
 	);
 }
 
-/** Ad platforms write placements as codes in the landing URL. Nobody
- *  can find "an" in the ads manager. */
-const PLACEMENT_NAME: Record<string, string> = {
+/** Brands, the same in every language. */
+const PLACEMENT_BRAND: Record<string, string> = {
 	an: "Audience Network",
 	fb: "Facebook",
 	ig: "Instagram",
 	msg: "Messenger",
-	facebook_feed: "Facebook Feed",
-	facebook_mobile_feed: "Facebook Feed no celular",
-	facebook_desktop_feed: "Facebook Feed no computador",
-	facebook_mobile_reels: "Facebook Reels",
-	facebook_instream_video: "Vídeos in-stream do Facebook",
-	whatsapp_status: "WhatsApp Status",
-	others: "Outros lugares",
 };
 
-export function placementName(raw: string): string {
-	return PLACEMENT_NAME[raw.toLowerCase()] ?? raw.replace(/_/g, " ");
-}
+const PLACEMENT_KEYS: ReadonlySet<string> = new Set([
+	"facebook_feed",
+	"facebook_mobile_feed",
+	"facebook_desktop_feed",
+	"facebook_mobile_reels",
+	"facebook_instream_video",
+	"whatsapp_status",
+	"others",
+]);
 
-function dec(v: number): string {
-	return v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+/** Ad platforms write placements as codes in the landing URL. Nobody
+ *  can find "an" in the ads manager. */
+export function placementName(raw: string, words: Pick<FixWords, "t">): string {
+	const code = raw.toLowerCase();
+	if (PLACEMENT_KEYS.has(code)) return words.t(`placement.${code}`);
+	return PLACEMENT_BRAND[code] ?? raw.replace(/_/g, " ");
 }
 
 function short(text: string, max = 80): string {
@@ -232,34 +247,38 @@ function pageSteps(
 	facts: PageFacts | null,
 	copy: PageCopy | null,
 	medianLoadMs: number | null,
+	{ t, pct }: FixWords,
 ): Fix {
 	const steps: string[] = [];
 	const paste: Fix["copy"] = [];
 
 	if (facts?.overlayText) {
 		steps.push(
-			`Tire o aviso que cobre a tela na chegada ("${short(facts.overlayText, 60)}"). Quem vem do anúncio vê ele antes de ver a página.`,
+			t("steps.overlay", { text: short(facts.overlayText, 60) }),
 		);
 	}
 	if (medianLoadMs !== null && medianLoadMs > SLOW_LOAD_MS) {
 		steps.push(
-			`Deixe a página mais leve antes de mexer no texto: metade de quem chega espera mais de ${dec(medianLoadMs / 1000)}s. Comece pelas imagens e vídeos do topo.`,
+			t("steps.slow", { seconds: pct(medianLoadMs / 1000) }),
 		);
 	}
 	if (facts?.button && facts.button.y >= PHONE.height && facts.actionOnArrival === false) {
 		steps.push(
-			`Suba o botão "${short(facts.button.label, 40)}" para a primeira tela. No celular ele só aparece depois de rolar ${dec(facts.button.y / PHONE.height)} telas.`,
+			t("steps.raise_button", {
+				label: short(facts.button.label, 40),
+				screens: pct(facts.button.y / PHONE.height),
+			}),
 		);
 	}
 	if (copy) {
 		steps.push(
 			facts?.headline
-				? `Troque o texto do topo. Hoje a pessoa chega e lê "${short(facts.headline)}".`
-				: "Troque o texto do topo pelo que está abaixo.",
+				? t("steps.headline", { text: short(facts.headline) })
+				: t("steps.headline_new"),
 		);
-		paste.push({ label: "Título", text: copy.headline });
-		if (copy.subheadline) paste.push({ label: "Linha de apoio", text: copy.subheadline });
-		if (copy.button) paste.push({ label: "Botão", text: copy.button });
+		paste.push({ kind: "headline", text: copy.headline });
+		if (copy.subheadline) paste.push({ kind: "subheadline", text: copy.subheadline });
+		if (copy.button) paste.push({ kind: "button", text: copy.button });
 	}
 	return { steps, change: steps.length > 0, copy: paste };
 }
@@ -274,7 +293,9 @@ export function pageFix(input: {
 	/** Null when the product has no other page to compare with, and the
 	 *  page was judged against PAGE_FLOOR_PCT. */
 	elsewhereMedianPct: number | null;
+	words: FixWords;
 }): Fix {
+	const { t, pct } = input.words;
 	if (input.verdict === "anuncio_errado") {
 		const bar = input.elsewhereMedianPct ?? PAGE_FLOOR_PCT;
 		// The same comparison the verdict was reached with, so the names
@@ -287,18 +308,15 @@ export function pageFix(input: {
 			.filter((c) => c.judgedOn.blindPct <= bar)
 			.sort((a, b) => a.judgedOn.blindPct - b.judgedOn.blindPct)[0];
 		const steps: string[] = [];
-		if (bad.length > 0) {
-			steps.push(
-				bad.length === 1
-					? "Não mexa na página. Troque o anúncio desta campanha, ou desligue ela."
-					: `Não mexa na página. Troque os anúncios destas ${bad.length} campanhas, ou desligue elas.`,
-			);
-		} else {
-			steps.push("Não mexa na página. Troque os anúncios que mais mandam gente para cá.");
-		}
+		steps.push(
+			bad.length > 0 ? t("steps.swap_ads", { n: bad.length }) : t("steps.swap_ads_any"),
+		);
 		if (good) {
 			steps.push(
-				`Use como modelo o anúncio de "${short(good.displayName, 60)}", que leva para a mesma página e perde só ${dec(good.judgedOn.blindPct)}% das visitas.`,
+				t("steps.model_ad_only", {
+					name: short(good.displayName, 60),
+					pct: pct(good.judgedOn.blindPct),
+				}),
 			);
 		}
 		return {
@@ -308,7 +326,7 @@ export function pageFix(input: {
 				bad.length > 0
 					? [
 							{
-								label: bad.length === 1 ? "Campanha" : "Campanhas",
+								kind: bad.length === 1 ? "campaign" : "campaigns",
 								text: bad.map((c) => c.displayName).join("\n"),
 							},
 						]
@@ -316,10 +334,8 @@ export function pageFix(input: {
 		};
 	}
 
-	const fix = pageSteps(input.facts, input.copy, input.medianLoadMs);
-	fix.steps.push(
-		"Abra o anúncio que mais traz visitas ao lado da página e confira se os dois mostram a mesma coisa, com a mesma oferta.",
-	);
+	const fix = pageSteps(input.facts, input.copy, input.medianLoadMs, input.words);
+	fix.steps.push(t("steps.compare_page"));
 	return fix;
 }
 
@@ -328,7 +344,7 @@ export function campaignFix(input: {
 	displayName: string;
 	topLandingPath: string | null;
 	pauseCost: number;
-	pauseCostUnit: string;
+	pauseCostUnit: ResultUnit;
 	facts: PageFacts | null;
 	copy: PageCopy | null;
 	/** Of the page it lands on. */
@@ -337,30 +353,30 @@ export function campaignFix(input: {
 	adAtFault: boolean;
 	/** Every campaign landing on the same page, this one included. */
 	siblings: { displayName: string; judgedOn: { blindPct: number } }[];
+	words: FixWords;
 }): Fix {
-	const name = { label: "Campanha", text: input.displayName };
-	const where = input.topLandingPath ? ` (${input.topLandingPath})` : "";
+	const { t, pct } = input.words;
+	const name = { kind: "campaign" as const, text: input.displayName };
+	const path = input.topLandingPath;
+	/** The same step, naming the page when we know which one it is. */
+	const at = (key: string) => (path ? t(`steps.${key}_at`, { path }) : t(`steps.${key}`));
 	if (input.verdict === "cortar") {
 		return {
-			steps: ["No gerenciador de anúncios, busque a campanha pelo nome e desligue."],
+			steps: [t("steps.switch_off")],
 			change: true,
 			copy: [name],
 		};
 	}
 	if (input.verdict === "medicao_suspeita") {
 		return {
-			steps: [
-				"Abra o link do anúncio no seu celular e veja se a página carrega até o fim.",
-				`Confira se o pixel da Vestigio está na página para onde ele leva${where}.`,
-				"Se o link passa por encurtador ou redirecionamento, aponte direto para a página.",
-			],
+			steps: [t("steps.open_link"), at("check_pixel"), t("steps.no_redirect")],
 			change: false,
 			copy: [name],
 		};
 	}
 	const keep =
 		input.pauseCost > 0
-			? `Não desligue: ${input.pauseCost.toLocaleString("pt-BR")} ${input.pauseCostUnit} ${input.pauseCost === 1 ? "veio" : "vieram"} dela. `
+			? `${t("steps.keep", { n: input.pauseCost, unit: input.pauseCostUnit })} `
 			: "";
 	if (input.adAtFault) {
 		const best = [...input.siblings].sort(
@@ -368,10 +384,13 @@ export function campaignFix(input: {
 		)[0];
 		return {
 			steps: [
-				`${keep}Troque o anúncio e deixe a página como está${where}: ela funciona para as outras campanhas.`,
+				`${keep}${at("swap_ad")}`,
 				...(best && best.displayName !== input.displayName
 					? [
-							`Use como modelo o anúncio de "${short(best.displayName, 60)}", que leva para a mesma página e perde ${dec(best.judgedOn.blindPct)}% das visitas.`,
+							t("steps.model_ad", {
+								name: short(best.displayName, 60),
+								pct: pct(best.judgedOn.blindPct),
+							}),
 						]
 					: []),
 			],
@@ -379,25 +398,20 @@ export function campaignFix(input: {
 			copy: [name],
 		};
 	}
-	const page = pageSteps(input.facts, input.copy, input.medianLoadMs);
+	const page = pageSteps(input.facts, input.copy, input.medianLoadMs, input.words);
 	if (!page.change) {
 		// "Mexa na página" without saying where is not something to do.
 		return {
-			steps: [
-				`${keep}Abra no celular o anúncio e a página para onde ele leva${where} e confira se os dois mostram a mesma coisa, com a mesma oferta.`,
-				"Se não mostrarem, acerte o topo da página.",
-			],
+			steps: [`${keep}${at("compare_phone")}`, t("steps.match_top")],
 			change: false,
 			copy: [name],
 		};
 	}
 	return {
 		steps: [
-			keep
-				? `${keep}Mexa na página para onde ela leva${where}.`
-				: `Mexa na página para onde ela leva${where} antes de mexer na verba.`,
+			keep ? `${keep}${at("change_page")}` : at("change_page_first"),
 			...page.steps,
-			"Confira se o anúncio e o topo da página mostram a mesma coisa, com a mesma oferta.",
+			t("steps.compare_top"),
 		],
 		change: true,
 		copy: [...page.copy, name],
@@ -406,24 +420,25 @@ export function campaignFix(input: {
 
 export function placementFix(
 	raw: string,
+	words: FixWords,
 	verdict = "desligar",
-	unit = "compra",
+	unit: ResultUnit = "compras",
 	/** The reason is what it cost, not the visits it lost. */
 	dear = false,
 ): Fix {
-	const name = placementName(raw);
-	// Meta offers this on sales and leads campaigns, and with it on the
-	// place is never really off.
-	const refuse = `Se aparecer a opção de gastar até 5% nos lugares desmarcados, deixe desligada.`;
+	const { t } = words;
+	const name = placementName(raw, words);
+	// steps.uncheck also refuses the "up to 5% there" option: Meta offers it
+	// on sales and leads campaigns, and with it on the place is never off.
 	if (dear) {
 		return {
 			// One ad set first, on purpose. Meta buys the cheap results of a
 			// place before the dear ones, so an expensive average does not
 			// prove that the money does better elsewhere. Trying it does.
 			steps: [
-				"No gerenciador de anúncios, edite o conjunto de anúncios que mais gasta e abra Posicionamentos.",
-				`Escolha a opção manual e desmarque ${name}. ${refuse}`,
-				`Espere duas semanas e olhe o custo por ${unit} desse conjunto. Se não subiu, repita nos outros.`,
+				t("steps.biggest_set"),
+				t("steps.uncheck", { name }),
+				t("steps.wait_cost", { unit }),
 			],
 			change: true,
 			copy: [],
@@ -432,20 +447,16 @@ export function placementFix(
 	if (verdict === "conferir") {
 		return {
 			steps: [
-				"No gerenciador de anúncios, clique em Detalhamento e escolha Posicionamento.",
-				`Compare o custo por ${unit} em ${name} com o dos outros lugares.`,
-				`Saiu mais caro lá? Edite o conjunto de anúncios, abra Posicionamentos e desmarque ${name}. Saiu mais barato? Deixe ligado.`,
+				t("steps.breakdown"),
+				t("steps.compare_cost", { name, unit }),
+				t("steps.decide_cost", { name }),
 			],
 			change: false,
 			copy: [],
 		};
 	}
 	return {
-		steps: [
-			"No gerenciador de anúncios, edite o conjunto de anúncios e abra Posicionamentos.",
-			`Escolha a opção manual e desmarque ${name}. ${refuse}`,
-			"Repita nos outros conjuntos ativos. A verba vai para os lugares que sobraram.",
-		],
+		steps: [t("steps.any_set"), t("steps.uncheck", { name }), t("steps.repeat")],
 		change: true,
 		copy: [],
 	};

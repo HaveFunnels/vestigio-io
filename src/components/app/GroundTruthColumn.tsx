@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTrafficWords } from "@/components/app/traffic-words";
 
 // ──────────────────────────────────────────────
 // The column we cannot measure, and the person who can.
@@ -34,7 +35,9 @@ export interface StitchedWeek {
 	outcome: number | null;
 	outcomeKind: "showed" | "booked" | "revenue" | null;
 	note: string | null;
-	changes: string[];
+	/** `mark` names the recommendation a change answers, when it was made
+	 *  with the button. Only those have words of ours. */
+	changes: { what: string; mark: string | null }[];
 }
 
 export interface StitchData {
@@ -46,12 +49,6 @@ export interface StitchData {
 	outcomeKind: "showed" | "booked" | "revenue" | null;
 	filledWeeks: number;
 }
-
-const OUTCOME_NOUN: Record<string, { label: string; col: string }> = {
-	showed: { label: "quem compareceu", col: "Compareceram" },
-	booked: { label: "quem agendou", col: "Agendaram" },
-	revenue: { label: "o seu faturamento", col: "Faturamento" },
-};
 
 /** Monday of the current week, which is the row the operator is being
  *  asked to fill. */
@@ -74,6 +71,7 @@ export default function GroundTruthColumn({
 	conversionModel: string | null;
 	onSaved: () => void;
 }) {
+	const { t, n, day, rich } = useTrafficWords();
 	const [week, setWeek] = useState(thisMonday());
 	const [booked, setBooked] = useState("");
 	const [showed, setShowed] = useState("");
@@ -110,7 +108,7 @@ export default function GroundTruthColumn({
 			setNote("");
 			onSaved();
 		} catch {
-			setError("não deu para salvar agora. Tenta de novo em um minuto.");
+			setError(t("truth.save_failed"));
 		} finally {
 			setSaving(false);
 		}
@@ -129,11 +127,10 @@ export default function GroundTruthColumn({
 			setChangeSaved(true);
 			onSaved();
 		} catch {
-			setError("não deu para salvar a anotação agora.");
+			setError(t("truth.log_failed"));
 		}
 	};
 
-	const noun = stitch?.outcomeKind ? OUTCOME_NOUN[stitch.outcomeKind] : null;
 	const filled = stitch?.filledWeeks ?? 0;
 
 	// Which number this business actually has.
@@ -168,42 +165,41 @@ export default function GroundTruthColumn({
 	return (
 		<div className="mb-6 rounded-card border border-edge bg-surface-card px-5 py-4">
 			<div className="mb-1 text-[14.5px] font-semibold text-content">
-				Quanto entrou de verdade?
+				{t("truth.title")}
 			</div>
 			<p className="mb-4 text-[12.5px] leading-relaxed text-content-muted">
-				{serviceAccount
-					? "A Vestigio vê o site, mas não vê a ligação que fechou nem quem marcou e não apareceu. Escreva esses dois números por semana e mostramos se eles caem quando as visitas perdidas sobem."
-					: "A Vestigio vê o site, mas não vê cancelamento, devolução nem o que entrou no caixa. Escreva o faturamento de cada semana e mostramos se ele cai quando as visitas perdidas sobem."}
+				{serviceAccount ? t("truth.intro_service") : t("truth.intro_store")}
 			</p>
 
 			{/* The return, placed above the inputs because that is the
 			    order the trade was offered in. */}
-			{stitch && stitch.sayable && noun && (
+			{stitch && stitch.sayable && stitch.outcomeKind && (
 				<p className="mb-4 rounded-mid border border-edge bg-surface-inset px-3.5 py-3 text-[13.5px] leading-relaxed text-content">
-					Deu para comparar <strong>{stitch.paired}</strong> semanas. Em{" "}
-					<strong>{stitch.together}</strong> delas as visitas perdidas subiram enquanto{" "}
-					{noun.label} caía, ou o contrário. Em <strong>{stitch.against}</strong> os dois
-					subiram ou caíram juntos.
+					{rich("truth.stitched", {
+						paired: stitch.paired,
+						together: stitch.together,
+						against: stitch.against,
+						outcome: stitch.outcomeKind,
+						b: (c) => <strong>{c}</strong>,
+					})}
 					<span className="mt-1.5 block text-[12px] text-content-muted">
 						{/* The sentence that keeps this honest. Nine weeks of two
 						    columns is not evidence of a cause, and a product that
 						    prints a coefficient here would be lying with
 						    arithmetic. */}
-						Isso mostra onde olhar. Não prova que uma coisa causou a outra.
+						{t("truth.stitched_note")}
 					</span>
 				</p>
 			)}
 			{stitch && !stitch.sayable && filled > 0 && (
 				<p className="mb-4 text-[12.5px] leading-relaxed text-content-secondary">
-					{filled} {filled === 1 ? "semana preenchida" : "semanas preenchidas"}. A
-					comparação aparece depois de mais algumas, porque com poucas semanas qualquer padrão
-					pode ser sorte.
+					{t("truth.few_weeks", { n: filled })}
 				</p>
 			)}
 
 			<div className="flex flex-wrap items-end gap-3">
 				<label className="flex flex-col gap-1">
-					<span className="text-[11px] text-content-muted">Semana (segunda)</span>
+					<span className="text-[11px] text-content-muted">{t("truth.week_field")}</span>
 					<input
 						type="date"
 						value={week}
@@ -214,7 +210,7 @@ export default function GroundTruthColumn({
 				{serviceAccount ? (
 					<>
 						<label className="flex flex-col gap-1">
-							<span className="text-[11px] text-content-muted">Agendaram</span>
+							<span className="text-[11px] text-content-muted">{t("truth.booked")}</span>
 							<input
 								type="number"
 								min={0}
@@ -225,7 +221,7 @@ export default function GroundTruthColumn({
 							/>
 						</label>
 						<label className="flex flex-col gap-1">
-							<span className="text-[11px] text-content-muted">Compareceram</span>
+							<span className="text-[11px] text-content-muted">{t("truth.showed")}</span>
 							<input
 								type="number"
 								min={0}
@@ -238,7 +234,7 @@ export default function GroundTruthColumn({
 					</>
 				) : (
 					<label className="flex flex-col gap-1">
-						<span className="text-[11px] text-content-muted">Faturamento da semana</span>
+						<span className="text-[11px] text-content-muted">{t("truth.revenue_field")}</span>
 						<input
 							type="number"
 							min={0}
@@ -252,13 +248,13 @@ export default function GroundTruthColumn({
 				)}
 				<label className="flex min-w-48 flex-1 flex-col gap-1">
 					<span className="text-[11px] text-content-muted">
-						Algo sobre a semana (opcional)
+						{t("truth.note_field")}
 					</span>
 					<input
 						type="text"
 						value={note}
 						onChange={(e) => setNote(e.target.value)}
-						placeholder="feriado na quinta, fechamos mais cedo"
+						placeholder={t("truth.note_example")}
 						className="w-full rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] text-content placeholder:text-content-faint"
 					/>
 				</label>
@@ -268,12 +264,12 @@ export default function GroundTruthColumn({
 					disabled={saving || (!booked && !showed && !revenueBrl && !note)}
 					className="rounded-pill bg-accent px-4 py-1.5 text-[13px] font-medium text-white disabled:opacity-40"
 				>
-					{saving ? "salvando" : "salvar a semana"}
+					{saving ? t("truth.saving") : t("truth.save")}
 				</button>
 			</div>
 			{saved && !error && (
 				<p className="mt-2 text-[12px] text-accent-text">
-					Salvo. Se você preencher a mesma semana de novo, a gente corrige em vez de somar.
+					{t("truth.saved")}
 				</p>
 			)}
 			{error && <p className="mt-2 text-[12px] text-attention">{error}</p>}
@@ -295,22 +291,19 @@ export default function GroundTruthColumn({
 			    de criar uma tabela que guarda quantos pacientes
 			    compareceram num consultorio odontologico." */}
 			<p className="mt-3 text-[11.5px] leading-relaxed text-content-muted">
-				Só totais da semana, por favor. Não escreva nome, telefone ou qualquer coisa que
-				identifique uma pessoa: a gente não precisa disso, e esses campos são
-				lidos por gente, não interpretados por máquina.
+				{t("truth.privacy")}
 			</p>
 
 			<div className="mt-5 border-t border-edge pt-4">
 				<div className="mb-2 text-[13px] font-semibold text-content">
-					Mexeu em alguma coisa? Anota aqui
+					{t("truth.log_title")}
 				</div>
 				<p className="mb-3 text-[12px] leading-relaxed text-content-muted">
-					Trocou foto, preço ou anúncio? Anote o dia. Quando os números subirem ou caírem,
-					você vai saber o que mudou antes.
+					{t("truth.log_intro")}
 				</p>
 				<div className="flex flex-wrap items-end gap-3">
 					<label className="flex flex-col gap-1">
-						<span className="text-[11px] text-content-muted">Quando</span>
+						<span className="text-[11px] text-content-muted">{t("truth.log_when")}</span>
 						<input
 							type="date"
 							value={changeOn}
@@ -319,12 +312,12 @@ export default function GroundTruthColumn({
 						/>
 					</label>
 					<label className="flex min-w-56 flex-1 flex-col gap-1">
-						<span className="text-[11px] text-content-muted">O que você mexeu</span>
+						<span className="text-[11px] text-content-muted">{t("truth.log_what")}</span>
 						<input
 							type="text"
 							value={changeWhat}
 							onChange={(e) => setChangeWhat(e.target.value)}
-							placeholder="trocamos a foto do produto"
+							placeholder={t("truth.log_example")}
 							className="w-full rounded-mid border border-edge bg-surface-inset px-2.5 py-1.5 text-[13px] text-content placeholder:text-content-faint"
 						/>
 					</label>
@@ -334,10 +327,10 @@ export default function GroundTruthColumn({
 						disabled={!changeWhat.trim()}
 						className="rounded-pill border border-edge px-4 py-1.5 text-[13px] font-medium text-content disabled:opacity-40"
 					>
-						anotar
+						{t("truth.log_save")}
 					</button>
 				</div>
-				{changeSaved && <p className="mt-2 text-[12px] text-accent-text">Anotado.</p>}
+				{changeSaved && <p className="mt-2 text-[12px] text-accent-text">{t("truth.log_saved")}</p>}
 			</div>
 
 			{/* The stitched history, which is the proof the trade is
@@ -347,35 +340,44 @@ export default function GroundTruthColumn({
 					<table className="w-full border-collapse text-[12px]">
 						<thead className="sticky top-0 bg-surface-inset">
 							<tr className="text-left text-content-muted">
-								<th className="px-3 py-2 font-medium">Semana</th>
-								<th className="px-3 py-2 text-right font-medium">Visitas perdidas</th>
+								<th className="px-3 py-2 font-medium">{t("truth.col_week")}</th>
+								<th className="px-3 py-2 text-right font-medium">{t("lost.title")}</th>
 								<th className="px-3 py-2 text-right font-medium">
-									{noun?.col ?? "Seu número"}
+									{stitch.outcomeKind ? t(`truth.${stitch.outcomeKind}`) : t("truth.col_number")}
 								</th>
-								<th className="px-3 py-2 font-medium">O que mexeu</th>
+								<th className="px-3 py-2 font-medium">{t("truth.col_changed")}</th>
 							</tr>
 						</thead>
 						<tbody>
 							{[...stitch.weeks].reverse().map((w) => (
 								<tr key={w.week} className="border-t border-edge/60">
 									<td className="px-3 py-2 tabular-nums text-content-secondary">
-										{w.week.slice(5)}
+										{day(w.week)}
 									</td>
 									<td className="px-3 py-2 text-right tabular-nums text-content-secondary">
-										{w.blindPct.toFixed(0)}%
+										{t("rate", { pct: Math.round(w.blindPct) })}
 									</td>
 									<td className="px-3 py-2 text-right tabular-nums text-content-secondary">
 										{w.outcome === null ? (
-											<span className="text-content-faint">em branco</span>
+											<span className="text-content-faint">{t("truth.blank")}</span>
 										) : (
-											w.outcome
+											n(w.outcome)
 										)}
 									</td>
 									<td className="px-3 py-2 text-content-secondary">
 										{w.changes.length === 0 && !w.note ? (
-											<span className="text-content-faint">nada anotado</span>
+											<span className="text-content-faint">{t("truth.no_notes")}</span>
 										) : (
-											[...w.changes, w.note].filter(Boolean).join("; ")
+											[
+												...w.changes.map((c) =>
+													c.mark === null
+														? c.what
+														: t(t.has(`log.${c.mark}`) ? `log.${c.mark}` : "log.other"),
+												),
+												w.note,
+											]
+												.filter(Boolean)
+												.join("; ")
 										)}
 									</td>
 								</tr>

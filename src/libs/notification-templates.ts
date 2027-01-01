@@ -156,6 +156,63 @@ const TEMPLATES: Record<string, LocalizedTemplates> = {
 		},
 	},
 
+	// The weekly alert about ads (traffic-move-alert.ts). {headline} is a
+	// whole sentence, built from console.traffic.alert.
+	traffic_move: {
+		"pt-BR": {
+			sms: {
+				body: "{domain}: {headline} Veja em app.vestigio.io",
+			},
+			email: {
+				subject: "Seus anúncios perderam mais gente nesta semana em {domain}",
+				headline: "Seus anúncios pioraram nesta semana",
+				intro: "{headline}{rootCauseSuffix}",
+				ctaLabel: "Ver os números",
+				ctaPath: "/app/traffic",
+				footerNote: "Comparado com a semana anterior em {domain}.",
+			},
+		},
+		en: {
+			sms: {
+				body: "{domain}: {headline} See it at app.vestigio.io",
+			},
+			email: {
+				subject: "Your ads lost more people this week on {domain}",
+				headline: "Your ads got worse this week",
+				intro: "{headline}{rootCauseSuffix}",
+				ctaLabel: "See the numbers",
+				ctaPath: "/app/traffic",
+				footerNote: "Compared with the week before on {domain}.",
+			},
+		},
+		es: {
+			sms: {
+				body: "{domain}: {headline} Míralo en app.vestigio.io",
+			},
+			email: {
+				subject: "Tus anuncios perdieron más gente esta semana en {domain}",
+				headline: "Tus anuncios empeoraron esta semana",
+				intro: "{headline}{rootCauseSuffix}",
+				ctaLabel: "Ver los números",
+				ctaPath: "/app/traffic",
+				footerNote: "Comparado con la semana anterior en {domain}.",
+			},
+		},
+		de: {
+			sms: {
+				body: "{domain}: {headline} Ansehen auf app.vestigio.io",
+			},
+			email: {
+				subject: "Ihre Anzeigen haben diese Woche auf {domain} mehr Besucher verloren",
+				headline: "Ihre Anzeigen liefen diese Woche schlechter",
+				intro: "{headline}{rootCauseSuffix}",
+				ctaLabel: "Zahlen ansehen",
+				ctaPath: "/app/traffic",
+				footerNote: "Verglichen mit der Vorwoche auf {domain}.",
+			},
+		},
+	},
+
 	improvement: {
 		"pt-BR": {
 			sms: {

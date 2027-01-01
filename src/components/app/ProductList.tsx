@@ -3,6 +3,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import type { CapturedPage } from "@/components/app/VerdictFix";
 import { IconPage } from "@/components/app/traffic-icons";
+import { useTrafficWords, type TrafficWords } from "@/components/app/traffic-words";
 import { placementName } from "../../../packages/strategy-plan/sections/traffic-fix-steps";
 import type { ProductNextStep } from "../../../packages/strategy-plan/sections/traffic-product-view";
 import type { ProductRow, TrafficStatement } from "../../../packages/strategy-plan/sections/traffic-statement";
@@ -15,42 +16,41 @@ import type { ProductRow, TrafficStatement } from "../../../packages/strategy-pl
 // product's own past.
 // ──────────────────────────────────────────────
 
-const n = (v: number) => v.toLocaleString("pt-BR");
-const dec = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
-
 /** What to do about a product, in one line. */
-export function nextStepText(step: ProductNextStep, kind: ProductRow["kind"], isStore: boolean): string {
+export function nextStepText(
+	step: ProductNextStep,
+	kind: ProductRow["kind"],
+	isStore: boolean,
+	words: TrafficWords,
+): string {
+	const { t } = words;
+	const store = isStore ? "yes" : "no";
 	switch (step.kind) {
 		case "pagina":
-			return step.paths.length === 1
-				? "Corrija a página, que perde gente demais."
-				: `Corrija ${step.paths.length} páginas que perdem gente demais.`;
-		case "anuncios":
-			return "A página funciona. Troque os anúncios que mais perdem gente.";
+			return t("step.pagina", { n: step.paths.length });
 		case "campanhas":
-			return step.count === 1
-				? "Reveja 1 campanha."
-				: `Reveja ${step.count} campanhas.`;
-		case "tudo":
-			return "Todas as campanhas perdem gente demais. Reveja para quem os anúncios aparecem e o que eles prometem.";
+			return t("step.campanhas", { n: step.count });
 		case "sem_resultado":
-			if (kind === "vitrine") {
-				return isStore
-					? "Leve esses anúncios direto para a página de um produto."
-					: "Leve esses anúncios direto para a página de um serviço.";
-			}
-			return isStore
-				? "Confira o preço, o estoque e se dá para terminar a compra."
-				: "Confira se o botão de contato funciona.";
+			return kind === "vitrine"
+				? t("step.sem_resultado_vitrine", { store })
+				: t("step.sem_resultado", { store });
 		case "lugar":
-			return `Reveja os anúncios em ${step.names.map(placementName).join(" e ")}.`;
-		case "sem_comparacao":
-			return "Muita gente sai sem fazer nada. Com tão poucas campanhas, ainda não dá para dizer se é a página ou o anúncio.";
-		case "pouca_visita":
-			return "Ainda são poucas visitas para dizer.";
-		case "nada":
-			return "Nada para mudar agora.";
+			return t("step.lugar", {
+				names: words.list(step.names.map((name) => placementName(name, words))),
+			});
+		default:
+			return t(`step.${step.kind}`);
 	}
+}
+
+/** The two groups we name ourselves. The rest is the customer's word. */
+export function productName(
+	row: Pick<ProductRow, "kind" | "name">,
+	{ t }: TrafficWords,
+): string {
+	if (row.kind === "vitrine") return t("showcase_name");
+	if (row.kind === "fora") return t("elsewhere_name");
+	return row.name;
 }
 
 const QUIET: ReadonlySet<ProductNextStep["kind"]> = new Set([
@@ -117,6 +117,9 @@ export default function ProductList({
 	reloading: boolean;
 	children?: ReactNode;
 }) {
+	const words = useTrafficWords();
+	const { t, pct, rich } = words;
+	const store = isStore ? "yes" : "no";
 	const rows = products.filter((p) => p.kind !== "fora");
 	const rest = products.find((p) => p.kind === "fora");
 	// A rate that could halve tomorrow gets no bar, and does not set the
@@ -124,7 +127,6 @@ export default function ProductList({
 	const isThin = (p: ProductRow) => p.resultsMargin >= p.resultsPer100 / 2;
 	const best = Math.max(0, ...rows.filter((p) => !isThin(p)).map((p) => p.resultsPer100));
 	const unit = isStore ? "compras" : "contatos";
-	const one = unit.slice(0, -1);
 
 	const faceOf = (p: ProductRow): CapturedPage | null => {
 		const own = [p.mainPath, ...pages.filter((g) => g.key === p.key).map((g) => g.path)];
@@ -139,10 +141,10 @@ export default function ProductList({
 		<section className="mb-6 overflow-hidden rounded-card border border-edge bg-surface-card">
 			<div className="px-5 pb-3 pt-4">
 				<h2 className="text-[16px] font-semibold text-content">
-					{isStore ? "Seus produtos" : "Seus serviços"}
+					{t("products.title", { store })}
 				</h2>
 				<p className="mt-1 text-[13px] leading-relaxed text-content-muted">
-					Abra um para ver as campanhas, os lugares e as páginas dele.
+					{t("products.subtitle")}
 				</p>
 			</div>
 			<ul
@@ -163,10 +165,10 @@ export default function ProductList({
 								<span className="grid min-w-0 flex-1 gap-x-8 gap-y-2.5 md:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]">
 									<span className="min-w-0">
 										<span className="block break-words text-[15px] font-semibold text-content">
-											{p.name}
+											{productName(p, words)}
 										</span>
 										<span className="mt-0.5 block text-[12.5px] tabular-nums text-content-muted">
-											{n(p.sessions)} visitas dos anúncios
+											{t("products.visits", { n: p.sessions })}
 										</span>
 										{step && (
 											<span
@@ -176,21 +178,21 @@ export default function ProductList({
 														: "font-medium text-attention"
 												}`}
 											>
-												{nextStepText(step, p.kind, isStore)}
+												{nextStepText(step, p.kind, isStore, words)}
 											</span>
 										)}
 									</span>
 									{measured && (
 										<span className="min-w-0 self-center">
 											<span className="block text-[13.5px] tabular-nums text-content">
-												{p.results === 0 ? (
-													isStore ? "Nenhuma compra" : "Nenhum contato"
-												) : (
-													<>
-														<strong className="text-[17px]">{dec(p.resultsPer100)}</strong>{" "}
-														{p.resultsPer100 === 1 ? one : unit} a cada 100 visitas
-													</>
-												)}
+												{p.results === 0
+													? t("products.none", { unit })
+													: rich("products.rate", {
+															unit,
+															rate: pct(p.resultsPer100),
+															single: p.resultsPer100 === 1 ? "yes" : "no",
+															b: (c) => <strong className="text-[17px]">{c}</strong>,
+														})}
 											</span>
 											{!thin && (
 												<span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-inset">
@@ -202,12 +204,12 @@ export default function ProductList({
 											)}
 											{p.cost?.perResult != null && (
 												<span className="mt-1.5 block text-[12.5px] tabular-nums text-content-secondary">
-													{cash(p.cost.perResult)} por {one}
+													{t("table.per_result", { amount: cash(p.cost.perResult), unit })}
 												</span>
 											)}
 											{p.results > 0 && thin && (
 												<span className="mt-1.5 block text-[12px] leading-snug text-content-muted">
-													{isStore ? "Poucas compras" : "Poucos contatos"} até aqui: ainda pode mudar.
+													{t("products.thin", { unit })}
 												</span>
 											)}
 										</span>
@@ -229,7 +231,7 @@ export default function ProductList({
 							onClick={(e) => openHere(e, () => onOpen(rest))}
 							className="underline decoration-dotted underline-offset-2 hover:text-content"
 						>
-							Outras páginas: {n(rest.sessions)} {rest.sessions === 1 ? "visita" : "visitas"}
+							{t("products.rest", { n: rest.sessions })}
 						</a>
 					)}
 					{children}

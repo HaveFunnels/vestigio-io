@@ -5812,7 +5812,18 @@
 			"checkout_entry_friction": "Muita gente mostra intenção de compra e não chega ao checkout",
 			"reassurance_seeking_elevated": "Muitos visitantes procuram garantias antes de comprar",
 			"path_length_exceeds_efficient": "O visitante passa por páginas demais antes de comprar ou desistir",
-			"intent_decay_time_excessive": "Passa tempo demais entre a intenção de compra e o início do checkout"
+			"intent_decay_time_excessive": "Passa tempo demais entre a intenção de compra e o início do checkout",
+			"booking_absent_or_phone_only": "Sem agendamento online: quem não liga, desiste",
+			"contact_friction_high": "Sem contato imediato: o cliente local não acha como te chamar",
+			"booking_intake_excessive": "Formulário de agendamento pede campos demais",
+			"service_pricing_opaque": "Nenhum sinal de preço: o cliente assume caro e desiste",
+			"credentials_not_visible": "Sem credencial visível: o comprador não confia o suficiente pra contratar",
+			"no_consultation_cta": "Sem caminho claro pra iniciar: o interessado sai sem virar lead",
+			"team_expertise_invisible": "Quem faz o trabalho não aparece: falta a autoridade que fecha",
+			"no_proof_of_result": "Sem prova de resultado: a promessa não convence",
+			"guarantee_invisible": "Sem garantia: a objeção \"e se não funcionar?\" mata a compra",
+			"no_payment_options": "Sem parcelamento visível: o preço cheio trava o comprador",
+			"no_curriculum_visible": "Sem o conteúdo do curso visível: o comprador não justifica o valor"
 		},
 		"root_cause_titles": {
 			"trust_failure_at_checkout": "Falha de confiança no checkout",

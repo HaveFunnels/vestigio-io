@@ -1663,7 +1663,7 @@ export const REMEDIATION_CATALOG: Record<string, CatalogEntry> = {
 	purchase_blocked_failing_requests: {
 		remediation_steps: [
 			'Capture os 10 últimos erros de network no checkout. Dê priority pelos que afetam pagamento.',
-			'Configure retry automático em requests não-idempotentes com backoff exponential.',
+			'Repita automaticamente só as requisições que podem ser repetidas sem efeito duplo, com um intervalo maior a cada tentativa.',
 			'Para requests críticos (payment_intent), garanta idempotency key pra evitar duplicação em retry.',
 			'Logue taxa de sucesso por endpoint no checkout. Alert se cair abaixo de 98%.',
 		],
@@ -2840,7 +2840,7 @@ export const REMEDIATION_CATALOG: Record<string, CatalogEntry> = {
 		remediation_steps: [
 			'Adicione atributo integrity= (SRI hash) em todo <script> externo no checkout e páginas comerciais.',
 			'Gere hash SHA-384 ou SHA-512 do script versionado: openssl dgst -sha384 -binary file | base64.',
-			'Configure CSP require-sri-for pra bloquear scripts sem integrity automaticamente.',
+			'Configure uma Content-Security-Policy (CSP) que só aceite scripts dos domínios que você aprovou.',
 			'Monitore CDN provider pra alertas de comprometimento. Troque hash quando versão muda.',
 		],
 		estimated_effort_hours: 8,
@@ -3872,7 +3872,7 @@ export const REMEDIATION_CATALOG: Record<string, CatalogEntry> = {
 			'Mova o checkout para o mesmo domínio da loja ou use checkout embedded que mantém a URL do seu site.',
 			'Se a mudança de domínio for inevitável, adicione logotipo, cores da marca e selo de segurança na página externa.',
 			'Adicione copy no botão de checkout explicando para onde o comprador será levado ("Pagamento seguro via [gateway]").',
-			'Garanta que o certificado SSL esteja válido e o cadeado verde visível em ambas as URLs.',
+			'Garanta que o certificado SSL esteja válido e que o navegador não mostre aviso de segurança em nenhuma das duas URLs.',
 		],
 		estimated_effort_hours: 16,
 		verification_strategy: 'browser_runtime',

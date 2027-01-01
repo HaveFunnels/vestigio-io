@@ -16,20 +16,27 @@ import type { EngineTranslations } from "../../packages/projections/types";
  */
 export function loadEngineTranslationsForLocale(locale: string | null | undefined): EngineTranslations | undefined {
   if (!integrations.isI18nEnabled) return undefined;
-  if (!locale || locale === "en" || !SUPPORTED_LOCALES.includes(locale)) {
-    return undefined;
-  }
+  // No locale means English, as everywhere else in the product.
+  const wanted = locale || "en";
+  if (!SUPPORTED_LOCALES.includes(wanted)) return undefined;
 
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const path = require("node:path");
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const fs = require("node:fs");
-    const filePath = path.join(process.cwd(), "dictionary", `${locale}.json`);
+    const filePath = path.join(process.cwd(), "dictionary", `${wanted}.json`);
     const raw = fs.readFileSync(filePath, "utf-8");
     const dict = JSON.parse(raw);
     const engine = dict.engine as EngineTranslations | undefined;
-    if (engine) engine.locale = locale;
+    if (!engine) return undefined;
+    // The engine's own literals are the English text, except for the fix
+    // steps: REMEDIATION_CATALOG is written in Portuguese. English accounts
+    // take those from the dictionary and everything else from the code.
+    if (wanted === "en") {
+      return { remediation: engine.remediation, locale: "en" } as EngineTranslations;
+    }
+    engine.locale = wanted;
     return engine;
   } catch {
     return undefined;
@@ -45,8 +52,8 @@ export function loadEngineTranslationsForLocale(locale: string | null | undefine
  *   2. Locale cookie — covers anonymous visitors.
  *   3. Default "en".
  *
- * Returns undefined if i18n is disabled or the resolved locale is English
- * (engine code paths already default to English literals).
+ * Returns undefined if i18n is disabled. For English it carries only the fix
+ * steps (every other engine text already defaults to an English literal).
  */
 export async function loadEngineTranslations(): Promise<EngineTranslations | undefined> {
   if (!integrations.isI18nEnabled) return undefined;

@@ -401,17 +401,17 @@ const INFERENCE_SURFACES: Record<string, string> = {
 // Phase 30: Every title rewritten for commercial sharpness
 export const INFERENCE_TITLES: Record<string, string> = {
   // ── Vertical: Local service ─────────────────────
-  booking_absent_or_phone_only: 'Sem agendamento online: quem não liga, desiste',
-  contact_friction_high: 'Sem contato imediato: o cliente local não acha como te chamar',
-  booking_intake_excessive: 'Formulário de agendamento pede campos demais',
-  service_pricing_opaque: 'Nenhum sinal de preço: o cliente assume caro e desiste',
-  credentials_not_visible: 'Sem credencial visível: o comprador não confia o suficiente pra contratar',
-  no_consultation_cta: 'Sem caminho claro pra iniciar: o interessado sai sem virar lead',
-  team_expertise_invisible: 'Quem faz o trabalho não aparece: falta a autoridade que fecha',
-  no_proof_of_result: 'Sem prova de resultado: a promessa não convence',
-  guarantee_invisible: 'Sem garantia: a objeção "e se não funcionar?" mata a compra',
-  no_payment_options: 'Sem parcelamento visível: o preço cheio trava o comprador',
-  no_curriculum_visible: 'Sem o conteúdo do curso visível: o comprador não justifica o valor',
+  booking_absent_or_phone_only: 'No online booking: people who won\'t call give up',
+  contact_friction_high: 'No quick way to get in touch: local customers can\'t find how to reach you',
+  booking_intake_excessive: 'Your booking form asks for too many fields',
+  service_pricing_opaque: 'No hint of price: customers assume it\'s expensive and leave',
+  credentials_not_visible: 'No visible credentials: buyers don\'t trust you enough to hire you',
+  no_consultation_cta: 'No clear way to get started: interested visitors leave without becoming leads',
+  team_expertise_invisible: 'The people who do the work are invisible, and so is their authority',
+  no_proof_of_result: 'No proof of results: the promise doesn\'t convince',
+  guarantee_invisible: 'No guarantee: "what if it doesn\'t work?" kills the purchase',
+  no_payment_options: 'No installments in sight: the full price stops the buyer',
+  no_curriculum_visible: 'Course content isn\'t shown: buyers can\'t justify the price',
   // ── Scale Readiness ─────────────────────────────
   trust_boundary_crossed: 'Buyers get sent to a different domain at checkout',
   policy_gap: 'Your store has no visible refund or privacy policy',
@@ -627,7 +627,7 @@ export const INFERENCE_TITLES: Record<string, string> = {
   pix_discount_not_visible: 'PIX accepted but no discount surfaced — buyer learns only at checkout',
   whatsapp_attribution_missing: 'WhatsApp links carry no UTM — WA-driven revenue invisible in analytics',
   whatsapp_personal_number_no_sla: 'WhatsApp uses a personal cell pattern — no Business API SLA / catalog / templates',
-  installment_not_visible: 'Site does not advertise installments — BR buyers default-expect "12x sem juros"',
+  installment_not_visible: 'Your site doesn\'t mention installments, and Brazilian buyers expect them',
   whatsapp_buried_in_footer: 'WhatsApp link only in footer — no floating button or above-fold CTA',
   reviews_low_specificity: 'Reviews exist but average <12 words — generic praise does not move conversion',
   customer_photos_absent_in_reviews: 'Review widget shows no customer photos — UGC beats stock for trust',
@@ -742,7 +742,7 @@ export const INFERENCE_TITLES: Record<string, string> = {
   no_llms_txt: 'No /llms.txt. AI assistants guess what you do instead of reading your summary',
   no_machine_readable_pricing: "Pricing isn't machine-readable. AI agents comparing tools skip you",
   schema_markup_missing_for_product: "Pricing and product pages lack JSON-LD. AI can't extract your offer",
-  unfindable_in_comparison_searches: "Competitors author the '<brand> vs' pages. They shape how AI describes you",
+  unfindable_in_comparison_searches: "Competitors author the 'your brand vs' pages. They shape how AI describes you",
   branded_query_ai_overview_competitor: 'When AI summarizes searches for your brand, it cites competitors first',
   wikipedia_article_thin_or_outdated: 'Wikipedia article exists but is too thin or stale to be cited confidently',
   wikipedia_article_authoritative: 'Strong Wikipedia article. AI assistants cite you confidently for definitional queries',
@@ -750,9 +750,9 @@ export const INFERENCE_TITLES: Record<string, string> = {
   ai_bot_access_optimal: 'All major AI crawlers can access your site. Maximum citation pool available',
   pricing_machine_readable: 'Machine-readable pricing. AI agents comparing tools can parse your plans without rendering',
   branded_query_owns_ai_overview: 'Your domain ranks #1 for your brand. AI answers anchor on your own page',
-  comparison_page_owns_vs_query: "You own your '<brand> vs' comparison narrative. AI summarizes using your framing",
+  comparison_page_owns_vs_query: "You own your 'your brand vs' comparison narrative. AI summarizes using your framing",
   high_authority_third_party_citations: 'Cited across authoritative third-party sources. Structural moat for AI visibility',
-  competitor_owns_category_query: "Competitors dominate 'best <category>' queries. AI recommends them, not you",
+  competitor_owns_category_query: "Competitors dominate 'best in category' queries. AI recommends them, not you",
   competitor_owns_comparison: "Competitor authored 'you vs them'. AI summarizes with their framing of your weaknesses",
   wikipedia_gap_to_fill: "You meet notability for Wikipedia but don't have an article. High-leverage citation gap",
   llms_txt_quick_win: '15-minute action: publish /llms.txt and /pricing.md to unblock AI agent visibility',
@@ -878,6 +878,21 @@ function resolveDynamicText(
 
 function resolveDynamicTitle(key: string, translations?: EngineTranslations): string | null {
   return resolveDynamicText(key, 'dynamic_titles', translations);
+}
+
+/** Runtime-built funnel keys share one set of steps per family, stored under
+ *  the family name, as getDynamicRemediation does for the catalog. */
+const DYNAMIC_REMEDIATION_FAMILIES = [
+  'funnel_missing_stage',
+  'funnel_broken_path',
+  'funnel_weak_connection',
+];
+
+function translatedRemediation(key: string, translations?: EngineTranslations) {
+  const dict = translations?.remediation;
+  if (!dict) return undefined;
+  const family = DYNAMIC_REMEDIATION_FAMILIES.find((f) => key.startsWith(`${f}_`));
+  return dict[key] ?? (family ? dict[family] : undefined);
 }
 
 function resolveParameterizedTitle(inferenceKey: string, conclusionValue: string, fallback: string, translations?: EngineTranslations): string {
@@ -1599,7 +1614,7 @@ export function projectFindings(
       // verification_notes when present for the user's locale.
       ...(() => {
         const entry = lookupRemediation(vc.inference_key);
-        const tRemed = translations?.remediation?.[vc.inference_key];
+        const tRemed = translatedRemediation(vc.inference_key, translations);
         return {
           remediation_steps: tRemed?.remediation_steps ?? entry?.remediation_steps ?? null,
           estimated_effort_hours: entry?.estimated_effort_hours ?? null,
@@ -2101,7 +2116,7 @@ export function projectActions(
         const legacyEntry = inferenceEntry ?? lookupRemediationForAction(action.action_key);
         const tRemed =
           translations?.remediation && action.inference_keys
-            ? action.inference_keys.map((k) => translations.remediation?.[k]).find((t) => t != null) ?? null
+            ? action.inference_keys.map((k) => translatedRemediation(k, translations)).find((t) => t != null) ?? null
             : null;
         const carried =
           tRemed?.remediation_steps ??

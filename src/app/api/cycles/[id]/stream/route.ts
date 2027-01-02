@@ -145,7 +145,9 @@ export async function GET(
 		if (!row) return null;
 
 		// Finding count: everything persisted so far for this cycle.
-		const findingsCount = await prisma.finding.count({ where: { cycleId } });
+		const findingsCount = await prisma.finding.count({
+			where: { cycleId, status: { not: "resolved" } },
+		});
 
 		// Pages discovered during this cycle.
 		let pagesDiscovered = 0;
@@ -230,6 +232,7 @@ export async function GET(
 			const rows = await prisma.finding.findMany({
 				where: {
 					cycleId,
+					status: { not: "resolved" },
 					...(lastFindingId ? { id: { gt: lastFindingId } } : {}),
 				},
 				orderBy: { id: "asc" },

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
+import { PrismaFindingStore } from "./prisma-finding-store";
 
 // The findings batch insert is hand-written SQL with indexed
 // parameters. Adding a column means touching the param list, the
@@ -53,5 +54,32 @@ describe("findings batch insert SQL", () => {
 		expect(conflict).toBeTruthy();
 		expect(conflict![0]).toContain('"origin"');
 		expect(conflict![0]).toContain('"claimType"');
+	});
+
+	it("writes one row for a problem found on two pages", async () => {
+		const rows: unknown[][] = [];
+		const client = {
+			$executeRawUnsafe: async (_sql: string, ...params: unknown[]) => {
+				rows.push(params);
+				return 1;
+			},
+		};
+		const finding = (surface: string) =>
+			({
+				id: surface,
+				inference_key: "k",
+				surface,
+				severity: "high",
+				impact: { monthly_range: { min: 1, max: 2 }, midpoint: 1 },
+			}) as any;
+		const saved = await new PrismaFindingStore(client as any).saveForCycle({
+			cycleId: "c",
+			environmentId: "e",
+			cycleRef: "r",
+			findings: [finding("/a"), finding("/b")],
+		});
+		expect(saved.failed).toEqual([]);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toContain("/a, /b");
 	});
 });

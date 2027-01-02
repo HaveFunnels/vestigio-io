@@ -148,8 +148,17 @@ export async function sendDailyDigests(): Promise<{ sent: number; skipped: numbe
 		for (const env of environments) {
 			try {
 				// Get latest findings for this environment
+				const latest = await prisma.auditCycle.findFirst({
+					where: { environmentId: env.id, status: "complete", findings: { some: {} } },
+					orderBy: { completedAt: "desc" },
+					select: { id: true },
+				});
+				if (!latest) {
+					skipped++;
+					continue;
+				}
 				const findings = await prisma.finding.findMany({
-					where: { environmentId: env.id },
+					where: { cycleId: latest.id, status: { not: "resolved" } },
 					select: {
 						severity: true,
 						polarity: true,

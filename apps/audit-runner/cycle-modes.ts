@@ -204,6 +204,7 @@ export async function resolveCriticalSurfaces(
 			where: {
 				environmentId,
 				severity: { in: ["critical", "high"] },
+				status: { not: "resolved" },
 				createdAt: { gte: sevenDaysAgo },
 			},
 			select: { surface: true },

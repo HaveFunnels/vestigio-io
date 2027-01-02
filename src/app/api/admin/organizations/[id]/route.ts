@@ -90,7 +90,7 @@ export const GET = withErrorTracking(async function GET(
         ? Promise.resolve([] as { cycleId: string; _count: number }[])
         : prisma.finding.groupBy({
             by: ["cycleId"],
-            where: { cycleId: { in: cycleIds } },
+            where: { cycleId: { in: cycleIds }, status: { not: "resolved" } },
             _count: true,
           }),
       cycleIds.length === 0

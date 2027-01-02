@@ -17,6 +17,26 @@
 // Identity = (environmentId, inferenceKey, surface). Cycle ref is
 // NOT part of identity — that's what changes between cycles.
 //
+// The Finding table keeps ONE row per inferenceKey and joins the
+// surfaces of the others into it ("/cart, /pricing"), so the surface we
+// read back is often not one we wrote. When the exact match fails, the
+// same inferenceKey is the same problem. Without that second try the
+// problem left as 'resolved' and came back as 'created' in one cycle.
+//
+// ── Absence ──────────────────────────────────
+//
+// "It is not in this cycle" has three meanings, and only one is good
+// news:
+//
+//   cleared    we looked and it is gone → resolved (phantom row)
+//   unseen     we did not look → stays open exactly as it was
+//   withdrawn  we can no longer prove it was ever true → leaves without
+//              a trace, because calling it solved would be a false win
+//
+// Hot and warm cycles read a few pages, so by default absence there is
+// 'unseen'. Only a comprehensive cycle clears by absence. A detector
+// that knows better says so through `outcomeFor`.
+//
 // ── Status transitions ───────────────────────
 //
 //   (no prior)             present → created
@@ -24,7 +44,7 @@
 //   created  (cycles_seen>=3) present, confidence stable/rising → confirmed
 //   confirmed              present, confidence drops >20% → stale
 //   stale                  present, confidence recovers above prior → confirmed
-//   any                    absent in current cycle  → resolved (phantom row)
+//   any                    absent in current cycle  → see "Absence" above
 //   resolved               present again → regressed
 //   regressed              present (2 cycles in a row) → created (reset)
 //
@@ -56,6 +76,18 @@ export interface PriorFindingState {
   projection: FindingProjection;
 }
 
+export type AbsenceOutcome = 'cleared' | 'unseen' | 'withdrawn';
+
+export interface LifecycleOptions {
+  /** The cycle read the whole site, so absence proves something. */
+  comprehensive: boolean;
+  /** A detector's own answer for a problem it did not report this time.
+   *  Undefined falls back to the rule for the cycle type. */
+  outcomeFor?: (prior: FindingProjection) => AbsenceOutcome | undefined;
+  /** Timestamp for status_changed_at when a transition fires. */
+  now?: Date;
+}
+
 export interface LifecycleResult {
   /** Current cycle's findings, each stamped with computed status +
    *  status_changed_at + cycles_seen. */
@@ -65,6 +97,10 @@ export interface LifecycleResult {
    *  to this cycle alongside the active findings so the lifecycle
    *  index stays complete. */
   resolved: FindingProjection[];
+  /** Open findings of the prior cycle this one did not look at. */
+  carried: FindingProjection[];
+  /** How many current findings continue one from the prior cycle. */
+  matched: number;
 }
 
 /**
@@ -74,26 +110,30 @@ export interface LifecycleResult {
  *
  * @param current  this cycle's freshly-projected findings
  * @param prior    prior cycle's findings indexed by `${inferenceKey}::${surface}`
- * @param now      timestamp for status_changed_at when a transition fires
  */
 export function applyLifecycle(
   current: FindingProjection[],
   prior: Map<string, PriorFindingState>,
-  now: Date = new Date(),
+  { comprehensive, outcomeFor, now = new Date() }: LifecycleOptions,
 ): LifecycleResult {
   const nowIso = now.toISOString();
   const stamped: FindingProjection[] = [];
+  let matched = 0;
 
-  // Track which prior findings we've matched — leftovers become
-  // resolved phantoms.
-  const seenPriorKeys = new Set<string>();
+  const priorByInference = new Map<string, PriorFindingState>();
+  for (const state of prior.values()) {
+    const known = priorByInference.get(state.inference_key);
+    // An open row says more about the present than a resolved one.
+    if (!known || (known.status === 'resolved' && state.status !== 'resolved')) {
+      priorByInference.set(state.inference_key, state);
+    }
+  }
 
   for (const f of current) {
-    const key = makeIdentityKey(f);
-    const priorState = prior.get(key);
+    const priorState = prior.get(makeIdentityKey(f)) ?? priorByInference.get(f.inference_key);
 
     if (priorState) {
-      seenPriorKeys.add(key);
+      matched++;
       stamped.push(transitionFromPrior(f, priorState, nowIso));
     } else {
       // First time seeing this finding instance.
@@ -106,14 +146,31 @@ export function applyLifecycle(
     }
   }
 
-  // Phantom 'resolved' rows for prior findings absent in current.
+  const presentKeys = new Set(current.map((f) => f.inference_key));
   const resolved: FindingProjection[] = [];
-  for (const [key, priorState] of prior.entries()) {
-    if (seenPriorKeys.has(key)) continue;
+  const carried: FindingProjection[] = [];
+  for (const priorState of prior.values()) {
+    if (presentKeys.has(priorState.inference_key)) continue;
     // Skip prior rows that were ALREADY resolved — we don't keep
     // re-emitting them every cycle. A resolved row from cycle N-1
     // doesn't need to live again in cycle N.
     if (priorState.status === 'resolved') continue;
+
+    const outcome =
+      outcomeFor?.(priorState.projection) ?? (comprehensive ? 'cleared' : 'unseen');
+    if (outcome === 'withdrawn') continue;
+    if (outcome === 'unseen') {
+      const changeClass = priorState.projection.change_class;
+      carried.push({
+        ...priorState.projection,
+        status: priorState.status,
+        cycles_seen: priorState.cycles_seen,
+        // It was news in the cycle that found it, not in this one.
+        change_class:
+          changeClass === 'new_issue' || changeClass === 'regression' ? 'stable_risk' : changeClass,
+      });
+      continue;
+    }
     resolved.push({
       ...priorState.projection,
       status: 'resolved',
@@ -124,7 +181,7 @@ export function applyLifecycle(
     });
   }
 
-  return { findings: stamped, resolved };
+  return { findings: stamped, resolved, carried, matched };
 }
 
 /**
@@ -212,7 +269,7 @@ function transitionFromPrior(
   return {
     ...current,
     status: nextStatus,
-    status_changed_at: stamp ? nowIso : (current.status_changed_at || nowIso),
+    status_changed_at: stamp ? nowIso : (prior.projection.status_changed_at || nowIso),
     cycles_seen: cyclesSeenNext,
   };
 }

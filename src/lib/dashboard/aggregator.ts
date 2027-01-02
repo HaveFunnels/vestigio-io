@@ -64,6 +64,18 @@ let _currency: string = DEFAULT_CURRENCY;
 import { getPackBg } from "../pack-colors";
 import { compoundFindingsToChains } from "./cross-signal-narrative";
 
+/** A cycle that wrote its result. A single-page recheck that found
+ *  nothing is complete too, and read as the latest it would say the site
+ *  has no problems. */
+const REPORTED = { status: "complete", findings: { some: {} } };
+
+/** What is wrong today. The cycle that sees a problem gone keeps a row of
+ *  it with status "resolved", and the change class it had while open. */
+const OPEN = {
+	status: { not: "resolved" },
+	OR: [{ changeClass: null }, { changeClass: { not: "resolved" } }],
+};
+
 function colorForPack(pack: string): string {
 	return getPackBg(pack);
 }
@@ -258,7 +270,7 @@ async function computeHealthScore(
 		// Find the most recent cycle so we know which findings count
 		// toward "current" structural and verification scores.
 		const latestCycle = await prisma.auditCycle.findFirst({
-			where: { environmentId: envId, status: "complete" },
+			where: { environmentId: envId, ...REPORTED },
 			orderBy: { createdAt: "desc" },
 			select: { id: true, createdAt: true },
 		});
@@ -278,12 +290,12 @@ async function computeHealthScore(
 		// Pull severity + verification counts for the latest cycle.
 		const [latestFindings, severityGroups] = await Promise.all([
 			prisma.finding.findMany({
-				where: { cycleId: latestCycle.id },
+				where: { cycleId: latestCycle.id, ...OPEN },
 				select: { severity: true, verificationMaturity: true },
 			}),
 			prisma.finding.groupBy({
 				by: ["severity"],
-				where: { cycleId: latestCycle.id },
+				where: { cycleId: latestCycle.id, ...OPEN },
 				_count: { _all: true },
 			}),
 		]);
@@ -358,7 +370,7 @@ async function computeHealthScore(
 		// re-running the structural formula on each cycle's findings.
 		// This is one query (groupBy across cycles) so it stays cheap.
 		const recentCycles = await prisma.auditCycle.findMany({
-			where: { environmentId: envId, status: "complete" },
+			where: { environmentId: envId, ...REPORTED },
 			orderBy: { createdAt: "desc" },
 			take: 30,
 			select: { id: true, createdAt: true },
@@ -369,7 +381,7 @@ async function computeHealthScore(
 			const cycleIds = recentCycles.map((c) => c.id);
 			const sevByCycle = await prisma.finding.groupBy({
 				by: ["cycleId", "severity"],
-				where: { cycleId: { in: cycleIds } },
+				where: { cycleId: { in: cycleIds }, ...OPEN },
 				_count: { _all: true },
 			});
 
@@ -443,7 +455,7 @@ async function computeExposure(
 ): Promise<ExposureData> {
 	try {
 		const cycles = await prisma.auditCycle.findMany({
-			where: { environmentId: envId, status: "complete" },
+			where: { environmentId: envId, ...REPORTED },
 			orderBy: { createdAt: "desc" },
 			take: 2,
 			select: { id: true },
@@ -474,7 +486,7 @@ async function computeExposure(
 		// extract titles for the criticalOpenItems list); previous-cycle
 		// rows skip projection to keep the query light.
 		const latestRows = await prisma.finding.findMany({
-			where: { cycleId: latestCycleId, OR: [{ changeClass: null }, { changeClass: { not: "resolved" } }] },
+			where: { cycleId: latestCycleId, ...OPEN },
 			select: {
 				id: true,
 				impactMidpoint: true,
@@ -490,7 +502,7 @@ async function computeExposure(
 			? await prisma.finding.findMany({
 					where: {
 						cycleId: previousCycleId,
-						OR: [{ changeClass: null }, { changeClass: { not: "resolved" } }],
+						...OPEN,
 					},
 					select: { impactMidpoint: true, pack: true, severity: true },
 				})
@@ -623,7 +635,7 @@ async function computeChangeReport(
 ): Promise<ChangeReportData> {
 	try {
 		const latestCycle = await prisma.auditCycle.findFirst({
-			where: { environmentId: envId, status: "complete" },
+			where: { environmentId: envId, ...REPORTED },
 			orderBy: { createdAt: "desc" },
 			select: { id: true },
 		});
@@ -643,7 +655,7 @@ async function computeChangeReport(
 		const [newFindings, regressions, resolved, verificationsConfirmed] =
 			await Promise.all([
 				prisma.finding.findMany({
-					where: { cycleId: latestCycle.id, changeClass: "new_issue" },
+					where: { cycleId: latestCycle.id, changeClass: "new_issue", ...OPEN },
 					orderBy: { impactMidpoint: "desc" },
 					take: CHANGE_REPORT_LIMIT,
 					select: {
@@ -654,7 +666,7 @@ async function computeChangeReport(
 					},
 				}),
 				prisma.finding.findMany({
-					where: { cycleId: latestCycle.id, changeClass: "regression" },
+					where: { cycleId: latestCycle.id, changeClass: "regression", ...OPEN },
 					orderBy: { impactMidpoint: "desc" },
 					take: CHANGE_REPORT_LIMIT,
 					select: {
@@ -676,7 +688,7 @@ async function computeChangeReport(
 					},
 				}),
 				prisma.finding.count({
-					where: { cycleId: latestCycle.id, verificationMaturity: "confirmed" },
+					where: { cycleId: latestCycle.id, verificationMaturity: "confirmed", ...OPEN },
 				}),
 			]);
 
@@ -1151,7 +1163,7 @@ const CROSS_SIGNAL_SELECT = {
 /** Resolve the latest completed cycle for an environment. */
 async function latestCycleId(prisma: PrismaClient, envId: string): Promise<string | null> {
 	const cycle = await prisma.auditCycle.findFirst({
-		where: { environmentId: envId, status: "complete" },
+		where: { environmentId: envId, ...REPORTED },
 		orderBy: { createdAt: "desc" },
 		select: { id: true },
 	});
@@ -1162,7 +1174,7 @@ const CROSS_SIGNAL_WHERE = (envId: string, cycleId: string | null) => ({
 	environmentId: envId,
 	...(cycleId ? { cycleId } : {}),
 	polarity: { not: "positive" as const },
-	OR: [{ changeClass: null }, { changeClass: { not: "resolved" as const } }],
+	...OPEN,
 	NOT: { surface: "" },
 });
 

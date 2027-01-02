@@ -178,6 +178,36 @@ export class PrismaActionStore {
 	}
 
 	/**
+	 * Every action of the last complete result before this cycle. A short
+	 * cycle takes from here the fixes of the problems it carried over
+	 * without looking at them.
+	 */
+	async loadPrevious(environmentId: string, excludingCycleId: string): Promise<ActionProjection[]> {
+		const previous = await this.prisma.auditCycle.findFirst({
+			where: {
+				environmentId,
+				status: "complete",
+				id: { not: excludingCycleId },
+				actions: { some: {} },
+			},
+			orderBy: { completedAt: "desc" },
+			select: { id: true },
+		});
+		if (!previous) return [];
+		const rows = await this.prisma.action.findMany({
+			where: { cycleId: previous.id },
+			select: { projection: true },
+		});
+		return rows.flatMap((row: { projection: string }) => {
+			try {
+				return [JSON.parse(row.projection) as ActionProjection];
+			} catch {
+				return [];
+			}
+		});
+	}
+
+	/**
 	 * Keep actions from the N most recent cycles that own them, always
 	 * sparing the newest comprehensive (full/cold) cycle.
 	 *

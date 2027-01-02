@@ -1,5 +1,6 @@
 import { getMcpServer, initMcpServer } from './mcp-client';
 import { EXCLUDE_UNCONFIRMED_SPECULATIVE } from './inventory-filters';
+import { mergeDuplicates } from '../../packages/projections/merge-duplicates';
 import type { FindingProjection, ActionProjection, WorkspaceProjection, ChangeReportProjection } from '../../packages/projections';
 import type { MapDefinition } from '../../packages/maps';
 import type { McpAnswer } from '../../apps/mcp/types';
@@ -96,6 +97,18 @@ export interface CachedProjections {
   cycle_ref: string;
 }
 
+/** Results saved before the worker left solved problems out, and before it
+ *  merged the repeated ones, still carry both. */
+function openOnly(cached: CachedProjections): CachedProjections {
+  const clean = (findings: CachedProjections['findings']) =>
+    mergeDuplicates((findings ?? []).filter((f) => f.status !== 'resolved'), (f) => f.id);
+  return {
+    ...cached,
+    findings: clean(cached.findings),
+    workspaces: (cached.workspaces ?? []).map((ws) => ({ ...ws, findings: clean(ws.findings) })),
+  };
+}
+
 export async function loadProjectionsCacheForEnv(envId: string): Promise<CachedProjections | null> {
   try {
     const { prisma } = await import('@/libs/prismaDb');
@@ -135,7 +148,7 @@ export async function loadProjectionsCacheForEnv(envId: string): Promise<CachedP
     // state which is still the honest signal.
     if (!row) row = rows.find((r) => r.projectionsCache !== null);
     if (!row?.projectionsCache) return null;
-    const cached = row.projectionsCache as unknown as CachedProjections;
+    const cached = openOnly(row.projectionsCache as unknown as CachedProjections);
 
     // Wave 18t-B continuation — prefer the Action table for the actions
     // slice when it has rows for this cycle. The dual-write in
@@ -650,7 +663,11 @@ export async function loadInventoryForEnv(envId: string): Promise<DataState<Inve
             where: { websiteRef: website.id, createdAt: { gt: prevCycle.completedAt } },
           }),
           prisma.finding.count({
-            where: { environmentId: envId, createdAt: { gt: prevCycle.completedAt } },
+            where: {
+              environmentId: envId,
+              status: { in: ['created', 'regressed'] },
+              statusChangedAt: { gt: prevCycle.completedAt },
+            },
           }),
         ]);
         deltas = { total: newPages, findings: newFindings };

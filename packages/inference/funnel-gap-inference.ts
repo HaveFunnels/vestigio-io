@@ -7,30 +7,54 @@
 //   3. Weak connections — link exists but is nav/footer only (weight < 0.3)
 //   4. Dead-end commercial pages — commercial page with no outbound CTA to next stage
 //
-// These findings are high-value because they identify structural revenue leaks:
-// "Your pricing page exists but has no link to your signup page."
+// ── What a missing link proves ───────────────
+//
+// Only that there is no link. A product page sells through an "add to
+// cart" button, a cart through a form, a checkout through a payment
+// provider on another host; none of those is an <a> we can follow. Read
+// as "no way forward", they told two stores that 31 of their product
+// pages were dead ends while people were buying on them.
+//
+// So the verdict needs all of this, and anything less is silence:
+//   - the page moves people on by LINK (home, landing, blog, pricing…),
+//     not by action (product, cart, checkout, signup…)
+//   - its links were read in this cycle
+//   - it has no button, form or link to another site, any of which may
+//     be the next step
+//   - the cycle read the whole site
 // ──────────────────────────────────────────────
 
-import type { Inference, Signal, Evidence, Scoping } from '../domain';
-import type { FunnelStageDefinition } from '../classification/funnel-resolver';
+import type { Inference, Signal, Scoping } from '../domain';
+import { modelFitsPages, type FunnelStageDefinition } from '../classification/funnel-resolver';
+import type { AbsenceOutcome } from '../projections/lifecycle';
 
 // ── Types ──
 
+interface GapPage {
+  url: string;
+  path: string;
+  classifiedPageType: string;
+  title: string | null;
+  /** The address answers today. A page that is gone has no next step to
+   *  judge, and one that failed to load is not a missing stage. */
+  live: boolean;
+}
+
 export interface FunnelGapInput {
   /** Classified pages with their types and URLs */
-  pages: Array<{
-    url: string;
-    path: string;
-    classifiedPageType: string;
-    title: string | null;
-  }>;
-  /** Surface relations with edge score metadata */
+  pages: GapPage[];
+  /** Links seen in THIS cycle, with edge score metadata */
   relations: Array<{
     sourceUrl: string;
     targetUrl: string;
     linkWeight: number;
     linkIntent: string;
   }>;
+  /** Pages read in this cycle that offer a next step we cannot follow:
+   *  a button, a form that is not a search, a link to another site. */
+  pagesWithOtherExits: Iterable<string>;
+  /** The cycle read the whole site (cold/full). */
+  comprehensive: boolean;
   /** Resolved funnel model stages */
   stages: FunnelStageDefinition[];
   /** Business model type */
@@ -40,240 +64,288 @@ export interface FunnelGapInput {
   cycleRef: string;
 }
 
+export interface FunnelGapResult {
+  signals: Signal[];
+  inferences: Inference[];
+  /** What it means that a funnel problem from the last cycle is not in
+   *  this one. Undefined for problems of other detectors. */
+  outcomeFor: (prior: { inference_key: string; reasoning_slots?: unknown }) => AbsenceOutcome | undefined;
+}
+
+// ── What each page type can prove ──
+
+/** People leave these pages by following a link. */
+const LINK_LED = new Set(['homepage', 'landing', 'blog', 'features', 'about', 'pricing']);
+
+/** Reached by acting, not by browsing: the crawler may simply not get there. */
+const NOT_ALWAYS_REACHABLE = new Set([
+  'cart', 'checkout', 'signup', 'account', 'thank_you', 'onboarding',
+]);
+
+const FUNNEL_GAP_KEY = /^funnel_(missing_stage_|broken_path_|weak_connection_|dead_end_page$)/;
+const PATHS_SHOWN = 3;
+
 // ── Core Logic ──
 
-export function computeFunnelGapInferences(input: FunnelGapInput): { signals: Signal[]; inferences: Inference[] } {
+/** The detector had nothing to say, or could not run: what it said before stands. */
+export function funnelGapNotRun(): FunnelGapResult {
+  return {
+    signals: [],
+    inferences: [],
+    outcomeFor: (prior) => (FUNNEL_GAP_KEY.test(prior.inference_key) ? 'unseen' : undefined),
+  };
+}
+
+export function computeFunnelGapInferences(input: FunnelGapInput): FunnelGapResult {
   const signals: Signal[] = [];
   const inferences: Inference[] = [];
+  const stages = [...input.stages].sort((a, b) => a.order - b.order);
 
-  if (input.stages.length < 2 || input.pages.length === 0) {
-    return { signals, inferences };
-  }
+  // Problems we looked for, with full proof, and did not find.
+  const cleared = new Set<string>();
+  // Problems that could be judged, just not by a partial reading.
+  const judgeable = new Set<string>();
+
+  const outcomeFor: FunnelGapResult['outcomeFor'] = (prior) => {
+    const key = prior.inference_key;
+    if (!FUNNEL_GAP_KEY.test(key)) return undefined;
+    // Written by the version that read a missing link as a dead end.
+    if (key === 'funnel_dead_end_page' && !prior.reasoning_slots) return 'withdrawn';
+    if (cleared.has(key)) return 'cleared';
+    return !input.comprehensive && judgeable.has(key) ? 'unseen' : 'withdrawn';
+  };
+
+  if (stages.length < 2 || input.pages.length === 0) return { signals, inferences, outcomeFor };
 
   // Build lookup: which pages exist per stage
-  const pagesByStage = new Map<string, typeof input.pages>();
+  const livePages = new Map<string, GapPage[]>();
+  const allPages = new Map<string, GapPage[]>();
   for (const page of input.pages) {
-    for (const stage of input.stages) {
-      if (stage.pageTypes.includes(page.classifiedPageType as any)) {
-        let list = pagesByStage.get(stage.key);
-        if (!list) { list = []; pagesByStage.set(stage.key, list); }
-        list.push(page);
-        break; // page belongs to first matching stage
-      }
-    }
+    // page belongs to first matching stage
+    const stage = stages.find((s) => s.pageTypes.includes(page.classifiedPageType as any));
+    if (!stage) continue;
+    push(allPages, stage.key, page);
+    if (page.live) push(livePages, stage.key, page);
   }
 
-  // Build lookup: high-weight links between pages (weight >= 0.3)
-  const ctaLinks = new Map<string, Set<string>>(); // sourceUrl → Set<targetUrl>
+  const linksFrom = new Map<string, Map<string, number>>(); // source → target → best weight
   for (const rel of input.relations) {
-    if (rel.linkWeight >= 0.3) {
-      let targets = ctaLinks.get(rel.sourceUrl);
-      if (!targets) { targets = new Set(); ctaLinks.set(rel.sourceUrl, targets); }
-      targets.add(rel.targetUrl);
-    }
+    const source = addressOf(rel.sourceUrl);
+    const target = addressOf(rel.targetUrl);
+    const targets = linksFrom.get(source) ?? new Map<string, number>();
+    targets.set(target, Math.max(targets.get(target) ?? 0, rel.linkWeight));
+    linksFrom.set(source, targets);
   }
+  const otherExits = new Set([...input.pagesWithOtherExits].map(addressOf));
 
-  const sortedStages = [...input.stages].sort((a, b) => a.order - b.order);
+  /** Best link from the page to any of the targets: null when there is none. */
+  const bestLink = (page: GapPage, targets: GapPage[]): number | null => {
+    const links = linksFrom.get(addressOf(page.url));
+    if (!links) return null;
+    const weights = targets
+      .map((t) => links.get(addressOf(t.url)))
+      .filter((w): w is number => w !== undefined);
+    return weights.length > 0 ? Math.max(...weights) : null;
+  };
+  /** The page was read, and links are the only way out of it. */
+  const linksTellAll = (page: GapPage): boolean => {
+    const address = addressOf(page.url);
+    return linksFrom.has(address) && !otherExits.has(address);
+  };
+
+  const emit = (args: {
+    id: string;
+    key: string;
+    conclusion: string;
+    severity: 'critical' | 'high' | 'medium';
+    confidence: number;
+    payload: Record<string, unknown>;
+    scoping?: Scoping;
+    reasoning: string;
+    slots?: Record<string, string | number>;
+  }): void => {
+    const scoping = args.scoping ?? input.scoping;
+    signals.push({
+      id: `funnel_gap_${args.id}`,
+      signal_type: 'funnel_gap',
+      source: 'classification',
+      payload: args.payload,
+      scoping,
+      cycle_ref: input.cycleRef,
+      confidence: args.confidence,
+    } as any);
+    inferences.push({
+      id: `inf_funnel_gap_${args.id}`,
+      inference_key: args.key,
+      category: 'funnel_integrity',
+      scoping,
+      cycle_ref: input.cycleRef,
+      freshness: { state: 'fresh', age_seconds: 0 },
+      conclusion: args.conclusion,
+      conclusion_value: 'true',
+      severity_hint: args.severity,
+      confidence: args.confidence,
+      signal_refs: [`signal:funnel_gap_${args.id}`],
+      reasoning: args.reasoning,
+      ...(args.slots ? { reasoning_slots: args.slots } : {}),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    } as any);
+  };
 
   // 1. Missing stage detection
-  for (const stage of sortedStages) {
-    const pages = pagesByStage.get(stage.key);
-    if (!pages || pages.length === 0) {
-      // Stage has no pages — this is a gap
-      signals.push({
-        id: `funnel_gap_missing_stage_${stage.key}`,
-        signal_type: 'funnel_gap',
-        source: 'classification',
-        payload: { gapType: 'missing_stage', stageKey: stage.key, stageLabel: stage.label, modelType: input.modelType },
-        scoping: input.scoping,
-        cycle_ref: input.cycleRef,
-        confidence: 75,
-      } as any);
-
-      inferences.push({
-        id: `inf_funnel_gap_missing_stage_${stage.key}`,
-        inference_key: `funnel_missing_stage_${stage.key}`,
-        category: 'funnel_integrity',
-        scoping: input.scoping,
-        cycle_ref: input.cycleRef,
-        freshness: { state: 'fresh', age_seconds: 0 },
+  const pageTypes = new Set(input.pages.map((p) => p.classifiedPageType));
+  const modelFits = modelFitsPages(input.modelType, pageTypes as any);
+  for (const stage of stages) {
+    if (!modelFits || stage.pageTypes.some((t) => NOT_ALWAYS_REACHABLE.has(t))) continue;
+    const key = `funnel_missing_stage_${stage.key}`;
+    judgeable.add(key);
+    if (!input.comprehensive) continue;
+    if (livePages.has(stage.key)) {
+      cleared.add(key);
+    } else if (!allPages.has(stage.key)) {
+      emit({
+        id: `missing_stage_${stage.key}`,
+        key,
         conclusion: 'funnel_stage_missing',
-        conclusion_value: 'true',
-        severity_hint: 'high',
+        severity: 'high',
         confidence: 75,
-        signal_refs: [`signal:funnel_gap_missing_stage_${stage.key}`],
+        payload: { gapType: 'missing_stage', stageKey: stage.key, stageLabel: stage.label, modelType: input.modelType },
         reasoning: `The ${input.modelType} funnel expects a "${stage.label}" stage, but no pages were classified as ${stage.pageTypes.join('/')}. Visitors cannot progress through this stage.`,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      } as any);
+      });
     }
   }
 
   // 2. Broken/weak path detection (between consecutive stages)
-  for (let i = 0; i < sortedStages.length - 1; i++) {
-    const currentStage = sortedStages[i];
-    const nextStage = sortedStages[i + 1];
-    const currentPages = pagesByStage.get(currentStage.key) || [];
-    const nextPages = pagesByStage.get(nextStage.key) || [];
+  for (let i = 0; i < stages.length - 1; i++) {
+    const from = stages[i];
+    const to = stages[i + 1];
+    const sources = livePages.get(from.key) ?? [];
+    const targets = livePages.get(to.key) ?? [];
+    if (sources.length === 0 || targets.length === 0) continue; // already caught by missing stage
+    if (!sources.every((p) => LINK_LED.has(p.classifiedPageType))) continue;
 
-    if (currentPages.length === 0 || nextPages.length === 0) continue; // already caught by missing stage
+    const pair = `${from.key}_to_${to.key}`;
+    const keys = { broken: `funnel_broken_path_${pair}`, weak: `funnel_weak_connection_${pair}` };
+    judgeable.add(keys.broken).add(keys.weak);
+    if (!input.comprehensive) continue;
 
-    // Check if ANY page in current stage links to ANY page in next stage with CTA weight
-    const nextUrls = new Set(nextPages.map(p => p.url));
-    const nextPaths = new Set(nextPages.map(p => p.path));
-    let hasCtaConnection = false;
-    let hasAnyConnection = false;
-
-    for (const page of currentPages) {
-      const targets = ctaLinks.get(page.url);
-      if (targets) {
-        for (const target of targets) {
-          if (nextUrls.has(target) || nextPaths.has(target)) {
-            hasCtaConnection = true;
-            break;
-          }
-          // Try pathname match
-          try {
-            const pathname = new URL(target).pathname;
-            if (nextPaths.has(pathname)) { hasCtaConnection = true; break; }
-          } catch {}
-        }
-      }
-      if (hasCtaConnection) break;
+    const best = Math.max(-1, ...sources.map((p) => bestLink(p, targets) ?? -1));
+    if (best >= CTA_WEIGHT) {
+      cleared.add(keys.broken).add(keys.weak);
+      continue;
     }
+    if (best >= 0) cleared.add(keys.broken);
+    if (!sources.every(linksTellAll)) continue;
 
-    // Check for any link at all (even nav/footer)
-    if (!hasCtaConnection) {
-      const allLinks = new Map<string, Set<string>>();
-      for (const rel of input.relations) {
-        let targets = allLinks.get(rel.sourceUrl);
-        if (!targets) { targets = new Set(); allLinks.set(rel.sourceUrl, targets); }
-        targets.add(rel.targetUrl);
-      }
-
-      for (const page of currentPages) {
-        const targets = allLinks.get(page.url);
-        if (targets) {
-          for (const target of targets) {
-            if (nextUrls.has(target) || nextPaths.has(target)) {
-              hasAnyConnection = true;
-              break;
-            }
-            try {
-              const pathname = new URL(target).pathname;
-              if (nextPaths.has(pathname)) { hasAnyConnection = true; break; }
-            } catch {}
-          }
-        }
-        if (hasAnyConnection) break;
-      }
-    }
-
-    if (!hasCtaConnection) {
-      const severity = hasAnyConnection ? 'medium' : 'critical';
-      const gapType = hasAnyConnection ? 'weak_connection' : 'broken_path';
-      const reasoning = hasAnyConnection
-        ? `The "${currentStage.label}" stage links to "${nextStage.label}" only via navigation/footer links (no CTA). Visitors must actively search for the next step instead of being guided there.`
-        : `The "${currentStage.label}" stage has NO link to the "${nextStage.label}" stage. Visitors cannot progress from ${currentStage.label} to ${nextStage.label} without manually navigating.`;
-
-      signals.push({
-        id: `funnel_gap_${gapType}_${currentStage.key}_to_${nextStage.key}`,
-        signal_type: 'funnel_gap',
-        source: 'classification',
-        payload: {
-          gapType,
-          fromStage: currentStage.key,
-          toStage: nextStage.key,
-          fromLabel: currentStage.label,
-          toLabel: nextStage.label,
-          modelType: input.modelType,
-        },
-        scoping: input.scoping,
-        cycle_ref: input.cycleRef,
-        confidence: 80,
-      } as any);
-
-      inferences.push({
-        id: `inf_funnel_gap_${gapType}_${currentStage.key}_to_${nextStage.key}`,
-        inference_key: `funnel_${gapType}_${currentStage.key}_to_${nextStage.key}`,
-        category: 'funnel_integrity',
-        scoping: input.scoping,
-        cycle_ref: input.cycleRef,
-        freshness: { state: 'fresh', age_seconds: 0 },
-        conclusion: `funnel_path_${gapType}`,
-        conclusion_value: 'true',
-        severity_hint: severity,
-        confidence: 80,
-        signal_refs: [`signal:funnel_gap_${gapType}_${currentStage.key}_to_${nextStage.key}`],
-        reasoning,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      } as any);
-    }
+    const weak = best >= 0;
+    const gapType = weak ? 'weak_connection' : 'broken_path';
+    emit({
+      id: `${gapType}_${pair}`,
+      key: weak ? keys.weak : keys.broken,
+      conclusion: `funnel_path_${gapType}`,
+      severity: weak ? 'medium' : 'critical',
+      confidence: 80,
+      payload: {
+        gapType,
+        fromStage: from.key,
+        toStage: to.key,
+        fromLabel: from.label,
+        toLabel: to.label,
+        modelType: input.modelType,
+      },
+      reasoning: weak
+        ? `The "${from.label}" stage links to "${to.label}" only via navigation/footer links (no CTA). Visitors must actively search for the next step instead of being guided there.`
+        : `The "${from.label}" stage has NO link to the "${to.label}" stage. Visitors cannot progress from ${from.label} to ${to.label} without manually navigating.`,
+    });
   }
 
-  // 3. Dead-end commercial pages (pages with no outbound CTA to any later stage)
-  for (let i = 0; i < sortedStages.length - 1; i++) {
-    const stage = sortedStages[i];
-    const laterStages = sortedStages.slice(i + 1);
-    const laterUrls = new Set<string>();
-    const laterPaths = new Set<string>();
-    for (const ls of laterStages) {
-      const lsPages = pagesByStage.get(ls.key) || [];
-      for (const p of lsPages) {
-        laterUrls.add(p.url);
-        laterPaths.add(p.path);
-      }
-    }
-
-    if (laterUrls.size === 0) continue;
-
-    const stagePages = pagesByStage.get(stage.key) || [];
-    for (const page of stagePages) {
-      const targets = ctaLinks.get(page.url);
-      let linksToLater = false;
-      if (targets) {
-        for (const target of targets) {
-          if (laterUrls.has(target) || laterPaths.has(target)) {
-            linksToLater = true;
-            break;
-          }
-          try {
-            if (laterPaths.has(new URL(target).pathname)) { linksToLater = true; break; }
-          } catch {}
-        }
-      }
-
-      if (!linksToLater) {
-        signals.push({
-          id: `funnel_gap_dead_end_${page.path}`,
-          signal_type: 'funnel_gap',
-          source: 'classification',
-          payload: { gapType: 'dead_end', pageUrl: page.url, pagePath: page.path, stageKey: stage.key, pageTitle: page.title },
-          scoping: { ...input.scoping, path_scope: page.path },
-          cycle_ref: input.cycleRef,
-          confidence: 70,
-        } as any);
-
-        inferences.push({
-          id: `inf_funnel_gap_dead_end_${page.path.replace(/\//g, '_')}`,
-          inference_key: 'funnel_dead_end_page',
-          category: 'funnel_integrity',
-          scoping: { ...input.scoping, path_scope: page.path },
-          cycle_ref: input.cycleRef,
-          freshness: { state: 'fresh', age_seconds: 0 },
-          conclusion: 'funnel_dead_end',
-          conclusion_value: 'true',
-          severity_hint: 'medium',
-          confidence: 70,
-          signal_refs: [`signal:funnel_gap_dead_end_${page.path}`],
-          reasoning: `"${page.title || page.path}" (${stage.label} stage) has no CTA linking to any later funnel stage. Visitors who land here have no guided path toward conversion.`,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        } as any);
+  // 3. Dead-end commercial pages (pages with no outbound CTA to any later
+  // stage). One problem with the list of pages in it, never one per page:
+  // the fix is the same, and so is the money at stake.
+  const deadEnds: GapPage[] = []; // shallowest stage first
+  let judged = 0;
+  let linkLedPages = 0;
+  for (let i = 0; i < stages.length - 1; i++) {
+    const later = stages.slice(i + 1).flatMap((s) => livePages.get(s.key) ?? []);
+    if (later.length === 0) continue;
+    for (const page of livePages.get(stages[i].key) ?? []) {
+      if (!LINK_LED.has(page.classifiedPageType)) continue;
+      linkLedPages++;
+      if ((bestLink(page, later) ?? 0) >= CTA_WEIGHT) judged++;
+      else if (linksTellAll(page)) {
+        judged++;
+        deadEnds.push(page);
       }
     }
   }
+  if (linkLedPages > 0) judgeable.add('funnel_dead_end_page');
+  if (input.comprehensive && deadEnds.length > 0) {
+    const closestToPurchase = [...deadEnds].reverse();
+    const pages = closestToPurchase.slice(0, PATHS_SHOWN).map((p) => p.path).join(', ');
+    emit({
+      id: 'dead_end',
+      key: 'funnel_dead_end_page',
+      conclusion: 'funnel_dead_end',
+      severity: 'medium',
+      confidence: 70,
+      payload: { gapType: 'dead_end', pagePaths: closestToPurchase.map((p) => p.path) },
+      scoping: { ...input.scoping, path_scope: closestToPurchase[0].path },
+      reasoning: `${deadEnds.length} page(s) have no link, button or form leading to a later funnel stage: ${pages}.`,
+      slots: { count: deadEnds.length, pages },
+    });
+  } else if (input.comprehensive && linkLedPages > 0 && judged === linkLedPages) {
+    cleared.add('funnel_dead_end_page');
+  }
 
-  return { signals, inferences };
+  return { signals, inferences, outcomeFor };
+}
+
+/** Links below this weight are menu or footer, not an invitation to go on. */
+const CTA_WEIGHT = 0.3;
+
+function push<T>(map: Map<string, T[]>, key: string, value: T): void {
+  const list = map.get(key);
+  if (list) list.push(value);
+  else map.set(key, [value]);
+}
+
+/** Same page, however it was written: no query, hash or trailing slash. */
+function addressOf(url: string): string {
+  try {
+    const u = new URL(url);
+    return `${u.host.replace(/^www\./, '')}${u.pathname.replace(/\/+$/, '')}`.toLowerCase();
+  } catch {
+    return url.replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase();
+  }
+}
+
+// ── Reading a cycle's evidence ──
+
+/** Pages of this cycle with a next step that is not a link we can follow. */
+export function pagesWithOtherExits(
+  evidence: Array<{ evidence_type: string; payload: unknown }>,
+): Set<string> {
+  const out = new Set<string>();
+  for (const e of evidence) {
+    const p = (typeof e.payload === 'string' ? safeParse(e.payload) : e.payload) as Record<string, any> | null;
+    if (!p) continue;
+    if (e.evidence_type === 'copy_elements' && p.url && p.cta_texts?.length > 0) out.add(p.url);
+    if (e.evidence_type === 'page_content' && p.url && p.external_link_count > 0) out.add(p.url);
+    if (e.evidence_type === 'form' && p.page_url && !isSearchForm(p)) out.add(p.page_url);
+  }
+  return out;
+}
+
+function isSearchForm(form: Record<string, any>): boolean {
+  const fields: string[] = Array.isArray(form.field_names) ? form.field_names : [];
+  return /search|busca|buscar|suche/i.test(form.action ?? '') || fields.some((f) => /^(q|s|search|query)$/i.test(f));
+}
+
+function safeParse(raw: string): unknown {
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
 }

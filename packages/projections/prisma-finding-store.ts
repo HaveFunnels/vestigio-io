@@ -1,4 +1,5 @@
 import { migrateLegacyVerificationMaturity, type FindingProjection } from "./types";
+import { mergeDuplicates } from "./merge-duplicates";
 
 // ──────────────────────────────────────────────
 // PrismaFindingStore — DB-backed projection persistence
@@ -39,68 +40,6 @@ export interface SaveForCycleResult {
 	attempted: number;
 	/** Findings that failed to persist, with the inference_key + error text. */
 	failed: Array<{ inference_key: string; error: string }>;
-}
-
-const SEVERITY_RANK: Record<string, number> = {
-	critical: 4,
-	high: 3,
-	medium: 2,
-	low: 1,
-	none: 0,
-};
-
-/**
- * Collapse multiple findings with the same `inference_key` into a
- * single row. The DB unique constraint is `(cycleId, inferenceKey)`,
- * so an INSERT batch containing duplicates would fail with
- * `ON CONFLICT DO UPDATE command cannot affect row a second time`
- * and abort the entire transaction.
- *
- * Strategy: keep the highest-severity finding (ties: highest
- * confidence). Merge distinct surfaces from all duplicates into a
- * single comma-separated string so the row records every place the
- * issue was detected.
- */
-function dedupeFindingsByInferenceKey(
-	findings: FindingProjection[],
-): FindingProjection[] {
-	const byKey = new Map<string, FindingProjection>();
-	const surfacesByKey = new Map<string, Set<string>>();
-
-	for (const f of findings) {
-		// Track unique surfaces seen for this inferenceKey.
-		const surfaces = surfacesByKey.get(f.inference_key) ?? new Set<string>();
-		if (f.surface) {
-			for (const s of f.surface.split(",").map((x) => x.trim())) {
-				if (s) surfaces.add(s);
-			}
-		}
-		surfacesByKey.set(f.inference_key, surfaces);
-
-		const existing = byKey.get(f.inference_key);
-		if (!existing) {
-			byKey.set(f.inference_key, f);
-			continue;
-		}
-		const newRank = SEVERITY_RANK[f.severity] ?? 0;
-		const oldRank = SEVERITY_RANK[existing.severity] ?? 0;
-		if (newRank > oldRank) {
-			byKey.set(f.inference_key, f);
-		} else if (newRank === oldRank && f.confidence > existing.confidence) {
-			byKey.set(f.inference_key, f);
-		}
-	}
-
-	const out: FindingProjection[] = [];
-	for (const [key, winner] of byKey) {
-		const surfaces = surfacesByKey.get(key);
-		if (surfaces && surfaces.size > 1) {
-			out.push({ ...winner, surface: Array.from(surfaces).join(", ") });
-		} else {
-			out.push(winner);
-		}
-	}
-	return out;
 }
 
 export class PrismaFindingStore {
@@ -160,7 +99,7 @@ export class PrismaFindingStore {
 		// Strategy: keep one finding per key, preferring highest
 		// severity, and merge distinct surfaces into a single comma-
 		// separated string so we don't lose the information.
-		const findings = dedupeFindingsByInferenceKey(rawFindings);
+		const findings = mergeDuplicates(rawFindings, (f) => f.inference_key);
 		if (findings.length < rawFindings.length) {
 			console.log(
 				`[prisma-finding-store] deduped ${rawFindings.length} -> ${findings.length} findings (merged surfaces)`,
@@ -380,6 +319,9 @@ export class PrismaFindingStore {
 				environmentId,
 				status: "complete",
 				id: { not: excludingCycleId },
+				// A single-page recheck usually reports nothing. Taken as the
+				// prior cycle it erases the memory of every open problem.
+				findings: { some: {} },
 			},
 			orderBy: { completedAt: "desc" },
 			select: { id: true },
@@ -455,7 +397,7 @@ export class PrismaFindingStore {
 		if (!latest) return null;
 
 		const rows = await this.prisma.finding.findMany({
-			where: { cycleId: latest.cycleId },
+			where: { cycleId: latest.cycleId, status: { not: "resolved" } },
 			orderBy: { impactMidpoint: "desc" },
 		});
 
@@ -549,6 +491,7 @@ export class PrismaFindingStore {
 			by: ["surface"],
 			where: {
 				cycleId: latest.cycleId,
+				status: { not: "resolved" },
 				// Only count negatives + neutrals as "findings" — positives
 				// are reinforcement messages, not problems.
 				polarity: { in: ["negative", "neutral"] },
@@ -572,6 +515,7 @@ export class PrismaFindingStore {
 			by: ["surface"],
 			where: {
 				cycleId,
+				status: { not: "resolved" },
 				polarity: { in: ["negative", "neutral"] },
 			},
 			_count: { _all: true },
@@ -661,8 +605,10 @@ export class PrismaFindingStore {
 		if (newestComprehensive) keepIds.add(newestComprehensive.id);
 		const toPrune = cycleIdsWithFindings.filter((id: string) => !keepIds.has(id));
 		if (toPrune.length === 0) return 0;
+		// A row the customer turned into an action stays: the action points
+		// to it, and deleting the row deletes the action with it.
 		const result = await this.prisma.finding.deleteMany({
-			where: { cycleId: { in: toPrune } },
+			where: { cycleId: { in: toPrune }, userActions: { none: {} } },
 		});
 		return result.count;
 	}

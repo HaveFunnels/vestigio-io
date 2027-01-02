@@ -23,7 +23,15 @@ const { notifyOrganization, notifyUser, prisma } = vi.hoisted(() => ({
 			]),
 			update: vi.fn(async () => ({})),
 		},
-		finding: { findMany: vi.fn(async () => []) },
+		finding: {
+			findMany: vi.fn(async ({ where }: any) => {
+				if (where.id) return [{ id: "f_1", inferenceKey: "k", createdAt: new Date(2027, 0, 1) }];
+				if (where.inferenceKey) {
+					return [{ inferenceKey: "k", status: "resolved", changeClass: null, createdAt: new Date(2027, 0, 2) }];
+				}
+				return [];
+			}),
+		},
 	},
 }));
 

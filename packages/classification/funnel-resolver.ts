@@ -181,6 +181,12 @@ function validateModelAgainstPages(
   return modelType;
 }
 
+/** False when the pages found point to another business model: the stages
+ *  this one expects are then no measure of what the site lacks. */
+export function modelFitsPages(modelType: string, pageTypes: Set<SurfacePageType>): boolean {
+  return validateModelAgainstPages(modelType, pageTypes) === modelType;
+}
+
 /**
  * Get the funnel stage for a page type given a resolved model.
  * Returns null if the page type doesn't belong to any stage.

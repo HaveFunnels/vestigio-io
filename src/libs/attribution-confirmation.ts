@@ -13,10 +13,8 @@
 //     it as done)
 //
 // For each candidate, we look up the source finding's
-// `inferenceKey` and check whether the CURRENT cycle's findings
-// show it as `changeClass='resolved'` OR whether it's simply
-// absent (didn't reappear in this cycle — also a resolution
-// signal under the engine's change-class model).
+// `inferenceKey` and check whether the newest row of that problem is
+// the one a cycle writes on seeing it gone (`status='resolved'`).
 //
 // Matches are stamped with `verifiedResolvedAt` + the cycle ref
 // that did the confirming. A celebration notification is then
@@ -113,31 +111,28 @@ export async function runAttributionConfirmation(
 	if (candidates.length === 0) return result;
 	result.scanned = candidates.length;
 
-	// Resolve each candidate's inferenceKey via the baseline finding,
-	// then check whether the CURRENT cycle has that key and with what
-	// changeClass. Batch both queries for efficiency.
+	// A fix is confirmed by the row a cycle writes when it looked for the
+	// problem and no longer found it. The problem just not being there
+	// proves nothing: a short cycle reads a few pages, a single-page
+	// recheck reports nothing at all, and a detector can stop claiming
+	// what it cannot prove.
 	const baselineFindings = await prisma.finding.findMany({
 		where: { id: { in: candidates.map((c) => c.findingId) } },
-		select: { id: true, inferenceKey: true },
+		select: { id: true, inferenceKey: true, createdAt: true },
 	});
-	const keyByFindingId = new Map(
-		baselineFindings.map((f) => [f.id, f.inferenceKey]),
-	);
+	const baselineById = new Map(baselineFindings.map((f) => [f.id, f]));
 
-	const currentCycleFindings = await prisma.finding.findMany({
+	const laterRows = await prisma.finding.findMany({
 		where: {
-			cycleId: input.cycleId,
-			inferenceKey: {
-				in: Array.from(
-					new Set(baselineFindings.map((f) => f.inferenceKey)),
-				),
-			},
+			environmentId: input.environmentId,
+			cycle: { status: "complete" },
+			inferenceKey: { in: [...new Set(baselineFindings.map((f) => f.inferenceKey))] },
 		},
-		select: { inferenceKey: true, changeClass: true },
+		orderBy: { createdAt: "desc" },
+		distinct: ["inferenceKey"],
+		select: { inferenceKey: true, status: true, changeClass: true, createdAt: true },
 	});
-	const currentByKey = new Map(
-		currentCycleFindings.map((f) => [f.inferenceKey, f.changeClass]),
-	);
+	const latestByKey = new Map(laterRows.map((f) => [f.inferenceKey, f]));
 
 	const toNotify: Array<{
 		userId: string;
@@ -147,46 +142,10 @@ export async function runAttributionConfirmation(
 	}> = [];
 
 	for (const candidate of candidates) {
-		const key = keyByFindingId.get(candidate.findingId);
-		if (!key) {
-			// Baseline finding was cascade-deleted or never existed. Treat
-			// as confirmed — the finding is gone, same outcome as
-			// explicit resolution. This also protects the user from
-			// their Action being "stuck" forever if the source finding
-			// was removed from the DB.
-			const confirmed = await stampVerified(
-				candidate.id,
-				input.cycleRef,
-			);
-			if (confirmed) {
-				result.confirmed++;
-				toNotify.push({
-					userId: candidate.createdByUserId,
-					actionId: candidate.id,
-					title: candidate.title,
-					recoveredCents: centsFromDollars(
-						candidate.baselineImpactMidpoint ?? 0,
-					),
-				});
-			} else {
-				result.errors++;
-			}
-			continue;
-		}
-
-		const currentClass = currentByKey.get(key);
-
-		// Case 1: key didn't appear in the current cycle at all → the
-		// issue no longer shows up in the engine's signals → treat as
-		// resolved.
-		// Case 2: key appeared with changeClass='resolved' → explicit.
-		// Case 3: key appeared with any other changeClass (new_issue,
-		// regression, stable_risk, improvement, null) → still present,
-		// remediation didn't take. Skip.
-		const shouldConfirm =
-			currentClass === undefined || currentClass === "resolved";
-
-		if (!shouldConfirm) continue;
+		const baseline = baselineById.get(candidate.findingId);
+		const latest = baseline && latestByKey.get(baseline.inferenceKey);
+		if (!latest || latest.createdAt <= baseline.createdAt) continue;
+		if (latest.status !== "resolved" && latest.changeClass !== "resolved") continue;
 
 		const confirmed = await stampVerified(candidate.id, input.cycleRef);
 		if (confirmed) {

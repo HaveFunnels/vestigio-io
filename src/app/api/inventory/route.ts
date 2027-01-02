@@ -161,7 +161,11 @@ export const GET = withErrorTracking(async function GET(request: Request) {
           where: { websiteRef: website.id, createdAt: { gt: prevCycle.completedAt } },
         }),
         prisma.finding.count({
-          where: { environmentId: environment.id, createdAt: { gt: prevCycle.completedAt } },
+          where: {
+            environmentId: environment.id,
+            status: { in: ["created", "regressed"] },
+            statusChangedAt: { gt: prevCycle.completedAt },
+          },
         }),
       ]);
       deltas = { total: newPages, findings: newFindings };

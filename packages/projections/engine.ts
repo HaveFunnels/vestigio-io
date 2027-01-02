@@ -32,6 +32,8 @@ import type { DecisionChange, CycleChangeReport } from '../change-detection/type
 import { lookupRemediation, lookupRemediationForAction } from './remediation-catalog';
 import { splitTitleIntoSteps } from './split-title';
 import { renderReasoning } from './reasoning-text';
+import { mergeDuplicates } from './merge-duplicates';
+import { byImpactThenConfidence, byPolarityThenImpact, summarizeFindings } from './carry-forward';
 
 // ──────────────────────────────────────────────
 // Projection Engine
@@ -1619,20 +1621,14 @@ export function projectFindings(
   // ── Add positive findings from healthy signals ──
   addPositiveFindings(findings, inferences, result, translations);
 
-  // Sort: negatives first by impact, then positives, then neutrals
-  findings.sort((a, b) => {
-    const polarityOrder = { negative: 0, neutral: 1, positive: 2 };
-    const pd = polarityOrder[a.polarity] - polarityOrder[b.polarity];
-    if (pd !== 0) return pd;
-    return b.impact.midpoint - a.impact.midpoint;
-  });
+  const distinct = mergeDuplicates(findings, (f) => f.id).sort(byPolarityThenImpact);
 
   // Wave 2.4: filter `low` confidence_tier findings out of the projection.
   // The engine still processes them (they participate in maps, change
   // detection, calibration, etc.) — they just don't reach the UI. Showing
   // a finding the engine itself isn't sure about is worse than not showing
   // it at all. Threshold lives in deriveConfidenceTier (currently <50).
-  return findings.filter((f) => f.confidence_tier !== 'low');
+  return distinct.filter((f) => f.confidence_tier !== 'low');
 }
 
 /**
@@ -2266,14 +2262,7 @@ export function projectActions(
   }
 
   // Sort: PRIMARY impact midpoint DESC, SECONDARY confidence DESC, TERTIARY severity
-  const severityOrder: Record<string, number> = { critical: 4, high: 3, medium: 2, low: 1, none: 0 };
-  actions.sort((a, b) => {
-    const impactDiff = (b.impact?.midpoint || 0) - (a.impact?.midpoint || 0);
-    if (impactDiff !== 0) return impactDiff;
-    const confDiff = b.confidence - a.confidence;
-    if (confDiff !== 0) return confDiff;
-    return (severityOrder[b.severity] || 0) - (severityOrder[a.severity] || 0);
-  });
+  actions.sort(byImpactThenConfidence);
 
   return actions;
 }
@@ -3084,20 +3073,6 @@ function buildWorkspaceProjection(
   pixelStatus: import('./types').PixelStatus | null = null,
   pixelProgress: { current: number; required: number } | null = null,
 ): WorkspaceProjection {
-  let totalMin = 0;
-  let totalMax = 0;
-  let totalConf = 0;
-
-  for (const f of findings) {
-    totalMin += f.impact.monthly_range.min;
-    totalMax += f.impact.monthly_range.max;
-    totalConf += f.confidence;
-  }
-
-  const topIssues = findings
-    .slice(0, 3)
-    .map(f => f.title);
-
   return {
     id,
     name,
@@ -3109,11 +3084,7 @@ function buildWorkspaceProjection(
     pixel_status: pixelStatus,
     pixel_progress: pixelProgress,
     summary: {
-      total_loss_range: { min: Math.round(totalMin), max: Math.round(totalMax) },
-      total_loss_mid: Math.round((totalMin + totalMax) / 2),
-      top_issues: topIssues,
-      confidence: findings.length > 0 ? Math.round(totalConf / findings.length) : 0,
-      issue_count: findings.length,
+      ...summarizeFindings(findings),
       currency: 'USD',
     },
     findings,

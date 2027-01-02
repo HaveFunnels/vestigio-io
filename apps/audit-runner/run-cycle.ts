@@ -50,7 +50,12 @@ import { triggerIncidentNotifications, triggerRegressionNotifications } from "@/
 import { analyzeAdMessageMatch } from "../../workers/ingestion/enrichment/ad-message-match";
 import { currencyFromLocale } from "../../packages/impact";
 import { classifyPages, resolveFunnelModel, serializeStageDefinitions, scoreEdges, type PageForClassification, type SurfaceRelationForScoring } from "../../packages/classification";
-import { computeFunnelGapInferences, type FunnelGapInput } from "../../packages/inference/funnel-gap-inference";
+import {
+	computeFunnelGapInferences,
+	funnelGapNotRun,
+	pagesWithOtherExits,
+	type FunnelGapInput,
+} from "../../packages/inference/funnel-gap-inference";
 import { computeFormFlowInferences, type FormFlowInput } from "../../packages/inference/form-flow-inference";
 
 export interface RunAuditCycleResult {
@@ -1172,17 +1177,26 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 
 		// 6f. Compute funnel-gap inferences (structural journey analysis).
 		// Runs after classification + edge scoring so it has all the data.
-		let funnelGapInferences: import("../../packages/inference/funnel-gap-inference").FunnelGapInput extends never ? never : ReturnType<typeof computeFunnelGapInferences> = { signals: [], inferences: [] };
+		let funnelGapInferences = funnelGapNotRun();
 		try {
 			const funnelModelForGap = await prisma.funnelModel.findUnique({ where: { environmentRef: env.id } });
 			if (funnelModelForGap) {
 				const stages = JSON.parse(funnelModelForGap.stageDefinitions);
 				const classifiedPages = await prisma.pageInventoryItem.findMany({
 					where: { environmentRef: env.id, classifiedPageType: { not: null } },
-					select: { normalizedUrl: true, path: true, classifiedPageType: true, title: true },
+					select: {
+						normalizedUrl: true,
+						path: true,
+						classifiedPageType: true,
+						title: true,
+						statusCode: true,
+						removedAt: true,
+					},
 				});
+				// Only the links seen in this cycle: a link that is no longer on
+				// the page is not a way forward.
 				const scoredRelations = await prisma.surfaceRelation.findMany({
-					where: { websiteRef: website.id },
+					where: { websiteRef: website.id, cycleRef: cycleId },
 					select: { sourceUrl: true, targetUrl: true, metadata: true },
 				});
 
@@ -1192,7 +1206,10 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 						path: p.path,
 						classifiedPageType: p.classifiedPageType!,
 						title: p.title,
+						live: !p.removedAt && (p.statusCode == null || p.statusCode < 400),
 					})),
+					pagesWithOtherExits: pagesWithOtherExits(result.evidence || []),
+					comprehensive: cycleMode === "cold",
 					relations: scoredRelations.map(r => {
 						let weight = 0.5;
 						let intent = 'body_contextual';
@@ -2011,25 +2028,49 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 			// each against the prior cycle's findings by
 			// (inferenceKey, surface) and compute status transitions
 			// (created → confirmed → stale → resolved → regressed).
-			// Phantom 'resolved' rows are appended so the value-caught
-			// query (Wave 21.5) is a simple WHERE status='resolved'.
+			// Phantom 'resolved' rows go to the Finding table only, for the
+			// value-caught query (Wave 21.5, WHERE status='resolved'). They
+			// stay out of `projections`, which is what is wrong TODAY: the
+			// cached result, the page counts and the notifications read it.
 			//
 			// Best-effort: a lifecycle failure leaves the projections
 			// untouched (default status='created') so the cycle still
 			// completes. The next cycle re-tries.
+			let resolvedFindings: typeof projections.findings = [];
 			try {
-				const { applyLifecycle } = await import("../../packages/projections/lifecycle");
-				const findingStoreForLifecycle = new PrismaFindingStore(prisma);
-				const priorStates = await findingStoreForLifecycle.loadPriorFindingStates(env.id, cycleId);
-				const { findings: stamped, resolved: phantoms } = applyLifecycle(
-					projections.findings,
-					priorStates,
-				);
-				projections.findings = [...stamped, ...phantoms];
-				const transitionCount = stamped.filter((f) => priorStates.has(`${f.inference_key}::${(f.surface || "").replace(/\/$/, "") || "/"}`)).length;
-				console.log(
-					`[audit-runner ${cycleId}] lifecycle: ${stamped.length} active findings, ${phantoms.length} resolved phantoms, ${transitionCount} cross-cycle matches`,
-				);
+				// A single-page recheck that reports nothing writes nothing:
+				// the readers step over it to the last cycle that did.
+				if (!targetedScope || projections.findings.length > 0) {
+					const { applyLifecycle } = await import("../../packages/projections/lifecycle");
+					const { actionsOfCarried, addCarried } = await import(
+						"../../packages/projections/carry-forward"
+					);
+					const findingStoreForLifecycle = new PrismaFindingStore(prisma);
+					const priorStates = await findingStoreForLifecycle.loadPriorFindingStates(env.id, cycleId);
+					const { findings: stamped, resolved: phantoms, carried, matched } = applyLifecycle(
+						projections.findings,
+						priorStates,
+						{
+							comprehensive: cycleMode === "cold",
+							outcomeFor: funnelGapInferences.outcomeFor,
+						},
+					);
+					const carriedActions =
+						carried.length === 0
+							? []
+							: actionsOfCarried(
+									carried,
+									phantoms,
+									projections.actions,
+									await new PrismaActionStore(prisma).loadPrevious(env.id, cycleId),
+								);
+					projections.findings = stamped;
+					addCarried(projections, carried, carriedActions);
+					resolvedFindings = phantoms;
+					console.log(
+						`[audit-runner ${cycleId}] lifecycle: ${stamped.length} active findings (${matched} seen before), ${carried.length} carried without being looked at, ${phantoms.length} resolved`,
+					);
+				}
 			} catch (err) {
 				console.warn(
 					`[audit-runner ${cycleId}] lifecycle pass failed (using default status='created'):`,
@@ -2085,7 +2126,7 @@ export async function runAuditCycle(cycleId: string): Promise<RunAuditCycleResul
 							cycleId,
 							environmentId: env.id,
 							cycleRef: cycleRefStr,
-							findings: projections.findings,
+							findings: [...projections.findings, ...resolvedFindings],
 						},
 						tx,
 					);

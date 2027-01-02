@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { ArrowRight, KeyRound, Activity, CreditCard, ShoppingBag, Store, Megaphone, Search } from "lucide-react";
+import { sourceStatus, type SourceStatus } from "@/libs/integration-words";
 
 /*
  * Áreas monitoradas — Fontes de dados.
@@ -19,136 +21,48 @@ interface Props {
 	envId: string;
 }
 
-type Status = "verified" | "configured" | "not_configured" | "coming_soon" | "always_on" | "failed";
-
 interface SourceCard {
 	id: string;
-	label: string;
-	purpose: string;
+	/** Brand names are the same everywhere; the rest comes from the dictionary. */
+	brand?: string;
 	icon: React.ComponentType<{ className?: string }>;
-	defaultStatus: Status;
 }
 
-// Mirror of /app/settings/data-sources canonical list (Wave 22.8).
+// Same list as /app/settings/data-sources.
 const SOURCES: SourceCard[] = [
-	{
-		id: "surface_audit",
-		label: "Surface Audit",
-		purpose: "Crawler base que descobre, classifica e mede suas páginas comerciais.",
-		icon: Search,
-		defaultStatus: "always_on",
-	},
-	{
-		id: "saas_access",
-		label: "Acesso autenticado ao seu produto",
-		purpose: "Login no produto para Vestigio analisar páginas atrás de auth (SaaS).",
-		icon: KeyRound,
-		defaultStatus: "not_configured",
-	},
-	{
-		id: "pixel",
-		label: "Vestigio Pixel",
-		purpose: "Sinais de sessão em tempo real para a camada behavioral.",
-		icon: Activity,
-		defaultStatus: "not_configured",
-	},
-	{
-		id: "stripe",
-		label: "Stripe",
-		purpose: "Atribuição de receita real para findings e ações resolvidas.",
-		icon: CreditCard,
-		defaultStatus: "not_configured",
-	},
-	{
-		id: "shopify",
-		label: "Shopify",
-		purpose: "Catálogo, pedidos e checkout para findings de e-commerce.",
-		icon: ShoppingBag,
-		defaultStatus: "not_configured",
-	},
-	{
-		id: "nuvemshop",
-		label: "Nuvemshop",
-		purpose: "Catálogo, pedidos e checkout para lojas Nuvemshop (BR/LATAM).",
-		icon: Store,
-		defaultStatus: "not_configured",
-	},
-	{
-		id: "meta_ads",
-		label: "Meta Ads",
-		purpose: "Dados de campanhas Meta para enriquecer impacto de findings.",
-		icon: Megaphone,
-		defaultStatus: "coming_soon",
-	},
-	{
-		id: "google_ads",
-		label: "Google Ads",
-		purpose: "Dados de campanhas Google Ads para enriquecer impacto.",
-		icon: Megaphone,
-		defaultStatus: "coming_soon",
-	},
+	{ id: "surface_audit", icon: Search },
+	{ id: "saas_access", icon: KeyRound },
+	{ id: "pixel", icon: Activity },
+	{ id: "stripe", brand: "Stripe", icon: CreditCard },
+	{ id: "shopify", brand: "Shopify", icon: ShoppingBag },
+	{ id: "nuvemshop", brand: "Nuvemshop", icon: Store },
+	{ id: "meta_ads", brand: "Meta Ads", icon: Megaphone },
+	{ id: "google_ads", brand: "Google Ads", icon: Megaphone },
 ];
 
-const STATUS_META: Record<
-	Status,
-	{ label: string; className: string; configurable: boolean }
-> = {
-	verified: {
-		label: "Conectado",
-		className:
-			"border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-		configurable: true,
-	},
-	configured: {
-		label: "Configurado",
-		className: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-		configurable: true,
-	},
-	not_configured: {
-		label: "A configurar",
-		className: "border-edge bg-surface-inset/40 text-content-muted",
-		configurable: true,
-	},
-	failed: {
-		label: "Falha",
-		className: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-		configurable: true,
-	},
-	always_on: {
-		label: "Sempre ativo",
-		className:
-			"border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-		configurable: false,
-	},
-	coming_soon: {
-		label: "Em breve",
-		className: "border-edge bg-surface-inset/40 text-content-faint",
-		configurable: false,
-	},
+const GOOD = "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
+const WAITING = "border-amber-500/30 bg-amber-500/10 text-amber-300";
+const BAD = "border-rose-500/30 bg-rose-500/10 text-rose-300";
+const QUIET = "border-edge bg-surface-inset/40 text-content-muted";
+
+const STATUS_CLASS: Record<SourceStatus, string> = {
+	verified: GOOD,
+	always_on: GOOD,
+	configured: WAITING,
+	awaiting_manual_mfa: WAITING,
+	expired: WAITING,
+	failed: BAD,
+	disconnected: BAD,
+	not_configured: QUIET,
+	coming_soon: QUIET,
 };
 
-function mapApiStatus(raw: string | null | undefined): Status {
-	switch (raw) {
-		case "verified":
-			return "verified";
-		case "configured":
-			return "configured";
-		case "failed":
-		case "disconnected":
-			return "failed";
-		case "coming_soon":
-			return "coming_soon";
-		case "not_configured":
-		case "unconfigured":
-		case null:
-		case undefined:
-		default:
-			return "not_configured";
-	}
-}
+const isOn = (status: SourceStatus) =>
+	status === "verified" || status === "configured" || status === "always_on";
 
 export default function DataSourcesSection({ envId }: Props) {
-	const [statuses, setStatuses] = useState<Record<string, Status>>({});
+	const t = useTranslations("console.data_sources_extra");
+	const [statuses, setStatuses] = useState<Record<string, SourceStatus>>({});
 
 	useEffect(() => {
 		// Best-effort: fetch the canonical statuses from the same endpoints
@@ -158,7 +72,7 @@ export default function DataSourcesSection({ envId }: Props) {
 		// "A configurar" label still reads as honest.
 		let cancelled = false;
 
-		const updates: Record<string, Status> = {};
+		const updates: Record<string, SourceStatus> = {};
 		function commit() {
 			if (!cancelled) setStatuses((prev) => ({ ...prev, ...updates }));
 		}
@@ -167,21 +81,14 @@ export default function DataSourcesSection({ envId }: Props) {
 			fetch(`/api/data-sources/saas?environment_id=${encodeURIComponent(envId)}`)
 				.then((r) => (r.ok ? r.json() : null))
 				.then((d) => {
-					if (d?.status) updates.saas_access = mapApiStatus(d.status);
+					if (d?.data?.status) updates.saas_access = sourceStatus(d.data.status);
 				}),
 			fetch(`/api/integrations?environment_id=${encodeURIComponent(envId)}`)
 				.then((r) => (r.ok ? r.json() : null))
 				.then((d) => {
 					if (!d?.integrations) return;
 					const list = d.integrations as Array<{ provider: string; status: string }>;
-					const shopify = list.find((i) => i.provider === "shopify");
-					const nuvem = list.find((i) => i.provider === "nuvemshop");
-					const stripe = list.find((i) => i.provider === "stripe");
-					const pixel = list.find((i) => i.provider === "pixel");
-					if (shopify) updates.shopify = mapApiStatus(shopify.status);
-					if (nuvem) updates.nuvemshop = mapApiStatus(nuvem.status);
-					if (stripe) updates.stripe = mapApiStatus(stripe.status);
-					if (pixel) updates.pixel = mapApiStatus(pixel.status);
+					for (const { provider, status } of list) updates[provider] = sourceStatus(status);
 				}),
 		]).then(() => commit());
 
@@ -190,9 +97,9 @@ export default function DataSourcesSection({ envId }: Props) {
 		};
 	}, [envId]);
 
-	const connectedCount = Object.values(statuses).filter(
-		(s) => s === "verified" || s === "configured",
-	).length + 1; // +1 = surface_audit always_on
+	const statusOf = (id: string): SourceStatus =>
+		id === "surface_audit" ? "always_on" : (statuses[id] ?? "not_configured");
+	const onCount = SOURCES.filter((s) => isOn(statusOf(s.id))).length;
 
 	return (
 		<motion.section
@@ -204,23 +111,22 @@ export default function DataSourcesSection({ envId }: Props) {
 		>
 			<div className="mb-4 flex flex-col items-start gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
 				<h2 className="font-serif text-[20px] font-medium tracking-tight text-content">
-					Fontes de dados
+					{t("title")}
 				</h2>
 				<div className="text-[11px] text-content-faint">
-					{connectedCount} ativa{connectedCount === 1 ? "" : "s"} · {SOURCES.length - connectedCount} a configurar
+					{t("section.count", { on: onCount, off: SOURCES.length - onCount })}
 				</div>
 			</div>
 
 			<div data-vsgp-card className="rounded-2xl border border-edge bg-surface-card p-5 sm:p-6">
 				<p className="mb-5 border-b border-edge/40 pb-5 text-[13px] leading-snug text-content-secondary">
-					Integrações que alimentam ou enriquecem as análises do mês. Mais fontes conectadas levam o engine de estimativa para atribuição medida.
+					{t("section.intro")}
 				</p>
 
 				<ul className="space-y-2">
 					{SOURCES.map((s) => {
 						const Icon = s.icon;
-						const status = statuses[s.id] ?? s.defaultStatus;
-						const meta = STATUS_META[status];
+						const status = statusOf(s.id);
 						return (
 							<li
 								key={s.id}
@@ -233,25 +139,25 @@ export default function DataSourcesSection({ envId }: Props) {
 									/>
 									<div className="min-w-0">
 										<div className="text-[13px] font-semibold text-content">
-											{s.label}
+											{s.brand ?? t(`sources.${s.id}.title`)}
 										</div>
 										<div className="mt-0.5 text-[11.5px] leading-snug text-content-muted">
-											{s.purpose}
+											{t(`sources.${s.id}.description`)}
 										</div>
 									</div>
 								</div>
 								<div className="flex items-center gap-2 sm:justify-end">
 									<span
-										className={`rounded-md border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] ${meta.className}`}
+										className={`rounded-md border px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] ${STATUS_CLASS[status]}`}
 									>
-										{meta.label}
+										{t(`status.${status}`)}
 									</span>
-									{meta.configurable && (
+									{status !== "always_on" && (
 										<Link
 											href={`/app/settings/data-sources?expand=${encodeURIComponent(s.id)}`}
 											className="inline-flex items-center gap-1 rounded-md border border-edge bg-surface-inset/60 px-2.5 py-1 text-[11px] font-medium text-content-secondary transition-colors hover:border-edge-focus hover:text-content"
 										>
-											{status === "verified" || status === "configured" ? "Gerir" : "Conectar"}
+											{isOn(status) ? t("section.manage") : t("section.connect")}
 											<ArrowRight className="h-3 w-3" />
 										</Link>
 									)}
@@ -271,7 +177,7 @@ export default function DataSourcesSection({ envId }: Props) {
 						href="/app/settings/data-sources"
 						className="inline-flex items-center gap-1.5 text-[12px] font-medium text-content-secondary transition-colors hover:text-content"
 					>
-						Ver todas as fontes de dados
+						{t("section.all")}
 						<ArrowRight className="h-3 w-3" />
 					</Link>
 				</div>

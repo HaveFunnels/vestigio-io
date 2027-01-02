@@ -3214,7 +3214,214 @@
 			"error_load": "Failed to load configuration",
 			"error_save": "Failed to save",
 			"error_connect": "Failed to connect",
-			"error_network": "Network error. Please try again."
+			"error_network": "Network error. Please try again.",
+			"status": {
+				"not_configured": "Not set up",
+				"configured": "Set up",
+				"verified": "Connected",
+				"failed": "Failed",
+				"disconnected": "Disconnected",
+				"awaiting_manual_mfa": "Waiting for two-step login",
+				"expired": "Expired",
+				"coming_soon": "Coming soon",
+				"always_on": "Always on"
+			},
+			"sources": {
+				"surface_audit": {
+					"title": "Site analysis",
+					"description": "Finds, sorts and measures your public pages. It runs on its own, with nothing to set up.",
+					"unlocks": "page list, page health and how you appear in search"
+				},
+				"saas_access": {
+					"title": "Access to your product",
+					"description": "A test account so Vestigio can also analyze the pages behind the login.",
+					"unlocks": "how new users get started and how they move to a paid plan"
+				},
+				"pixel": {
+					"title": "Vestigio Pixel",
+					"description": "A short piece of code on your site that shows what visitors actually do.",
+					"unlocks": "real visitor behavior and each step up to the purchase"
+				},
+				"stripe": {
+					"description": "Brings in recurring revenue, cancellations, disputes, refunds and failed payments.",
+					"unlocks": "your real revenue, cancellation rate and dispute rate"
+				},
+				"shopify": {
+					"description": "Brings in real orders, customers and products from your store, in place of estimates.",
+					"unlocks": "your real revenue, abandoned carts, products and customers"
+				},
+				"nuvemshop": {
+					"description": "Brings in real orders, customers and products from your Nuvemshop store, in place of estimates.",
+					"unlocks": "your real revenue, products and customers"
+				},
+				"meta_ads": {
+					"description": "Brings in spend, purchases and creatives from Facebook and Instagram ads.",
+					"unlocks": "what each purchase costs and where the ad money goes"
+				},
+				"google_ads": {
+					"description": "Brings in spend, campaigns and ad texts from Google Ads.",
+					"unlocks": "what you spend, by campaign, next to what you sell"
+				}
+			},
+			"unlocks": "You get: {items}",
+			"last_verified": "Last checked: {date}",
+			"failure": "What went wrong: {reason}",
+			"banner": {
+				"setup": {
+					"title": "Your product is not connected yet",
+					"text": "Add a test account under “Access to your product” below. Without it, Vestigio only sees your public pages, not what happens after the login."
+				},
+				"failed": {
+					"title": "We could not log in to your product",
+					"text": "Check the login details and save them again. Until the login works, the analysis leaves out the pages behind it. Detail: {reason}"
+				},
+				"mfa": {
+					"title": "Your product asks for a second login step",
+					"text": "Vestigio cannot complete that step on its own. Use a test account with two-step login turned off."
+				}
+			},
+			"pixel": {
+				"label": "Pixel code",
+				"hint": "Paste it before {tag} on every page of the site",
+				"copy": "Copy",
+				"copied": "Copied",
+				"waiting": "Waiting for the first visit",
+				"waiting_text": "Once the code is live, the first visit arrives within <b>seconds</b>. What visitors do on the site starts to appear in the <b>next analysis</b>. If nothing has arrived after 24 hours, check that the code is on every page: open the page source in the browser and search for <c>vestigio.js</c>.",
+				"receiving": "Receiving visits. Last one: {when}",
+				"silent": "No visits have arrived for a while. The last one: {when}. Check that the code is still on every page of the site."
+			},
+			"button": {
+				"sync": "Update now",
+				"syncing": "Updating…",
+				"disconnect": "Disconnect",
+				"reconnect": "Reconnect",
+				"connect": "Connect {name}",
+				"connecting": "Connecting…",
+				"back": "Back to the simple way",
+				"save": "Save",
+				"saving": "Saving…"
+			},
+			"last_sync": "Updated {when}",
+			"stale": "Out of date",
+			"confirm": {
+				"shopify": "Disconnect Shopify? Revenue figures go back to being estimates.",
+				"nuvemshop": "Disconnect Nuvemshop? Revenue figures go back to being estimates.",
+				"meta_ads": "Disconnect Meta Ads? Spend, purchases and creatives are no longer shown.",
+				"google_ads": "Disconnect Google Ads? Spend and campaigns are no longer shown.",
+				"stripe": "Disconnect Stripe? Recurring revenue, cancellations and disputes are no longer shown."
+			},
+			"guide": "Need help? Step-by-step guide",
+			"read_only": "Vestigio has <b>read-only</b> access and never changes anything in your account. Credentials are stored encrypted (AES-256-GCM).",
+			"shopify": {
+				"how": "How to get your Shopify credentials",
+				"step1": "In the Shopify admin, open <b>Settings → Apps and sales channels</b>",
+				"step2": "Click <b>Develop apps</b> and then <b>Create an app</b>",
+				"step3": "Name it “Vestigio” and open the Admin API permissions (<b>Configure Admin API scopes</b>)",
+				"step4": "Turn on <c>read_orders</c>, <c>read_customers</c>, <c>read_products</c> and <c>read_inventory</c>",
+				"step5": "Install the app and copy the <b>Admin API access token</b>",
+				"store_url": "Store address",
+				"store_url_hint": "For example, mystore.myshopify.com"
+			},
+			"starts_with": "Starts with {prefix}",
+			"nuvemshop": {
+				"how": "How to get your Nuvemshop credentials",
+				"step1": "Open the Vestigio app install link in your Nuvemshop store",
+				"step2": "Authorize the app. You come back here with an authorization code",
+				"step3": "The code is exchanged for an <c>access_token</c> and a <c>store_id</c>",
+				"step4": "Copy the <b>Store ID</b> and the <b>Access Token</b> into the fields below",
+				"store_id_hint": "The store number, which comes as user_id in the authorization",
+				"token_hint": "The token Nuvemshop gives you when you authorize the app"
+			},
+			"oauth": {
+				"title": "Connect with your {name} account",
+				"button": "Continue to {name}",
+				"stripe": "Stripe asks you to authorize Vestigio with the <c>read_only</c> permission, and then you come back here. Revenue, cancellations and disputes come in on their own.",
+				"meta_ads": "Facebook asks you to authorize Vestigio with the <c>ads_read</c> and <c>business_management</c> permissions, and then you come back here already connected. Vestigio uses both only to read. There is no token to copy.",
+				"google_ads": "Google asks you to authorize Vestigio with the <c>adwords</c> permission, which Vestigio uses only to read, and then you come back here already connected. You do not need your own developer token."
+			},
+			"stripe": {
+				"mrr": "Recurring revenue per month",
+				"dispute_rate": "Dispute rate",
+				"charges": "Charges in 30 days"
+			},
+			"meta": {
+				"short_token": "Meta gave us access for only 1 hour. Reconnect to get longer access.",
+				"token_days": "{days, plural, =0 {Access expires today. Reconnect to renew it.} one {Access expires in # day. Reconnect to renew it.} other {Access expires in # days. Reconnect to renew it.}}",
+				"token_expired": "Access has expired. Reconnect to receive new data.",
+				"advanced": "For technical users: paste a System User token",
+				"how": "Connect with a System User token",
+				"step1": "In <link>Business Settings</link>, under <b>Users → System Users</b>, create a System User",
+				"step2": "Give the System User access to your <b>Ad Account</b> with the <c>ads_read</c> permission",
+				"step3": "Click <b>Generate New Token</b>, choose your Meta app and the <c>ads_read</c> permission, and copy the token",
+				"step4": "Find the Ad Account ID in <b>Ads Manager → Account Settings</b>. It looks like <c>act_XXXXXXXXXXXXX</c>",
+				"account_hint": "With or without “act_” at the start",
+				"token_hint": "The token you copied in step 3"
+			},
+			"google": {
+				"advanced": "For technical users: use your own developer token",
+				"how": "Connect with your own developer token",
+				"step1": "Request a <b>Developer Token</b> in the <link>Google Ads API Center</link>. Basic access is enough",
+				"step2": "In the <link>Google Cloud Console</link>, create an <b>OAuth 2.0 Client ID</b> of type Desktop App",
+				"step3": "Generate a <b>Refresh Token</b> in the <link>OAuth Playground</link> with the permission <c>https://www.googleapis.com/auth/adwords</c>",
+				"step4": "Copy the <b>Customer ID</b> from Google Ads (it looks like <c>123-456-7890</c>) and remove the hyphens",
+				"step5": "If you use a manager account (MCC), also fill in its ID under <b>Login Customer ID</b>",
+				"developer_token_hint": "Approved in the Google Ads API Center",
+				"refresh_token_hint": "Generated in the OAuth Playground in step 3",
+				"customer_id_hint": "Digits only, no hyphens",
+				"login_customer_id": "Login Customer ID (optional)",
+				"login_customer_id_hint": "Only if you use a manager account (MCC)"
+			},
+			"saas": {
+				"login_url": "Login page",
+				"login_url_hint": "The address where your users log in",
+				"email": "Test account email",
+				"password": "Password",
+				"password_keep": "Leave blank to keep the current one",
+				"password_new": "Test account password",
+				"auth_method": "How do users log in?",
+				"auth": {
+					"password": "Email and password",
+					"oauth": "Google, Microsoft or company account",
+					"magic_link": "Link sent by email"
+				},
+				"mfa": "Two-step login",
+				"mfa_mode": {
+					"none": "Not used",
+					"optional": "Optional",
+					"required": "Required"
+				},
+				"unknown": "Not sure",
+				"yes": "Yes",
+				"no": "No",
+				"test_account": "Is the test account ready?",
+				"trial": "Is there a free trial?",
+				"seed_data": "Does it need sample data?",
+				"goal": "First important result",
+				"goal_hint": "What does a new user need to do to start getting value?",
+				"goal_example": "For example, create the first project",
+				"upgrade": "Way to the paid plan",
+				"upgrade_hint": "Where does the user go to start paying?",
+				"upgrade_example": "For example, Settings → Billing → Upgrade"
+			},
+			"error_required": "Fill in: {fields}.",
+			"errors": {
+				"denied": "The authorization was canceled. Try again and accept the permissions to connect.",
+				"unavailable": "This connection is not available right now. Talk to our support and we will sort it out.",
+				"expired_link": "The authorization expired or was opened in another session. Start again from this page.",
+				"permission": "A permission is missing. Try again and accept everything that is requested. Vestigio only reads your data.",
+				"no_account": "No ad account was found for this login. Use one that has access to the account you want to connect.",
+				"credentials": "The credentials were not accepted. Check that they were copied in full and try again.",
+				"no_answer": "The platform did not answer. Try again in a few minutes.",
+				"reconnect": "Access was ended on the other platform or can no longer be used. Connect again to keep receiving data.",
+				"other": "The connection did not work. Try again, and if it happens again, send this message to our support: {detail}"
+			},
+			"section": {
+				"count": "{on, plural, one {# active} other {# active}}, {off, plural, =0 {none to set up} one {# to set up} other {# to set up}}",
+				"intro": "The more sources you connect, the more the analysis works with your real numbers instead of estimates.",
+				"manage": "Manage",
+				"connect": "Connect",
+				"all": "See all data sources"
+			}
 		},
 		"actions": {
 			"perMonth": "/mo",

@@ -294,6 +294,34 @@ export const POST = withErrorTracking(async function POST(request: Request) {
   );
 }, { endpoint: "/api/integrations", method: "POST" });
 
+/** A week without a single visit means the code left the site. */
+const PIXEL_SILENT_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Newest visit the pixel sent: raw events are only kept until they are
+ *  grouped into visits, so both places are looked at. */
+async function lastPixelVisit(envId: string): Promise<Date | null> {
+  const newest = {
+    where: { envId },
+    orderBy: { receivedAt: "desc" as const },
+    select: { receivedAt: true },
+  };
+  const [event, visit] = await Promise.all([
+    prisma.rawBehavioralEvent.findFirst(newest),
+    prisma.behavioralSessionAggregate.findFirst(newest),
+  ]);
+  const times = [event, visit].flatMap((r) => (r ? [r.receivedAt.getTime()] : []));
+  return times.length ? new Date(Math.max(...times)) : null;
+}
+
+function tokenLife(syncMetadata: string | null) {
+  try {
+    const meta = JSON.parse(syncMetadata || "{}");
+    return { tokenType: meta.token_type ?? null, tokenExpiresAt: meta.token_expires_at ?? null };
+  } catch {
+    return {};
+  }
+}
+
 // ── GET — List integrations ──────────────────
 
 export const GET = withErrorTracking(async function GET(request: Request) {
@@ -319,22 +347,36 @@ export const GET = withErrorTracking(async function GET(request: Request) {
     return NextResponse.json({ message: accessCheck.message }, { status: 403 });
   }
 
-  const integrations = await prisma.integrationConnection.findMany({
-    where: { environmentId },
-    orderBy: { createdAt: "desc" },
-  });
+  const [integrations, pixelLastVisit] = await Promise.all([
+    prisma.integrationConnection.findMany({
+      where: { environmentId },
+      orderBy: { createdAt: "desc" },
+    }),
+    lastPixelVisit(environmentId),
+  ]);
 
   return NextResponse.json({
-    integrations: integrations.map((ic) => ({
-      id: ic.id,
-      provider: ic.provider,
-      status: ic.status,
-      syncError: ic.syncError,
-      installedAt: ic.installedAt,
-      lastSyncedAt: ic.lastSyncedAt,
-      createdAt: ic.createdAt,
-      // NEVER return decrypted config/tokens
-    })),
+    integrations: [
+      ...integrations.map((ic) => ({
+        id: ic.id,
+        provider: ic.provider,
+        status: ic.status,
+        syncError: ic.syncError,
+        installedAt: ic.installedAt,
+        lastSyncedAt: ic.lastSyncedAt,
+        createdAt: ic.createdAt,
+        ...(ic.provider === "meta_ads" ? tokenLife(ic.syncMetadata) : {}),
+        // NEVER return decrypted config/tokens
+      })),
+      // The pixel has no connection row: it is connected when visits arrive.
+      ...(pixelLastVisit
+        ? [{
+            provider: "pixel",
+            status: Date.now() - pixelLastVisit.getTime() < PIXEL_SILENT_MS ? "connected" : "error",
+            lastSyncedAt: pixelLastVisit,
+          }]
+        : []),
+    ],
   });
 }, { endpoint: "/api/integrations", method: "GET" });
 

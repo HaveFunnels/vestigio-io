@@ -3286,7 +3286,214 @@
 			"error_load": "No se pudo cargar la configuración",
 			"error_save": "No se pudo guardar",
 			"error_connect": "No se pudo conectar",
-			"error_network": "Error de red. Inténtalo de nuevo."
+			"error_network": "Error de red. Inténtalo de nuevo.",
+			"status": {
+				"not_configured": "Sin configurar",
+				"configured": "Configurado",
+				"verified": "Conectado",
+				"failed": "Error",
+				"disconnected": "Desconectado",
+				"awaiting_manual_mfa": "Esperando la verificación en dos pasos",
+				"expired": "Vencido",
+				"coming_soon": "Próximamente",
+				"always_on": "Siempre activo"
+			},
+			"sources": {
+				"surface_audit": {
+					"title": "Análisis del sitio",
+					"description": "Encuentra, clasifica y mide tus páginas públicas. Funciona sola, sin nada que configurar.",
+					"unlocks": "lista de páginas, estado de las páginas y presencia en buscadores"
+				},
+				"saas_access": {
+					"title": "Acceso a tu producto",
+					"description": "Una cuenta de prueba para que Vestigio analice también las páginas detrás del inicio de sesión.",
+					"unlocks": "cómo empieza un usuario nuevo y cómo pasa a un plan de pago"
+				},
+				"pixel": {
+					"title": "Píxel de Vestigio",
+					"description": "Un pequeño código en tu sitio que muestra lo que los visitantes realmente hacen.",
+					"unlocks": "comportamiento real de los visitantes y cada paso hasta la compra"
+				},
+				"stripe": {
+					"description": "Trae ingresos recurrentes, cancelaciones, disputas, reembolsos y pagos fallidos.",
+					"unlocks": "tus ingresos reales, la tasa de cancelación y la tasa de disputas"
+				},
+				"shopify": {
+					"description": "Trae pedidos, clientes y productos reales de tu tienda, en lugar de estimaciones.",
+					"unlocks": "tus ingresos reales, carritos abandonados, productos y clientes"
+				},
+				"nuvemshop": {
+					"description": "Trae pedidos, clientes y productos reales de tu tienda Nuvemshop (Tiendanube), en lugar de estimaciones.",
+					"unlocks": "tus ingresos reales, productos y clientes"
+				},
+				"meta_ads": {
+					"description": "Trae el gasto, las compras y los creativos de los anuncios de Facebook e Instagram.",
+					"unlocks": "cuánto cuesta cada compra y a dónde va el dinero de los anuncios"
+				},
+				"google_ads": {
+					"description": "Trae el gasto, las campañas y los textos de los anuncios de Google Ads.",
+					"unlocks": "cuánto gastas, por campaña, junto a lo que vendes"
+				}
+			},
+			"unlocks": "Podrás ver: {items}",
+			"last_verified": "Última verificación: {date}",
+			"failure": "Qué salió mal: {reason}",
+			"banner": {
+				"setup": {
+					"title": "Tu producto todavía no está conectado",
+					"text": "Agrega una cuenta de prueba en “Acceso a tu producto”, más abajo. Sin ella, Vestigio solo ve tus páginas públicas, no lo que pasa después de iniciar sesión."
+				},
+				"failed": {
+					"title": "No pudimos iniciar sesión en tu producto",
+					"text": "Revisa los datos de acceso y guárdalos de nuevo. Mientras no funcionen, el análisis deja fuera las páginas detrás del inicio de sesión. Detalle: {reason}"
+				},
+				"mfa": {
+					"title": "Tu producto pide un segundo paso para entrar",
+					"text": "Vestigio no puede completar ese paso por su cuenta. Usa una cuenta de prueba con la verificación en dos pasos desactivada."
+				}
+			},
+			"pixel": {
+				"label": "Código del píxel",
+				"hint": "Pégalo antes de {tag} en todas las páginas del sitio",
+				"copy": "Copiar",
+				"copied": "Copiado",
+				"waiting": "Esperando la primera visita",
+				"waiting_text": "Cuando el código esté publicado, la primera visita llega en <b>segundos</b>. Lo que hacen los visitantes en el sitio empieza a aparecer en el <b>próximo análisis</b>. Si después de 24 horas no llega nada, revisa que el código esté en todas las páginas: abre el código fuente de la página en el navegador y busca <c>vestigio.js</c>.",
+				"receiving": "Recibiendo visitas. La última: {when}",
+				"silent": "Hace tiempo que no llega ninguna visita. La última: {when}. Revisa que el código siga en todas las páginas del sitio."
+			},
+			"button": {
+				"sync": "Actualizar ahora",
+				"syncing": "Actualizando…",
+				"disconnect": "Desconectar",
+				"reconnect": "Volver a conectar",
+				"connect": "Conectar {name}",
+				"connecting": "Conectando…",
+				"back": "Volver a la forma simple",
+				"save": "Guardar",
+				"saving": "Guardando…"
+			},
+			"last_sync": "Actualizado {when}",
+			"stale": "Desactualizado",
+			"confirm": {
+				"shopify": "¿Desconectar Shopify? Los valores de ingresos vuelven a ser estimaciones.",
+				"nuvemshop": "¿Desconectar Nuvemshop? Los valores de ingresos vuelven a ser estimaciones.",
+				"meta_ads": "¿Desconectar Meta Ads? El gasto, las compras y los creativos dejan de aparecer.",
+				"google_ads": "¿Desconectar Google Ads? El gasto y las campañas dejan de aparecer.",
+				"stripe": "¿Desconectar Stripe? Los ingresos recurrentes, las cancelaciones y las disputas dejan de aparecer."
+			},
+			"guide": "¿Necesitas ayuda? Guía paso a paso",
+			"read_only": "Vestigio tiene acceso <b>solo de lectura</b> y nunca cambia nada en tu cuenta. Las credenciales se guardan cifradas (AES-256-GCM).",
+			"shopify": {
+				"how": "Cómo obtener las credenciales de Shopify",
+				"step1": "En el panel de Shopify, abre <b>Configuración → Apps y canales de ventas</b>",
+				"step2": "Haz clic en <b>Desarrollar apps</b> y luego en <b>Crear una app</b>",
+				"step3": "Ponle el nombre “Vestigio” y abre los permisos de la Admin API (<b>Configure Admin API scopes</b>)",
+				"step4": "Activa <c>read_orders</c>, <c>read_customers</c>, <c>read_products</c> y <c>read_inventory</c>",
+				"step5": "Instala la app y copia el <b>Admin API access token</b>",
+				"store_url": "Dirección de la tienda",
+				"store_url_hint": "Por ejemplo, mitienda.myshopify.com"
+			},
+			"starts_with": "Empieza con {prefix}",
+			"nuvemshop": {
+				"how": "Cómo obtener las credenciales de Nuvemshop",
+				"step1": "Abre el enlace de instalación de la app de Vestigio en tu tienda Nuvemshop",
+				"step2": "Autoriza la app. Vuelves aquí con un código de autorización",
+				"step3": "El código se cambia por un <c>access_token</c> y un <c>store_id</c>",
+				"step4": "Copia el <b>Store ID</b> y el <b>Access Token</b> en los campos de abajo",
+				"store_id_hint": "El número de la tienda, que llega como user_id en la autorización",
+				"token_hint": "El token que Nuvemshop entrega cuando autorizas la app"
+			},
+			"oauth": {
+				"title": "Conecta con tu cuenta de {name}",
+				"button": "Continuar a {name}",
+				"stripe": "Stripe te pide autorizar a Vestigio con el permiso <c>read_only</c> y luego vuelves aquí. Los ingresos, las cancelaciones y las disputas llegan solos.",
+				"meta_ads": "Facebook te pide autorizar a Vestigio con los permisos <c>ads_read</c> y <c>business_management</c> y luego vuelves aquí con la conexión hecha. Vestigio usa ambos solo para leer. No hay token que copiar.",
+				"google_ads": "Google te pide autorizar a Vestigio con el permiso <c>adwords</c>, que Vestigio usa solo para leer, y luego vuelves aquí con la conexión hecha. No necesitas un developer token propio."
+			},
+			"stripe": {
+				"mrr": "Ingresos recurrentes por mes",
+				"dispute_rate": "Tasa de disputas",
+				"charges": "Cobros en 30 días"
+			},
+			"meta": {
+				"short_token": "Meta nos dio acceso por solo 1 hora. Vuelve a conectar para tener un acceso más largo.",
+				"token_days": "{days, plural, =0 {El acceso vence hoy. Vuelve a conectar para renovarlo.} one {El acceso vence en # día. Vuelve a conectar para renovarlo.} other {El acceso vence en # días. Vuelve a conectar para renovarlo.}}",
+				"token_expired": "El acceso venció. Vuelve a conectar para recibir datos nuevos.",
+				"advanced": "Para usuarios técnicos: pegar un token de System User",
+				"how": "Conectar con un token de System User",
+				"step1": "En <link>Business Settings</link>, en <b>Users → System Users</b>, crea un System User",
+				"step2": "Dale al System User acceso a tu <b>Ad Account</b> con el permiso <c>ads_read</c>",
+				"step3": "Haz clic en <b>Generate New Token</b>, elige tu app de Meta y el permiso <c>ads_read</c>, y copia el token",
+				"step4": "Busca el Ad Account ID en <b>Ads Manager → Account Settings</b>. Tiene el formato <c>act_XXXXXXXXXXXXX</c>",
+				"account_hint": "Con o sin “act_” al principio",
+				"token_hint": "El token que copiaste en el paso 3"
+			},
+			"google": {
+				"advanced": "Para usuarios técnicos: usar un developer token propio",
+				"how": "Conectar con un developer token propio",
+				"step1": "Solicita un <b>Developer Token</b> en el <link>Google Ads API Center</link>. El acceso básico es suficiente",
+				"step2": "En <link>Google Cloud Console</link>, crea un <b>OAuth 2.0 Client ID</b> de tipo Desktop App",
+				"step3": "Genera un <b>Refresh Token</b> en <link>OAuth Playground</link> con el permiso <c>https://www.googleapis.com/auth/adwords</c>",
+				"step4": "Copia el <b>Customer ID</b> de Google Ads (con el formato <c>123-456-7890</c>) y quita los guiones",
+				"step5": "Si usas una cuenta de administrador (MCC), completa también su ID en <b>Login Customer ID</b>",
+				"developer_token_hint": "Aprobado en el Google Ads API Center",
+				"refresh_token_hint": "Generado en OAuth Playground, en el paso 3",
+				"customer_id_hint": "Solo los números, sin guiones",
+				"login_customer_id": "Login Customer ID (opcional)",
+				"login_customer_id_hint": "Solo si usas una cuenta de administrador (MCC)"
+			},
+			"saas": {
+				"login_url": "Página de inicio de sesión",
+				"login_url_hint": "La dirección donde entran tus usuarios",
+				"email": "Correo de la cuenta de prueba",
+				"password": "Contraseña",
+				"password_keep": "Déjala en blanco para mantener la actual",
+				"password_new": "Contraseña de la cuenta de prueba",
+				"auth_method": "¿Cómo entran los usuarios?",
+				"auth": {
+					"password": "Correo y contraseña",
+					"oauth": "Cuenta de Google, Microsoft o de la empresa",
+					"magic_link": "Enlace enviado por correo"
+				},
+				"mfa": "Verificación en dos pasos",
+				"mfa_mode": {
+					"none": "No se usa",
+					"optional": "Opcional",
+					"required": "Obligatoria"
+				},
+				"unknown": "No lo sé",
+				"yes": "Sí",
+				"no": "No",
+				"test_account": "¿La cuenta de prueba está lista?",
+				"trial": "¿Hay un periodo de prueba gratis?",
+				"seed_data": "¿Necesita datos de ejemplo?",
+				"goal": "Primer resultado importante",
+				"goal_hint": "¿Qué tiene que hacer un usuario nuevo para empezar a ver valor?",
+				"goal_example": "Por ejemplo, crear el primer proyecto",
+				"upgrade": "Camino al plan de pago",
+				"upgrade_hint": "¿Por dónde pasa el usuario para empezar a pagar?",
+				"upgrade_example": "Por ejemplo, Configuración → Facturación → Cambiar de plan"
+			},
+			"error_required": "Completa: {fields}.",
+			"errors": {
+				"denied": "La autorización se canceló. Inténtalo de nuevo y acepta los permisos para conectar.",
+				"unavailable": "Esta conexión no está disponible en este momento. Escribe a nuestro soporte y lo resolvemos.",
+				"expired_link": "La autorización venció o se abrió en otra sesión. Empieza de nuevo desde esta página.",
+				"permission": "Falta un permiso. Inténtalo de nuevo y acepta todo lo que se pide. Vestigio solo lee tus datos.",
+				"no_account": "No se encontró ninguna cuenta publicitaria con este usuario. Usa uno que tenga acceso a la cuenta que quieres conectar.",
+				"credentials": "Las credenciales no fueron aceptadas. Revisa que se hayan copiado completas e inténtalo de nuevo.",
+				"no_answer": "La plataforma no respondió. Inténtalo de nuevo en unos minutos.",
+				"reconnect": "El acceso terminó en la otra plataforma o ya no se puede usar. Vuelve a conectar para seguir recibiendo datos.",
+				"other": "La conexión no funcionó. Inténtalo de nuevo y, si vuelve a pasar, envía este mensaje a nuestro soporte: {detail}"
+			},
+			"section": {
+				"count": "{on, plural, one {# activa} other {# activas}}, {off, plural, =0 {ninguna por configurar} one {# por configurar} other {# por configurar}}",
+				"intro": "Cuantas más fuentes conectas, más trabaja el análisis con tus números reales en lugar de estimaciones.",
+				"manage": "Gestionar",
+				"connect": "Conectar",
+				"all": "Ver todas las fuentes de datos"
+			}
 		},
 		"actions": {
 			"perMonth": "/mes",

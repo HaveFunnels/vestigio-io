@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import PageHeader from "@/components/console/PageHeader";
+import { integrationErrorKey, sourceStatus, type SourceStatus } from "@/libs/integration-words";
 
 // ──────────────────────────────────────────────
 // Data Sources Settings
@@ -42,8 +43,6 @@ const defaultSaasForm: SaasFormData = {
 	primaryUpgradePath: "",
 };
 
-type SourceStatus = "not_configured" | "configured" | "verified" | "failed" | "disconnected" | "awaiting_manual_mfa" | "coming_soon";
-
 interface SaasPublicView {
 	id: string;
 	environment_id: string;
@@ -62,16 +61,16 @@ interface SaasPublicView {
 	status: string;
 }
 
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-	not_configured: { label: "Not configured", color: "#71717a" },
-	unconfigured: { label: "Not configured", color: "#71717a" },
-	configured: { label: "Configured", color: "#f59e0b" },
-	verified: { label: "Verified", color: "#22c55e" },
-	failed: { label: "Failed", color: "#ef4444" },
-	disconnected: { label: "Disconnected", color: "#ef4444" },
-	awaiting_manual_mfa: { label: "Awaiting MFA", color: "#f59e0b" },
-	expired: { label: "Expired", color: "#f59e0b" },
-	coming_soon: { label: "Coming soon", color: "#6366f1" },
+const STATUS_COLORS: Record<SourceStatus, string> = {
+	not_configured: "#71717a",
+	configured: "#f59e0b",
+	verified: "#22c55e",
+	failed: "#ef4444",
+	disconnected: "#ef4444",
+	awaiting_manual_mfa: "#f59e0b",
+	expired: "#f59e0b",
+	coming_soon: "#6366f1",
+	always_on: "#22c55e",
 };
 
 // ── Brand Logos ───────────────────────────────
@@ -113,6 +112,10 @@ function getEnvironmentId(): string {
 export default function DataSourcesPage() {
 	const t = useTranslations("console.data_sources_extra");
 	const tc = useTranslations("console.common");
+	const format = useFormatter();
+	const locale = useLocale();
+	// A raw code or a platform's own message, in words the reader can act on.
+	const explain = (raw: string) => t(`errors.${integrationErrorKey(raw)}`, { detail: raw });
 	const [expandedCard, setExpandedCard] = useState<string | null>(null);
 	const [saasForm, setSaasForm] = useState<SaasFormData>(defaultSaasForm);
 	const [saasStatus, setSaasStatus] = useState<SourceStatus>("not_configured");
@@ -129,7 +132,6 @@ export default function DataSourcesPage() {
 	const [saving, setSaving] = useState(false);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [surfaces_audit_active] = useState(false); // Active once first audit completes
 
 	const environmentId = getEnvironmentId();
 	// Demo detection: only match the exact demo envId from DEMO_CONTEXT.
@@ -142,8 +144,7 @@ export default function DataSourcesPage() {
 		try {
 			const res = await fetch(`/api/data-sources/saas?environment_id=${environmentId}`);
 			if (!res.ok) {
-				const body = await res.json().catch(() => ({}));
-				setError(body.message || t("error_load"));
+				setError(t("error_load"));
 				return;
 			}
 			const { data } = await res.json() as { data: SaasPublicView | null };
@@ -160,13 +161,13 @@ export default function DataSourcesPage() {
 					activationGoal: data.activation_goal || "",
 					primaryUpgradePath: data.primary_upgrade_path || "",
 				});
-				setSaasStatus(mapStatus(data.status));
+				setSaasStatus(sourceStatus(data.status));
 				setHasPassword(data.has_password);
 				setLastVerified(data.last_verified_at);
 				setLastFailure(data.last_failure_reason);
 			}
 		} catch {
-			setError("Network error loading configuration");
+			setError(t("error_network"));
 		} finally {
 			setLoading(false);
 		}
@@ -195,40 +196,38 @@ export default function DataSourcesPage() {
 		}
 	}, []);
 
-	// Handle OAuth callback URL params (Meta Ads / Google Ads)
+	// What the authorize/callback routes send back in the URL.
 	useEffect(() => {
-		if (typeof window === "undefined") return;
 		const params = new URLSearchParams(window.location.search);
-		// Meta Ads
-		if (params.get("meta_ads_connected")) {
-			setMetaAdsStatus("verified");
-			setMetaAdsLastSync(new Date().toISOString());
-			setMetaAdsError(null);
+		const returns = [
+			{ id: "meta_ads", setStatus: setMetaAdsStatus, setLastSync: setMetaAdsLastSync, setFailure: setMetaAdsError },
+			{ id: "google_ads", setStatus: setGoogleAdsStatus, setLastSync: setGoogleAdsLastSync, setFailure: setGoogleAdsError },
+			{ id: "stripe", setStatus: setStripeStatus, setLastSync: setStripeLastSync, setFailure: setStripeError },
+			{ id: "shopify", setStatus: setShopifyStatus, setLastSync: setShopifyLastSync, setFailure: setShopifyError },
+			{ id: "nuvemshop", setStatus: setNuvemshopStatus, setLastSync: setNuvemshopLastSync, setFailure: setNuvemshopError },
+		];
+		let handled = false;
+		for (const { id, setStatus, setLastSync, setFailure } of returns) {
+			const failure = params.get(`${id}_error`);
+			if (failure) {
+				setFailure(explain(failure));
+			} else if (params.get(`${id}_connected`) || params.get("connected") === id) {
+				setStatus("verified");
+				setLastSync(new Date().toISOString());
+				setFailure(null);
+			} else {
+				continue;
+			}
+			// The message lives inside the card, so the card has to be open.
+			setExpandedCard(id);
+			params.delete(`${id}_error`);
+			params.delete(`${id}_connected`);
+			params.delete("connected");
+			handled = true;
 		}
-		if (params.get("meta_ads_error")) {
-			setMetaAdsError(decodeURIComponent(params.get("meta_ads_error") || ""));
-		}
-		// Google Ads
-		if (params.get("google_ads_connected")) {
-			setGoogleAdsStatus("verified");
-			setGoogleAdsLastSync(new Date().toISOString());
-			setGoogleAdsError(null);
-		}
-		if (params.get("google_ads_error")) {
-			setGoogleAdsError(decodeURIComponent(params.get("google_ads_error") || ""));
-		}
-		// Stripe
-		if (params.get("connected") === "stripe") {
-			setStripeStatus("verified");
-			setStripeLastSync(new Date().toISOString());
-			setStripeError(null);
-		}
-		if (params.get("stripe_error")) {
-			setStripeError(decodeURIComponent(params.get("stripe_error") || ""));
-		}
-		// Clean URL params without navigation
-		if (params.toString()) {
-			window.history.replaceState({}, "", window.location.pathname);
+		if (handled) {
+			const qs = params.toString();
+			window.history.replaceState({}, "", window.location.pathname + (qs ? `?${qs}` : ""));
 		}
 	}, []);
 
@@ -257,6 +256,9 @@ export default function DataSourcesPage() {
 			.catch(() => { /* leave gate false — hide banner is safer than mis-show */ });
 	}, [fetchConfig, isDemo]);
 
+	const required = (...fields: string[]) =>
+		t("error_required", { fields: format.list(fields, { type: "conjunction" }) });
+
 	const updateSaas = (field: keyof SaasFormData, value: any) => {
 		setSaasForm((prev) => ({ ...prev, [field]: value }));
 	};
@@ -284,15 +286,14 @@ export default function DataSourcesPage() {
 			});
 
 			if (!res.ok) {
-				const body = await res.json().catch(() => ({}));
-				setError(body.message || t("error_save"));
+				setError(t("error_save"));
 				return;
 			}
 
 			// Refetch to show persisted state
 			await fetchConfig();
 		} catch {
-			setError("Network error saving configuration");
+			setError(t("error_network"));
 		} finally {
 			setSaving(false);
 		}
@@ -306,28 +307,10 @@ export default function DataSourcesPage() {
 	const [shopifySyncing, setShopifySyncing] = useState(false);
 	const [shopifyLastSync, setShopifyLastSync] = useState<string | null>(null);
 	const [shopifyError, setShopifyError] = useState<string | null>(null);
-	const [shopifyValueFeedback, setShopifyValueFeedback] = useState<string | null>(null);
-
-	const fetchShopifyStatus = useCallback(async () => {
-		try {
-			const res = await fetch(`/api/integrations?environment_id=${environmentId}`);
-			if (!res.ok) return;
-			const { integrations } = await res.json();
-			const shopify = integrations?.find((i: any) => i.provider === "shopify");
-			if (shopify) {
-				setShopifyStatus(mapStatus(shopify.status));
-				setShopifyLastSync(shopify.lastSyncedAt);
-				setShopifyError(shopify.syncError);
-				if (shopify.valueFeedback) setShopifyValueFeedback(shopify.valueFeedback);
-			}
-		} catch { /* silent */ }
-	}, [environmentId]);
-
-	useEffect(() => { fetchShopifyStatus(); }, [fetchShopifyStatus]);
 
 	const handleConnectShopify = async () => {
 		if (!shopifyStoreUrl.trim() || !shopifyToken.trim()) {
-			setShopifyError("Store URL and Access Token are required.");
+			setShopifyError(required(t("shopify.store_url"), "Admin API access token"));
 			return;
 		}
 		setShopifySaving(true);
@@ -343,13 +326,13 @@ export default function DataSourcesPage() {
 				}),
 			});
 			const data = await res.json();
-			if (!res.ok) {
-				setShopifyError(data.message || t("error_connect"));
+			if (!res.ok || data.status === "error") {
+				setShopifyError(data.message ? explain(data.message) : t("error_connect"));
 				return;
 			}
 			setShopifyStatus("configured");
 			setShopifyToken("");
-			await fetchShopifyStatus();
+			await fetchIntegrations();
 		} catch {
 			setShopifyError(t("error_network"));
 		} finally {
@@ -358,7 +341,7 @@ export default function DataSourcesPage() {
 	};
 
 	const handleDisconnectShopify = async () => {
-		if (!confirm("Disconnect Shopify? Revenue data will revert to heuristic estimates.")) return;
+		if (!confirm(t("confirm.shopify"))) return;
 		try {
 			await fetch("/api/integrations", {
 				method: "DELETE",
@@ -370,19 +353,19 @@ export default function DataSourcesPage() {
 			setShopifyToken("");
 			setShopifyLastSync(null);
 			setShopifyError(null);
-			setShopifyValueFeedback(null);
 		} catch { /* silent */ }
 	};
 
 	const handleSyncShopify = async () => {
 		setShopifySyncing(true);
+		setShopifyError(null);
 		try {
 			const res = await fetch("/api/integrations/sync", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ environmentId, provider: "shopify" }),
 			});
-			if (res.ok) await fetchShopifyStatus();
+			if (res.ok) await fetchIntegrations();
 		} catch { /* silent */ }
 		finally { setShopifySyncing(false); }
 	};
@@ -395,28 +378,10 @@ export default function DataSourcesPage() {
 	const [nuvemshopSyncing, setNuvemshopSyncing] = useState(false);
 	const [nuvemshopLastSync, setNuvemshopLastSync] = useState<string | null>(null);
 	const [nuvemshopError, setNuvemshopError] = useState<string | null>(null);
-	const [nuvemshopValueFeedback, setNuvemshopValueFeedback] = useState<string | null>(null);
-
-	const fetchNuvemshopStatus = useCallback(async () => {
-		try {
-			const res = await fetch(`/api/integrations?environment_id=${environmentId}`);
-			if (!res.ok) return;
-			const { integrations } = await res.json();
-			const nuvemshop = integrations?.find((i: any) => i.provider === "nuvemshop");
-			if (nuvemshop) {
-				setNuvemshopStatus(mapStatus(nuvemshop.status));
-				setNuvemshopLastSync(nuvemshop.lastSyncedAt);
-				setNuvemshopError(nuvemshop.syncError);
-				if (nuvemshop.valueFeedback) setNuvemshopValueFeedback(nuvemshop.valueFeedback);
-			}
-		} catch { /* silent */ }
-	}, [environmentId]);
-
-	useEffect(() => { fetchNuvemshopStatus(); }, [fetchNuvemshopStatus]);
 
 	const handleConnectNuvemshop = async () => {
 		if (!nuvemshopStoreId.trim() || !nuvemshopToken.trim()) {
-			setNuvemshopError("Store ID e Access Token são obrigatórios.");
+			setNuvemshopError(required("Store ID", "Access Token"));
 			return;
 		}
 		setNuvemshopSaving(true);
@@ -432,22 +397,22 @@ export default function DataSourcesPage() {
 				}),
 			});
 			const data = await res.json();
-			if (!res.ok) {
-				setNuvemshopError(data.message || "Falha ao conectar Nuvemshop.");
+			if (!res.ok || data.status === "error") {
+				setNuvemshopError(data.message ? explain(data.message) : t("error_connect"));
 				return;
 			}
 			setNuvemshopStatus("configured");
 			setNuvemshopToken("");
-			await fetchNuvemshopStatus();
+			await fetchIntegrations();
 		} catch {
-			setNuvemshopError("Erro de rede. Tente novamente.");
+			setNuvemshopError(t("error_network"));
 		} finally {
 			setNuvemshopSaving(false);
 		}
 	};
 
 	const handleDisconnectNuvemshop = async () => {
-		if (!confirm("Desconectar Nuvemshop? Dados de faturamento voltarão a estimativas heurísticas.")) return;
+		if (!confirm(t("confirm.nuvemshop"))) return;
 		try {
 			await fetch("/api/integrations", {
 				method: "DELETE",
@@ -459,19 +424,19 @@ export default function DataSourcesPage() {
 			setNuvemshopToken("");
 			setNuvemshopLastSync(null);
 			setNuvemshopError(null);
-			setNuvemshopValueFeedback(null);
 		} catch { /* silent */ }
 	};
 
 	const handleSyncNuvemshop = async () => {
 		setNuvemshopSyncing(true);
+		setNuvemshopError(null);
 		try {
 			const res = await fetch("/api/integrations/sync", {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body: JSON.stringify({ environmentId, provider: "nuvemshop" }),
 			});
-			if (res.ok) await fetchNuvemshopStatus();
+			if (res.ok) await fetchIntegrations();
 		} catch { /* silent */ }
 		finally { setNuvemshopSyncing(false); }
 	};
@@ -484,42 +449,12 @@ export default function DataSourcesPage() {
 	const [metaAdsLastSync, setMetaAdsLastSync] = useState<string | null>(null);
 	const [metaAdsError, setMetaAdsError] = useState<string | null>(null);
 	const [metaAdsAdvanced, setMetaAdsAdvanced] = useState(false);
-	const [metaAdsSyncMeta, setMetaAdsSyncMeta] = useState<Record<string, any> | null>(null);
 	const [metaAdsTokenDaysLeft, setMetaAdsTokenDaysLeft] = useState<number | null>(null);
 	const [metaAdsTokenType, setMetaAdsTokenType] = useState<string | null>(null);
 
-	const fetchMetaAdsStatus = useCallback(async () => {
-		try {
-			const res = await fetch(`/api/integrations?environment_id=${environmentId}`);
-			if (!res.ok) return;
-			const { integrations } = await res.json();
-			const metaAds = integrations?.find((i: any) => i.provider === "meta_ads");
-			if (metaAds) {
-				setMetaAdsStatus(mapStatus(metaAds.status));
-				setMetaAdsLastSync(metaAds.lastSyncedAt);
-				setMetaAdsError(metaAds.syncError);
-				if (metaAds.syncMetadata) {
-					try {
-						const meta = typeof metaAds.syncMetadata === 'string' ? JSON.parse(metaAds.syncMetadata) : metaAds.syncMetadata;
-						setMetaAdsSyncMeta(meta);
-						if (meta.token_expires_at) {
-							const daysLeft = (meta.token_expires_at - Date.now()) / (1000 * 60 * 60 * 24);
-							setMetaAdsTokenDaysLeft(Math.round(daysLeft));
-						}
-						if (meta.token_type) {
-							setMetaAdsTokenType(meta.token_type);
-						}
-					} catch { /* silent */ }
-				}
-			}
-		} catch { /* silent */ }
-	}, [environmentId]);
-
-	useEffect(() => { fetchMetaAdsStatus(); }, [fetchMetaAdsStatus]);
-
 	const handleConnectMetaAds = async () => {
 		if (!metaAdsAccountId.trim() || !metaAdsToken.trim()) {
-			setMetaAdsError("Ad Account ID e Access Token são obrigatórios.");
+			setMetaAdsError(required("Ad Account ID", "System User Access Token"));
 			return;
 		}
 		setMetaAdsSaving(true);
@@ -538,26 +473,22 @@ export default function DataSourcesPage() {
 				}),
 			});
 			const data = await res.json();
-			if (!res.ok && res.status !== 200) {
-				setMetaAdsError(data.message || "Falha ao conectar Meta Ads.");
-				return;
-			}
-			if (data.status === "error") {
-				setMetaAdsError(data.message || "Credenciais inválidas.");
+			if (!res.ok || data.status === "error") {
+				setMetaAdsError(data.message ? explain(data.message) : t("error_connect"));
 				return;
 			}
 			setMetaAdsStatus("configured");
 			setMetaAdsToken("");
-			await fetchMetaAdsStatus();
+			await fetchIntegrations();
 		} catch {
-			setMetaAdsError("Erro de rede. Tente novamente.");
+			setMetaAdsError(t("error_network"));
 		} finally {
 			setMetaAdsSaving(false);
 		}
 	};
 
 	const handleDisconnectMetaAds = async () => {
-		if (!confirm("Desconectar Meta Ads? Insights de spend e creative voltarão a ficar indisponíveis.")) return;
+		if (!confirm(t("confirm.meta_ads"))) return;
 		try {
 			await fetch("/api/integrations", {
 				method: "DELETE",
@@ -585,32 +516,16 @@ export default function DataSourcesPage() {
 	const [googleAdsError, setGoogleAdsError] = useState<string | null>(null);
 	const [googleAdsAdvanced, setGoogleAdsAdvanced] = useState(false);
 
-	const fetchGoogleAdsStatus = useCallback(async () => {
-		try {
-			const res = await fetch(`/api/integrations?environment_id=${environmentId}`);
-			if (!res.ok) return;
-			const { integrations } = await res.json();
-			const googleAds = integrations?.find((i: any) => i.provider === "google_ads");
-			if (googleAds) {
-				setGoogleAdsStatus(mapStatus(googleAds.status));
-				setGoogleAdsLastSync(googleAds.lastSyncedAt);
-				setGoogleAdsError(googleAds.syncError);
-			}
-		} catch { /* silent */ }
-	}, [environmentId]);
-
-	useEffect(() => { fetchGoogleAdsStatus(); }, [fetchGoogleAdsStatus]);
-
 	const handleConnectGoogleAds = async () => {
 		const missing = [
-			["developer_token", googleAdsDeveloperToken],
-			["client_id", googleAdsClientId],
-			["client_secret", googleAdsClientSecret],
-			["refresh_token", googleAdsRefreshToken],
-			["customer_id", googleAdsCustomerId],
+			["Developer Token", googleAdsDeveloperToken],
+			["OAuth Client ID", googleAdsClientId],
+			["OAuth Client Secret", googleAdsClientSecret],
+			["Refresh Token", googleAdsRefreshToken],
+			["Customer ID", googleAdsCustomerId],
 		].filter(([, v]) => !String(v).trim());
 		if (missing.length > 0) {
-			setGoogleAdsError(`Campos obrigatórios: ${missing.map(m => m[0]).join(", ")}.`);
+			setGoogleAdsError(required(...missing.map(([label]) => label)));
 			return;
 		}
 		setGoogleAdsSaving(true);
@@ -633,27 +548,23 @@ export default function DataSourcesPage() {
 				}),
 			});
 			const data = await res.json();
-			if (!res.ok && res.status !== 200) {
-				setGoogleAdsError(data.message || "Falha ao conectar Google Ads.");
-				return;
-			}
-			if (data.status === "error") {
-				setGoogleAdsError(data.message || "Credenciais inválidas.");
+			if (!res.ok || data.status === "error") {
+				setGoogleAdsError(data.message ? explain(data.message) : t("error_connect"));
 				return;
 			}
 			setGoogleAdsStatus("configured");
 			setGoogleAdsClientSecret("");
 			setGoogleAdsRefreshToken("");
-			await fetchGoogleAdsStatus();
+			await fetchIntegrations();
 		} catch {
-			setGoogleAdsError("Erro de rede. Tente novamente.");
+			setGoogleAdsError(t("error_network"));
 		} finally {
 			setGoogleAdsSaving(false);
 		}
 	};
 
 	const handleDisconnectGoogleAds = async () => {
-		if (!confirm("Desconectar Google Ads? Insights de campanhas e spend voltarão a ficar indisponíveis.")) return;
+		if (!confirm(t("confirm.google_ads"))) return;
 		try {
 			await fetch("/api/integrations", {
 				method: "DELETE",
@@ -679,24 +590,8 @@ export default function DataSourcesPage() {
 	const [stripeError, setStripeError] = useState<string | null>(null);
 	const [stripeSyncMeta, setStripeSyncMeta] = useState<Record<string, any> | null>(null);
 
-	const fetchStripeStatus = useCallback(async () => {
-		try {
-			const res = await fetch(`/api/integrations?environment_id=${environmentId}`);
-			if (!res.ok) return;
-			const { integrations } = await res.json();
-			const stripe = integrations?.find((i: any) => i.provider === "stripe");
-			if (stripe) {
-				setStripeStatus(mapStatus(stripe.status));
-				setStripeLastSync(stripe.lastSyncedAt);
-				setStripeError(stripe.syncError);
-			}
-		} catch { /* silent */ }
-	}, [environmentId]);
-
-	useEffect(() => { fetchStripeStatus(); }, [fetchStripeStatus]);
-
 	const handleDisconnectStripe = async () => {
-		if (!confirm("Disconnect Stripe? Revenue intelligence data will no longer be available.")) return;
+		if (!confirm(t("confirm.stripe"))) return;
 		try {
 			await fetch("/api/integrations", {
 				method: "DELETE",
@@ -712,6 +607,7 @@ export default function DataSourcesPage() {
 
 	const handleSyncStripe = async () => {
 		setStripeSyncing(true);
+		setStripeError(null);
 		try {
 			const res = await fetch("/api/integrations/sync", {
 				method: "POST",
@@ -721,80 +617,62 @@ export default function DataSourcesPage() {
 			if (res.ok) {
 				const data = await res.json();
 				if (data.summary) setStripeSyncMeta(data.summary);
-				await fetchStripeStatus();
+				await fetchIntegrations();
 			}
 		} catch { /* silent */ }
 		finally { setStripeSyncing(false); }
 	};
 
+	// ── Pixel state ──
+	const [pixelStatus, setPixelStatus] = useState<SourceStatus>("not_configured");
+	const [pixelLastVisit, setPixelLastVisit] = useState<string | null>(null);
 	const [pixelCopied, setPixelCopied] = useState(false);
 	const pixelSnippet = `<script async src="https://app.vestigio.io/snippet/vestigio.js" data-env="${environmentId}"></script>`;
 
-	const sources = [
-		{
-			id: "surface_audit",
-			title: "Surface Audit",
-			description: "Automated surface-level audit of your public pages. Runs once, stays active.",
-			status: (surfaces_audit_active ? "verified" : "not_configured") as SourceStatus,
-			configurable: false,
-			unlocks: "Surface inventory, page health, SEO signals",
-		},
-		{
-			id: "saas_access",
-			title: "SaaS Authenticated Access",
-			description: "Configure test account credentials for authenticated SaaS analysis.",
-			status: saasStatus,
-			configurable: true,
-			unlocks: "SaaS Growth Pack, activation analysis, upgrade path insights",
-		},
-		{
-			id: "pixel",
-			title: "Vestigio Pixel",
-			description: "Install the tracking snippet to collect real user behavior data.",
-			status: "not_configured" as SourceStatus,
-			configurable: true,
-			unlocks: "Real user behavior data, conversion tracking",
-		},
-		{
-			id: "stripe",
-			title: "Stripe",
-			description: "Revenue intelligence via Stripe Connect: MRR, churn, disputes, refunds, and failed payments.",
-			status: stripeStatus,
-			configurable: true,
-			unlocks: "Revenue data, MRR, churn rate, dispute rate, refund tracking",
-		},
-		{
-			id: "shopify",
-			title: "Shopify",
-			description: "Import real revenue, orders, customers, and product data to replace heuristic estimates with data-driven insights.",
-			status: shopifyStatus,
-			configurable: true,
-			unlocks: "Real revenue data, abandoned cart insights, product analytics, customer metrics",
-		},
-		{
-			id: "nuvemshop",
-			title: "Nuvemshop",
-			description: "Importe dados reais de faturamento, pedidos, clientes e produtos da sua loja Nuvemshop.",
-			status: nuvemshopStatus,
-			configurable: true,
-			unlocks: "Dados reais de faturamento, analytics de produtos, métricas de clientes",
-		},
-		{
-			id: "meta_ads",
-			title: "Meta Ads",
-			description: "Importe ad spend e criativos do Facebook / Instagram Ads pra medir ROAS real e detectar concentração de plataforma.",
-			status: metaAdsStatus,
-			configurable: true,
-			unlocks: "Ad spend real, criativos, ROAS measurable, platform concentration risk",
-		},
-		{
-			id: "google_ads",
-			title: "Google Ads",
-			description: "Importe spend, campanhas e creative text do Google Ads pra cross-reference com revenue e detectar waste.",
-			status: googleAdsStatus,
-			configurable: true,
-			unlocks: "Ad spend real, campanhas, creative text, ROAS measurable, conversion visibility",
-		},
+	const fetchIntegrations = useCallback(async () => {
+		try {
+			const res = await fetch(`/api/integrations?environment_id=${environmentId}`);
+			if (!res.ok) return;
+			const { integrations } = await res.json();
+			const apply = (
+				provider: string,
+				setStatus: (s: SourceStatus) => void,
+				setLastSync: (d: string | null) => void,
+				setFailure: (e: string) => void,
+			) => {
+				const found = integrations?.find((i: any) => i.provider === provider);
+				if (!found) return;
+				setStatus(sourceStatus(found.status));
+				setLastSync(found.lastSyncedAt);
+				// Only ever adds: the page may be showing why the last
+				// attempt to connect failed, which the row knows nothing of.
+				if (found.syncError) setFailure(explain(found.syncError));
+			};
+			apply("shopify", setShopifyStatus, setShopifyLastSync, setShopifyError);
+			apply("nuvemshop", setNuvemshopStatus, setNuvemshopLastSync, setNuvemshopError);
+			apply("stripe", setStripeStatus, setStripeLastSync, setStripeError);
+			apply("google_ads", setGoogleAdsStatus, setGoogleAdsLastSync, setGoogleAdsError);
+			apply("meta_ads", setMetaAdsStatus, setMetaAdsLastSync, setMetaAdsError);
+			const metaAds = integrations?.find((i: any) => i.provider === "meta_ads");
+			setMetaAdsTokenType(metaAds?.tokenType ?? null);
+			setMetaAdsTokenDaysLeft(
+				metaAds?.tokenExpiresAt ? Math.floor((metaAds.tokenExpiresAt - Date.now()) / 86_400_000) : null,
+			);
+			apply("pixel", setPixelStatus, setPixelLastVisit, () => {});
+		} catch { /* silent */ }
+	}, [environmentId]);
+
+	useEffect(() => { fetchIntegrations(); }, [fetchIntegrations]);
+
+	const sources: { id: string; title: string; status: SourceStatus; configurable: boolean }[] = [
+		{ id: "surface_audit", title: t("sources.surface_audit.title"), status: "always_on", configurable: false },
+		{ id: "saas_access", title: t("sources.saas_access.title"), status: saasStatus, configurable: true },
+		{ id: "pixel", title: t("sources.pixel.title"), status: pixelStatus, configurable: true },
+		{ id: "stripe", title: "Stripe", status: stripeStatus, configurable: true },
+		{ id: "shopify", title: "Shopify", status: shopifyStatus, configurable: true },
+		{ id: "nuvemshop", title: "Nuvemshop", status: nuvemshopStatus, configurable: true },
+		{ id: "meta_ads", title: "Meta Ads", status: metaAdsStatus, configurable: true },
+		{ id: "google_ads", title: "Google Ads", status: googleAdsStatus, configurable: true },
 	];
 
 	return (
@@ -819,9 +697,9 @@ export default function DataSourcesPage() {
 						<path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
 					</svg>
 					<div>
-						<p className="mb-0.5 text-sm font-semibold text-amber-200">SaaS Setup Required</p>
+						<p className="mb-0.5 text-sm font-semibold text-amber-200">{t("banner.setup.title")}</p>
 						<p className="text-[13px] text-amber-600">
-							Configure SaaS Authenticated Access below to unlock SaaS Growth analysis. Without credentials, Vestigio cannot analyze your authenticated product experience.
+							{t("banner.setup.text")}
 						</p>
 					</div>
 				</div>
@@ -834,9 +712,9 @@ export default function DataSourcesPage() {
 						<path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
 					</svg>
 					<div>
-						<p className="mb-0.5 text-sm font-semibold text-red-300">Verification Failed</p>
+						<p className="mb-0.5 text-sm font-semibold text-red-300">{t("banner.failed.title")}</p>
 						<p className="text-[13px] text-red-600">
-							{lastFailure}. Please review your credentials and try again. SaaS Growth features are paused until verification succeeds.
+							{t("banner.failed.text", { reason: lastFailure })}
 						</p>
 					</div>
 				</div>
@@ -849,9 +727,9 @@ export default function DataSourcesPage() {
 						<path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
 					</svg>
 					<div>
-						<p className="mb-0.5 text-sm font-semibold text-amber-200">Manual MFA Required</p>
+						<p className="mb-0.5 text-sm font-semibold text-amber-200">{t("banner.mfa.title")}</p>
 						<p className="text-[13px] text-amber-600">
-							Your application requires multi-factor authentication that cannot be automated. Please complete MFA manually, or configure the account with MFA disabled for testing.
+							{t("banner.mfa.text")}
 						</p>
 					</div>
 				</div>
@@ -876,15 +754,15 @@ export default function DataSourcesPage() {
 									<span className="text-sm font-semibold text-content">{source.title}</span>
 									<StatusBadge status={source.status} />
 								</div>
-								<p className="text-xs text-content-muted leading-relaxed">{source.description}</p>
-								{source.status !== "verified" && source.status !== "coming_soon" && (
-									<p className="text-indigo-500 text-[11px] mt-1.5">Unlocks: {source.unlocks}</p>
+								<p className="text-xs text-content-muted leading-relaxed">{t(`sources.${source.id}.description`)}</p>
+								{!["verified", "always_on", "coming_soon"].includes(source.status) && (
+									<p className="text-indigo-500 text-[11px] mt-1.5">{t("unlocks", { items: t(`sources.${source.id}.unlocks`) })}</p>
 								)}
 								{source.id === "saas_access" && lastVerified && saasStatus === "verified" && (
-									<p className="text-zinc-600 text-[11px] mt-1">Last verified: {new Date(lastVerified).toLocaleString()}</p>
+									<p className="text-zinc-600 text-[11px] mt-1">{t("last_verified", { date: format.dateTime(new Date(lastVerified), { dateStyle: "medium", timeStyle: "short" }) })}</p>
 								)}
 								{source.id === "saas_access" && lastFailure && saasStatus === "failed" && (
-									<p className="text-red-500 text-[11px] mt-1">Failure: {lastFailure}</p>
+									<p className="text-red-500 text-[11px] mt-1">{t("failure", { reason: lastFailure })}</p>
 								)}
 								{source.configurable && (
 									<p className="text-xs text-zinc-600 mt-2">
@@ -898,7 +776,7 @@ export default function DataSourcesPage() {
 						{source.id === "pixel" && expandedCard === "pixel" && (
 							<div style={{ padding: "0 20px 20px", borderTop: "1px solid #27272a" }}>
 								<div style={{ paddingTop: 16 }}>
-									<Field label="Tracking Snippet" hint="Add this before the closing </head> tag on every page">
+									<Field label={t("pixel.label")} hint={t("pixel.hint", { tag: "</head>" })}>
 										<div style={{ display: "flex", gap: 8 }}>
 											<code style={{ flex: 1, fontSize: 12, padding: "8px 12px", borderRadius: 6, border: "1px solid #3f3f46", backgroundColor: "#09090b", color: "#a1a1aa", fontFamily: "monospace", wordBreak: "break-all", lineHeight: 1.5 }}>
 												{pixelSnippet}
@@ -907,33 +785,33 @@ export default function DataSourcesPage() {
 												onClick={() => { navigator.clipboard.writeText(pixelSnippet); setPixelCopied(true); setTimeout(() => setPixelCopied(false), 2000); }}
 												style={{ ...buttonStyle, flexShrink: 0, display: "flex", alignItems: "center", gap: 6 }}
 											>
-												{pixelCopied ? "Copied!" : "Copy"}
+												{pixelCopied ? t("pixel.copied") : t("pixel.copy")}
 											</button>
 										</div>
 									</Field>
-									{/* Verification ETA — tester reported "configurei o pixel,
-									    nada aconteceu". The snippet copy gives no signal about
-									    what to expect next, so the silence reads as broken.
-									    Below: the timeline customers should actually see. */}
-									<div className="mt-4 rounded-lg border border-edge bg-surface-inset/40 p-3.5">
-										<div className="mb-1.5 flex items-center gap-2">
-											<span className="relative inline-flex h-1.5 w-1.5">
-												<span className="absolute inset-0 animate-ping rounded-full bg-amber-400/60" />
-												<span className="relative block h-1.5 w-1.5 rounded-full bg-amber-400" />
-											</span>
-											<span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-300">
-												Aguardando primeira batida
-											</span>
-										</div>
-										<p className="text-[12px] leading-relaxed text-content-muted">
-											Depois que o snippet entrar em produção, a primeira
-											sessão chega em <span className="font-semibold text-content-secondary">segundos</span>.
-											A camada behavioral (heatmap de jornada, sinais de
-											atrito, drop-off por superfície) começa a aparecer no
-											próximo ciclo de auditoria, <span className="font-semibold text-content-secondary">a cada 6 horas</span>.
-											Se em 24h o status continuar como "a configurar", verifique se o snippet está carregando em todas as páginas (View Source → procure por <code className="rounded-sm bg-surface-inset px-1 font-mono text-[11px]">vestigio.js</code>).
+									{/* Right after copying the code nothing happens for a
+									    while, and silence reads as broken: say what comes
+									    next, or that visits are already arriving. */}
+									{pixelLastVisit ? (
+										<p className={`mt-4 text-[12px] ${pixelStatus === "failed" ? "text-amber-300" : "text-emerald-400"}`}>
+											{t(pixelStatus === "failed" ? "pixel.silent" : "pixel.receiving", { when: format.relativeTime(new Date(pixelLastVisit), new Date()) })}
 										</p>
-									</div>
+									) : (
+										<div className="mt-4 rounded-lg border border-edge bg-surface-inset/40 p-3.5">
+											<div className="mb-1.5 flex items-center gap-2">
+												<span className="relative inline-flex h-1.5 w-1.5">
+													<span className="absolute inset-0 animate-ping rounded-full bg-amber-400/60" />
+													<span className="relative block h-1.5 w-1.5 rounded-full bg-amber-400" />
+												</span>
+												<span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-300">
+													{t("pixel.waiting")}
+												</span>
+											</div>
+											<p className="text-[12px] leading-relaxed text-content-muted">
+												{t.rich("pixel.waiting_text", RICH)}
+											</p>
+										</div>
+									)}
 								</div>
 							</div>
 						)}
@@ -943,22 +821,19 @@ export default function DataSourcesPage() {
 							<div style={{ padding: "0 20px 20px", borderTop: "1px solid #27272a" }}>
 								{shopifyStatus === "configured" || shopifyStatus === "verified" ? (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-										<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+										<div className="flex flex-wrap items-center justify-between gap-3">
 											<div>
-												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>Connected</p>
+												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>{t("status.verified")}</p>
 												{shopifyLastSync && (
 													<SyncTimestamp lastSyncedAt={shopifyLastSync} />
-												)}
-												{shopifyValueFeedback && (
-													<p style={{ color: "#10b981", fontSize: 12, marginTop: 4 }}>{shopifyValueFeedback}</p>
 												)}
 											</div>
 											<div style={{ display: "flex", gap: 8 }}>
 												<button onClick={handleSyncShopify} disabled={shopifySyncing} style={{ ...buttonStyle, backgroundColor: "#27272a", color: "#e4e4e7" }}>
-													{shopifySyncing ? "Syncing..." : "Sync Now"}
+													{shopifySyncing ? t("button.syncing") : t("button.sync")}
 												</button>
 												<button onClick={handleDisconnectShopify} style={{ ...buttonStyle, backgroundColor: "transparent", border: "1px solid #7f1d1d", color: "#f87171" }}>
-													Disconnect
+													{t("button.disconnect")}
 												</button>
 											</div>
 										</div>
@@ -972,29 +847,22 @@ export default function DataSourcesPage() {
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 14 }}>
 										{/* Inline instructions */}
 										<div style={{ padding: "12px 14px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-											<p style={{ color: "#a1a1aa", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>How to get your Shopify credentials:</p>
-											<ol style={{ color: "#71717a", fontSize: 12, lineHeight: 1.7, margin: 0, paddingLeft: 18 }}>
-												<li>In your Shopify admin, go to <strong style={{ color: "#a1a1aa" }}>Settings &rarr; Apps and sales channels</strong></li>
-												<li>Click <strong style={{ color: "#a1a1aa" }}>Develop apps</strong> &rarr; <strong style={{ color: "#a1a1aa" }}>Create an app</strong></li>
-												<li>Name it &quot;Vestigio&quot; and click <strong style={{ color: "#a1a1aa" }}>Configure Admin API scopes</strong></li>
-												<li>Enable: <code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11 }}>read_orders</code>, <code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11 }}>read_customers</code>, <code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11 }}>read_products</code>, <code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11 }}>read_inventory</code></li>
-												<li>Click <strong style={{ color: "#a1a1aa" }}>Install app</strong> &rarr; copy the <strong style={{ color: "#a1a1aa" }}>Admin API access token</strong></li>
-											</ol>
+											<Steps title={t("shopify.how")} steps={[t.rich("shopify.step1", RICH), t.rich("shopify.step2", RICH), t.rich("shopify.step3", RICH), t.rich("shopify.step4", RICH), t.rich("shopify.step5", RICH)]} />
 											<a href="/app/knowledge-base/shopify-integration-setup" style={{ color: "#6366f1", fontSize: 12, marginTop: 8, display: "inline-block", textDecoration: "none" }}>
-												Need help? Step-by-step guide with screenshots &rarr;
+												{t("guide")} &rarr;
 											</a>
 										</div>
 
-										<Field label="Store URL" hint="Your Shopify store URL (e.g., mystore.myshopify.com)">
+										<Field label={t("shopify.store_url")} hint={t("shopify.store_url_hint")}>
 											<input type="text" value={shopifyStoreUrl} onChange={(e) => setShopifyStoreUrl(e.target.value)} placeholder="mystore.myshopify.com" style={inputStyle} />
 										</Field>
-										<Field label="Admin API Access Token" hint="Starts with shpat_...">
+										<Field label="Admin API access token" hint={t("starts_with", { prefix: "shpat_" })}>
 											<input type="password" value={shopifyToken} onChange={(e) => setShopifyToken(e.target.value)} placeholder="shpat_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" style={inputStyle} />
 										</Field>
 
 										<div style={{ padding: "8px 12px", borderRadius: 6, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
 											<p style={{ color: "#71717a", fontSize: 11, lineHeight: 1.5 }}>
-												Vestigio only requests <strong style={{ color: "#a1a1aa" }}>read-only</strong> access. We never modify your store data. Your credentials are encrypted at rest with AES-256-GCM.
+												{t.rich("read_only", RICH)}
 											</p>
 										</div>
 
@@ -1005,7 +873,7 @@ export default function DataSourcesPage() {
 										)}
 
 										<button onClick={handleConnectShopify} disabled={shopifySaving} style={buttonStyle}>
-											{shopifySaving ? "Connecting..." : "Connect Shopify"}
+											{shopifySaving ? t("button.connecting") : t("button.connect", { name: "Shopify" })}
 										</button>
 									</div>
 								)}
@@ -1017,22 +885,19 @@ export default function DataSourcesPage() {
 							<div style={{ padding: "0 20px 20px", borderTop: "1px solid #27272a" }}>
 								{nuvemshopStatus === "configured" || nuvemshopStatus === "verified" ? (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-										<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+										<div className="flex flex-wrap items-center justify-between gap-3">
 											<div>
-												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>Conectado</p>
+												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>{t("status.verified")}</p>
 												{nuvemshopLastSync && (
 													<SyncTimestamp lastSyncedAt={nuvemshopLastSync} />
-												)}
-												{nuvemshopValueFeedback && (
-													<p style={{ color: "#10b981", fontSize: 12, marginTop: 4 }}>{nuvemshopValueFeedback}</p>
 												)}
 											</div>
 											<div style={{ display: "flex", gap: 8 }}>
 												<button onClick={handleSyncNuvemshop} disabled={nuvemshopSyncing} style={{ ...buttonStyle, backgroundColor: "#27272a", color: "#e4e4e7" }}>
-													{nuvemshopSyncing ? "Sincronizando..." : "Sincronizar"}
+													{nuvemshopSyncing ? t("button.syncing") : t("button.sync")}
 												</button>
 												<button onClick={handleDisconnectNuvemshop} style={{ ...buttonStyle, backgroundColor: "transparent", border: "1px solid #7f1d1d", color: "#f87171" }}>
-													Desconectar
+													{t("button.disconnect")}
 												</button>
 											</div>
 										</div>
@@ -1046,28 +911,22 @@ export default function DataSourcesPage() {
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 14 }}>
 										{/* Inline instructions */}
 										<div style={{ padding: "12px 14px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-											<p style={{ color: "#a1a1aa", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Como obter as credenciais Nuvemshop:</p>
-											<ol style={{ color: "#71717a", fontSize: 12, lineHeight: 1.7, margin: 0, paddingLeft: 18 }}>
-												<li>Acesse o link de instalação do app Vestigio na sua loja Nuvemshop</li>
-												<li>Autorize o app, e você será redirecionado de volta com um código de autorização</li>
-												<li>O sistema troca o código por um <strong style={{ color: "#a1a1aa" }}>access_token</strong> e <strong style={{ color: "#a1a1aa" }}>store_id</strong></li>
-												<li>Copie o <strong style={{ color: "#a1a1aa" }}>Store ID</strong> e o <strong style={{ color: "#a1a1aa" }}>Access Token</strong> nos campos abaixo</li>
-											</ol>
+											<Steps title={t("nuvemshop.how")} steps={[t.rich("nuvemshop.step1", RICH), t.rich("nuvemshop.step2", RICH), t.rich("nuvemshop.step3", RICH), t.rich("nuvemshop.step4", RICH)]} />
 											<a href="/app/knowledge-base/nuvemshop-integration-setup" style={{ color: "#6366f1", fontSize: 12, marginTop: 8, display: "inline-block", textDecoration: "none" }}>
-												Precisa de ajuda? Guia passo a passo com screenshots &rarr;
+												{t("guide")} &rarr;
 											</a>
 										</div>
 
-										<Field label="Store ID" hint="ID numérico da loja (retornado como user_id na autenticação OAuth)">
+										<Field label="Store ID" hint={t("nuvemshop.store_id_hint")}>
 											<input type="text" value={nuvemshopStoreId} onChange={(e) => setNuvemshopStoreId(e.target.value)} placeholder="1234567" style={inputStyle} />
 										</Field>
-										<Field label="Access Token" hint="Token OAuth da Nuvemshop">
+										<Field label="Access Token" hint={t("nuvemshop.token_hint")}>
 											<input type="password" value={nuvemshopToken} onChange={(e) => setNuvemshopToken(e.target.value)} placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" style={inputStyle} />
 										</Field>
 
 										<div style={{ padding: "8px 12px", borderRadius: 6, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
 											<p style={{ color: "#71717a", fontSize: 11, lineHeight: 1.5 }}>
-												A Vestigio solicita apenas acesso <strong style={{ color: "#a1a1aa" }}>somente leitura</strong>. Nunca modificamos dados da sua loja. Suas credenciais são criptografadas em repouso com AES-256-GCM.
+												{t.rich("read_only", RICH)}
 											</p>
 										</div>
 
@@ -1078,7 +937,7 @@ export default function DataSourcesPage() {
 										)}
 
 										<button onClick={handleConnectNuvemshop} disabled={nuvemshopSaving} style={buttonStyle}>
-											{nuvemshopSaving ? "Conectando..." : "Conectar Nuvemshop"}
+											{nuvemshopSaving ? t("button.connecting") : t("button.connect", { name: "Nuvemshop" })}
 										</button>
 									</div>
 								)}
@@ -1090,40 +949,40 @@ export default function DataSourcesPage() {
 							<div style={{ padding: "0 20px 20px", borderTop: "1px solid #27272a" }}>
 								{stripeStatus === "configured" || stripeStatus === "verified" ? (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-										<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+										<div className="flex flex-wrap items-center justify-between gap-3">
 											<div>
-												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>Connected</p>
+												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>{t("status.verified")}</p>
 												{stripeLastSync && (
 													<SyncTimestamp lastSyncedAt={stripeLastSync} />
 												)}
 											</div>
 											<div style={{ display: "flex", gap: 8 }}>
 												<button onClick={handleSyncStripe} disabled={stripeSyncing} style={{ ...buttonStyle, backgroundColor: "#27272a", color: "#e4e4e7" }}>
-													{stripeSyncing ? "Syncing..." : "Sync Now"}
+													{stripeSyncing ? t("button.syncing") : t("button.sync")}
 												</button>
 												<button onClick={handleDisconnectStripe} style={{ ...buttonStyle, backgroundColor: "transparent", border: "1px solid #7f1d1d", color: "#f87171" }}>
-													Disconnect
+													{t("button.disconnect")}
 												</button>
 											</div>
 										</div>
 										{stripeSyncMeta && (
-											<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+											<div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
 												{stripeSyncMeta.mrr != null && (
 													<div style={{ padding: "10px 12px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-														<p style={{ color: "#71717a", fontSize: 11, marginBottom: 2 }}>MRR</p>
-														<p style={{ color: "#e4e4e7", fontSize: 15, fontWeight: 600 }}>${Number(stripeSyncMeta.mrr).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+														<p style={{ color: "#71717a", fontSize: 11, marginBottom: 2 }}>{t("stripe.mrr")}</p>
+														<p style={{ color: "#e4e4e7", fontSize: 15, fontWeight: 600 }}>{new Intl.NumberFormat(locale, { style: "currency", currency: String(stripeSyncMeta.currency || "usd").toUpperCase() }).format(Number(stripeSyncMeta.mrr))}</p>
 													</div>
 												)}
 												{stripeSyncMeta.dispute_rate != null && (
 													<div style={{ padding: "10px 12px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-														<p style={{ color: "#71717a", fontSize: 11, marginBottom: 2 }}>Dispute Rate</p>
-														<p style={{ color: stripeSyncMeta.dispute_rate > 0.01 ? "#f87171" : "#e4e4e7", fontSize: 15, fontWeight: 600 }}>{(Number(stripeSyncMeta.dispute_rate) * 100).toFixed(2)}%</p>
+														<p style={{ color: "#71717a", fontSize: 11, marginBottom: 2 }}>{t("stripe.dispute_rate")}</p>
+														<p style={{ color: stripeSyncMeta.dispute_rate > 0.01 ? "#f87171" : "#e4e4e7", fontSize: 15, fontWeight: 600 }}>{format.number(Number(stripeSyncMeta.dispute_rate), { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
 													</div>
 												)}
 												{stripeSyncMeta.charge_count != null && (
 													<div style={{ padding: "10px 12px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-														<p style={{ color: "#71717a", fontSize: 11, marginBottom: 2 }}>Charges (30d)</p>
-														<p style={{ color: "#e4e4e7", fontSize: 15, fontWeight: 600 }}>{Number(stripeSyncMeta.charge_count).toLocaleString()}</p>
+														<p style={{ color: "#71717a", fontSize: 11, marginBottom: 2 }}>{t("stripe.charges")}</p>
+														<p style={{ color: "#e4e4e7", fontSize: 15, fontWeight: 600 }}>{format.number(Number(stripeSyncMeta.charge_count))}</p>
 													</div>
 												)}
 											</div>
@@ -1137,9 +996,9 @@ export default function DataSourcesPage() {
 								) : (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 14 }}>
 										<div style={{ padding: "14px 16px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-											<p style={{ color: "#e4e4e7", fontSize: 13, fontWeight: 500, marginBottom: 6 }}>Connect via Stripe OAuth</p>
+											<p style={{ color: "#e4e4e7", fontSize: 13, fontWeight: 500, marginBottom: 6 }}>{t("oauth.title", { name: "Stripe" })}</p>
 											<p style={{ color: "#71717a", fontSize: 12, lineHeight: 1.6 }}>
-												You will be redirected to Stripe to authorize Vestigio with <strong style={{ color: "#a1a1aa" }}>read_only</strong> access. We never modify your Stripe data. Revenue, MRR, churn, and dispute metrics will be imported automatically.
+												{t.rich("oauth.stripe", RICH)}
 											</p>
 										</div>
 
@@ -1150,12 +1009,12 @@ export default function DataSourcesPage() {
 										)}
 
 										<a href={`/api/integrations/stripe/authorize?environment_id=${encodeURIComponent(environmentId)}`} style={{ ...buttonStyle, textAlign: "center" as const, textDecoration: "none", backgroundColor: "#635bff", color: "#fff" }}>
-											Connect with Stripe
+											{t("oauth.button", { name: "Stripe" })}
 										</a>
 
 										<div style={{ padding: "8px 12px", borderRadius: 6, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
 											<p style={{ color: "#71717a", fontSize: 11, lineHeight: 1.5 }}>
-												Read-only scope via Stripe Connect. Vestigio never modifies charges, subscriptions, or any other data. Credentials encrypted with AES-256-GCM.
+												{t.rich("read_only", RICH)}
 											</p>
 										</div>
 									</div>
@@ -1168,32 +1027,32 @@ export default function DataSourcesPage() {
 							<div style={{ padding: "0 20px 20px", borderTop: "1px solid #27272a" }}>
 								{metaAdsStatus === "configured" || metaAdsStatus === "verified" ? (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-										<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+										<div className="flex flex-wrap items-center justify-between gap-3">
 											<div>
-												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>Connected</p>
+												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>{t("status.verified")}</p>
 												{metaAdsLastSync && (
 													<SyncTimestamp lastSyncedAt={metaAdsLastSync} />
 												)}
 											</div>
 											<div style={{ display: "flex", gap: 8 }}>
 												<a href={`/api/integrations/meta-ads/authorize?environment_id=${encodeURIComponent(environmentId)}`} style={{ ...buttonStyle, backgroundColor: "#27272a", color: "#e4e4e7", textDecoration: "none", textAlign: "center" as const }}>
-													Reconnect
+													{t("button.reconnect")}
 												</a>
 												<button onClick={handleDisconnectMetaAds} style={{ ...buttonStyle, backgroundColor: "transparent", border: "1px solid #7f1d1d", color: "#f87171" }}>
-													Disconnect
+													{t("button.disconnect")}
 												</button>
 											</div>
 										</div>
 										{metaAdsTokenType === "short_lived" && (
 											<div style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #7f1d1d", backgroundColor: "#450a0a30", color: "#fca5a5", fontSize: 12, display: "flex", alignItems: "center", gap: 8 }}>
 												<svg style={{ width: 14, height: 14, flexShrink: 0 }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
-												<span>Limited access: the token expires in 1 hour. Please try reconnecting.</span>
+												<span>{t("meta.short_token")}</span>
 											</div>
 										)}
 										{metaAdsTokenDaysLeft !== null && metaAdsTokenDaysLeft < 7 && metaAdsTokenType !== "short_lived" && (
 											<div style={{ padding: "8px 12px", borderRadius: 6, border: "1px solid #92400e", backgroundColor: "#78350f30", color: "#fbbf24", fontSize: 12, display: "flex", alignItems: "center", gap: 8 }}>
 												<svg style={{ width: 14, height: 14, flexShrink: 0 }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" /></svg>
-												<span>Token expires in {metaAdsTokenDaysLeft} day{metaAdsTokenDaysLeft !== 1 ? "s" : ""}, reconnect to refresh</span>
+												<span>{metaAdsTokenDaysLeft < 0 ? t("meta.token_expired") : t("meta.token_days", { days: metaAdsTokenDaysLeft })}</span>
 											</div>
 										)}
 										{metaAdsError && (
@@ -1205,12 +1064,12 @@ export default function DataSourcesPage() {
 								) : !metaAdsAdvanced ? (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 14 }}>
 										<div style={{ padding: "14px 16px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-											<p style={{ color: "#e4e4e7", fontSize: 13, fontWeight: 500, marginBottom: 6 }}>Connect via Meta OAuth</p>
+											<p style={{ color: "#e4e4e7", fontSize: 13, fontWeight: 500, marginBottom: 6 }}>{t("oauth.title", { name: "Facebook" })}</p>
 											<p style={{ color: "#71717a", fontSize: 12, lineHeight: 1.6 }}>
-												Você vai ser redirecionado pro Facebook, autoriza Vestigio com escopo <strong style={{ color: "#a1a1aa" }}>ads_read</strong> + <strong style={{ color: "#a1a1aa" }}>business_management</strong> (ambos read-only) e volta aqui conectado. Sem copy-paste de token.
+												{t.rich("oauth.meta_ads", RICH)}
 											</p>
 											<a href="/app/knowledge-base/meta-ads-integration-setup" style={{ color: "#6366f1", fontSize: 12, marginTop: 8, display: "inline-block", textDecoration: "none" }}>
-												Passo a passo com screenshots + troubleshooting →
+												{t("guide")} &rarr;
 											</a>
 										</div>
 
@@ -1221,35 +1080,29 @@ export default function DataSourcesPage() {
 										)}
 
 										<a href={`/api/integrations/meta-ads/authorize?environment_id=${encodeURIComponent(environmentId)}`} style={{ ...buttonStyle, textAlign: "center" as const, textDecoration: "none", backgroundColor: "#1877f2", color: "#fff" }}>
-											Conectar com Meta
+											{t("oauth.button", { name: "Facebook" })}
 										</a>
 
 										<button onClick={() => setMetaAdsAdvanced(true)} style={{ background: "none", border: "none", color: "#71717a", fontSize: 11, cursor: "pointer", padding: 0, textAlign: "left" as const }}>
-											Advanced: colar System User token manualmente →
+											{t("meta.advanced")} &rarr;
 										</button>
 									</div>
 								) : (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 14 }}>
 										<div style={{ padding: "12px 14px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-											<p style={{ color: "#a1a1aa", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Manual (System User token), for technical users:</p>
-											<ol style={{ color: "#71717a", fontSize: 12, lineHeight: 1.7, margin: 0, paddingLeft: 18 }}>
-												<li>Em <a href="https://business.facebook.com/settings" style={{ color: "#6366f1" }} target="_blank" rel="noreferrer">Business Settings</a> &rarr; <strong style={{ color: "#a1a1aa" }}>Users &rarr; System Users</strong>, crie um System User</li>
-												<li>Assign o System User ao seu <strong style={{ color: "#a1a1aa" }}>Ad Account</strong> com permissão <code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11 }}>ads_read</code></li>
-												<li>Click <strong style={{ color: "#a1a1aa" }}>Generate New Token</strong> &rarr; selecione seu Meta App &rarr; scope <code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11 }}>ads_read</code> &rarr; copie o token (permanente pra business assets)</li>
-												<li>Pegue o Ad Account ID em <strong style={{ color: "#a1a1aa" }}>Ads Manager &rarr; Account Settings</strong> (formato <code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11 }}>act_XXXXXXXXXXXXX</code>)</li>
-											</ol>
+											<Steps title={t("meta.how")} steps={[t.rich("meta.step1", { ...RICH, link: linkTo("https://business.facebook.com/settings") }), t.rich("meta.step2", RICH), t.rich("meta.step3", RICH), t.rich("meta.step4", RICH)]} />
 										</div>
 
-										<Field label="Ad Account ID" hint="act_XXXXXXXXXXXXX, e o 'act_' é opcional, a gente normaliza">
+										<Field label="Ad Account ID" hint={t("meta.account_hint")}>
 											<input type="text" value={metaAdsAccountId} onChange={(e) => setMetaAdsAccountId(e.target.value)} placeholder="act_123456789012345" style={inputStyle} />
 										</Field>
-										<Field label="System User Access Token" hint="Permanente pra business assets (ou long-lived user token)">
+										<Field label="System User Access Token" hint={t("meta.token_hint")}>
 											<input type="password" value={metaAdsToken} onChange={(e) => setMetaAdsToken(e.target.value)} placeholder="EAAG..." style={inputStyle} />
 										</Field>
 
 										<div style={{ padding: "8px 12px", borderRadius: 6, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
 											<p style={{ color: "#71717a", fontSize: 11, lineHeight: 1.5 }}>
-												Apenas escopo <strong style={{ color: "#a1a1aa" }}>ads_read</strong>. Sem permissão de modificar campanhas. Credenciais criptografadas com AES-256-GCM.
+												{t.rich("read_only", RICH)}
 											</p>
 										</div>
 
@@ -1261,10 +1114,10 @@ export default function DataSourcesPage() {
 
 										<div style={{ display: "flex", gap: 10 }}>
 											<button onClick={handleConnectMetaAds} disabled={metaAdsSaving} style={buttonStyle}>
-												{metaAdsSaving ? "Conectando..." : "Conectar Meta Ads"}
+												{metaAdsSaving ? t("button.connecting") : t("button.connect", { name: "Meta Ads" })}
 											</button>
 											<button onClick={() => setMetaAdsAdvanced(false)} style={{ ...buttonStyle, backgroundColor: "transparent", color: "#a1a1aa", border: "1px solid #27272a" }}>
-												Voltar pro OAuth
+												{t("button.back")}
 											</button>
 										</div>
 									</div>
@@ -1277,19 +1130,19 @@ export default function DataSourcesPage() {
 							<div style={{ padding: "0 20px 20px", borderTop: "1px solid #27272a" }}>
 								{googleAdsStatus === "configured" || googleAdsStatus === "verified" ? (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-										<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+										<div className="flex flex-wrap items-center justify-between gap-3">
 											<div>
-												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>Connected</p>
+												<p style={{ color: "#22c55e", fontWeight: 500, fontSize: 13 }}>{t("status.verified")}</p>
 												{googleAdsLastSync && (
 													<SyncTimestamp lastSyncedAt={googleAdsLastSync} />
 												)}
 											</div>
 											<div style={{ display: "flex", gap: 8 }}>
 												<a href={`/api/integrations/google-ads/authorize?environment_id=${encodeURIComponent(environmentId)}`} style={{ ...buttonStyle, backgroundColor: "#27272a", color: "#e4e4e7", textDecoration: "none", textAlign: "center" as const }}>
-													Reconnect
+													{t("button.reconnect")}
 												</a>
 												<button onClick={handleDisconnectGoogleAds} style={{ ...buttonStyle, backgroundColor: "transparent", border: "1px solid #7f1d1d", color: "#f87171" }}>
-													Disconnect
+													{t("button.disconnect")}
 												</button>
 											</div>
 										</div>
@@ -1302,12 +1155,12 @@ export default function DataSourcesPage() {
 								) : !googleAdsAdvanced ? (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 14 }}>
 										<div style={{ padding: "14px 16px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-											<p style={{ color: "#e4e4e7", fontSize: 13, fontWeight: 500, marginBottom: 6 }}>Connect via Google OAuth</p>
+											<p style={{ color: "#e4e4e7", fontSize: 13, fontWeight: 500, marginBottom: 6 }}>{t("oauth.title", { name: "Google" })}</p>
 											<p style={{ color: "#71717a", fontSize: 12, lineHeight: 1.6 }}>
-												Você vai ser redirecionado pra Google, autoriza Vestigio com escopo <strong style={{ color: "#a1a1aa" }}>adwords</strong> (read-only) e volta aqui conectado. O developer token é Vestigio-side, você não precisa aplicar pelo seu.
+												{t.rich("oauth.google_ads", RICH)}
 											</p>
 											<a href="/app/knowledge-base/google-ads-integration-setup" style={{ color: "#6366f1", fontSize: 12, marginTop: 8, display: "inline-block", textDecoration: "none" }}>
-												Passo a passo com screenshots + troubleshooting →
+												{t("guide")} &rarr;
 											</a>
 										</div>
 
@@ -1318,30 +1171,23 @@ export default function DataSourcesPage() {
 										)}
 
 										<a href={`/api/integrations/google-ads/authorize?environment_id=${encodeURIComponent(environmentId)}`} style={{ ...buttonStyle, textAlign: "center" as const, textDecoration: "none", backgroundColor: "#4285f4", color: "#fff" }}>
-											Conectar com Google
+											{t("oauth.button", { name: "Google" })}
 										</a>
 
 										<button onClick={() => setGoogleAdsAdvanced(true)} style={{ background: "none", border: "none", color: "#71717a", fontSize: 11, cursor: "pointer", padding: 0, textAlign: "left" as const }}>
-											Advanced: colar credenciais manualmente (próprio developer token) →
+											{t("google.advanced")} &rarr;
 										</button>
 									</div>
 								) : (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 14 }}>
 										<div style={{ padding: "12px 14px", borderRadius: 8, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
-											<p style={{ color: "#a1a1aa", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>Manual (own developer token), for technical users:</p>
-											<ol style={{ color: "#71717a", fontSize: 12, lineHeight: 1.7, margin: 0, paddingLeft: 18 }}>
-												<li>Apply for a <strong style={{ color: "#a1a1aa" }}>Developer Token</strong> em <a href="https://ads.google.com/aw/apicenter" style={{ color: "#6366f1" }} target="_blank" rel="noreferrer">Google Ads API Center</a> (basic access serve)</li>
-												<li>Em <a href="https://console.cloud.google.com/apis/credentials" style={{ color: "#6366f1" }} target="_blank" rel="noreferrer">Google Cloud Console</a> crie um <strong style={{ color: "#a1a1aa" }}>OAuth 2.0 Client ID</strong> do tipo Desktop App</li>
-												<li>Gere um <strong style={{ color: "#a1a1aa" }}>Refresh Token</strong> via <a href="https://developers.google.com/oauthplayground" style={{ color: "#6366f1" }} target="_blank" rel="noreferrer">OAuth Playground</a> com scope <code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11 }}>https://www.googleapis.com/auth/adwords</code></li>
-												<li>Pegue o <strong style={{ color: "#a1a1aa" }}>Customer ID</strong> em Google Ads (formato <code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11 }}>123-456-7890</code> , remova os hífens)</li>
-												<li>Se você usa MCC, preencha também o <strong style={{ color: "#a1a1aa" }}>Login Customer ID</strong> (o id da MCC manager)</li>
-											</ol>
+											<Steps title={t("google.how")} steps={[t.rich("google.step1", { ...RICH, link: linkTo("https://ads.google.com/aw/apicenter") }), t.rich("google.step2", { ...RICH, link: linkTo("https://console.cloud.google.com/apis/credentials") }), t.rich("google.step3", { ...RICH, link: linkTo("https://developers.google.com/oauthplayground") }), t.rich("google.step4", RICH), t.rich("google.step5", RICH)]} />
 										</div>
 
-										<Field label="Developer Token" hint="Aprovado pelo Google Ads API Center">
+										<Field label="Developer Token" hint={t("google.developer_token_hint")}>
 											<input type="password" value={googleAdsDeveloperToken} onChange={(e) => setGoogleAdsDeveloperToken(e.target.value)} placeholder="XXXXXXXXXXXXXXXXXXXXXX" style={inputStyle} />
 										</Field>
-										<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+										<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 											<Field label="OAuth Client ID">
 												<input type="text" value={googleAdsClientId} onChange={(e) => setGoogleAdsClientId(e.target.value)} placeholder="xxx.apps.googleusercontent.com" style={inputStyle} />
 											</Field>
@@ -1349,21 +1195,21 @@ export default function DataSourcesPage() {
 												<input type="password" value={googleAdsClientSecret} onChange={(e) => setGoogleAdsClientSecret(e.target.value)} placeholder="GOCSPX-..." style={inputStyle} />
 											</Field>
 										</div>
-										<Field label="Refresh Token" hint="Gerado via OAuth Playground com scope adwords">
+										<Field label="Refresh Token" hint={t("google.refresh_token_hint")}>
 											<input type="password" value={googleAdsRefreshToken} onChange={(e) => setGoogleAdsRefreshToken(e.target.value)} placeholder="1//0e..." style={inputStyle} />
 										</Field>
-										<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-											<Field label="Customer ID" hint="Só dígitos, sem hífens">
+										<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+											<Field label="Customer ID" hint={t("google.customer_id_hint")}>
 												<input type="text" value={googleAdsCustomerId} onChange={(e) => setGoogleAdsCustomerId(e.target.value)} placeholder="1234567890" style={inputStyle} />
 											</Field>
-											<Field label="Login Customer ID (opcional)" hint="Id da MCC manager se você usar">
+											<Field label={t("google.login_customer_id")} hint={t("google.login_customer_id_hint")}>
 												<input type="text" value={googleAdsLoginCustomerId} onChange={(e) => setGoogleAdsLoginCustomerId(e.target.value)} placeholder="9876543210" style={inputStyle} />
 											</Field>
 										</div>
 
 										<div style={{ padding: "8px 12px", borderRadius: 6, backgroundColor: "#09090b", border: "1px solid #27272a" }}>
 											<p style={{ color: "#71717a", fontSize: 11, lineHeight: 1.5 }}>
-												Apenas leitura, scope <strong style={{ color: "#a1a1aa" }}>adwords</strong>. Vestigio nunca modifica campanhas. Credenciais criptografadas com AES-256-GCM.
+												{t.rich("read_only", RICH)}
 											</p>
 										</div>
 
@@ -1375,10 +1221,10 @@ export default function DataSourcesPage() {
 
 										<div style={{ display: "flex", gap: 10 }}>
 											<button onClick={handleConnectGoogleAds} disabled={googleAdsSaving} style={buttonStyle}>
-												{googleAdsSaving ? "Conectando..." : "Conectar Google Ads"}
+												{googleAdsSaving ? t("button.connecting") : t("button.connect", { name: "Google Ads" })}
 											</button>
 											<button onClick={() => setGoogleAdsAdvanced(false)} style={{ ...buttonStyle, backgroundColor: "transparent", color: "#a1a1aa", border: "1px solid #27272a" }}>
-												Voltar pro OAuth
+												{t("button.back")}
 											</button>
 										</div>
 									</div>
@@ -1390,64 +1236,68 @@ export default function DataSourcesPage() {
 						{source.id === "saas_access" && expandedCard === "saas_access" && (
 							<div style={{ padding: "0 20px 20px", borderTop: "1px solid #27272a" }}>
 								{loading ? (
-									<div style={{ padding: 20, textAlign: "center", color: "#71717a", fontSize: 13 }}>Loading configuration...</div>
+									<div className="space-y-4 pt-4" aria-busy="true">
+										{[0, 1, 2, 3].map((i) => (
+											<div key={i} className="h-9 animate-pulse rounded-md bg-surface-inset" />
+										))}
+									</div>
 								) : (
 									<div style={{ paddingTop: 16, display: "flex", flexDirection: "column", gap: 16 }}>
-										<Field label="Login URL" hint="Application login page">
+										<Field label={t("saas.login_url")} hint={t("saas.login_url_hint")}>
 											<input type="url" value={saasForm.loginUrl} onChange={(e) => updateSaas("loginUrl", e.target.value)} placeholder="https://app.example.com/login" style={inputStyle} />
 										</Field>
-										<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-											<Field label="Test Account Email">
+										<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+											<Field label={t("saas.email")}>
 												<input type="email" value={saasForm.email} onChange={(e) => updateSaas("email", e.target.value)} placeholder="test@example.com" style={inputStyle} />
 											</Field>
-											<Field label="Password">
+											<Field label={t("saas.password")}>
 												<input
 													type="password"
 													value={saasForm.password}
 													onChange={(e) => updateSaas("password", e.target.value)}
-													placeholder={hasPassword ? "••••••••  (leave blank to keep)" : "Enter password"}
+													placeholder={hasPassword ? t("saas.password_keep") : t("saas.password_new")}
 													style={inputStyle}
 												/>
 											</Field>
 										</div>
-										<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
-											<Field label="Auth Method">
+										<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+											<Field label={t("saas.auth_method")}>
 												<StyledSelect value={saasForm.authMethod} onChange={(v) => updateSaas("authMethod", v)} options={[
-													{ value: "unknown", label: "Not sure" },
-													{ value: "password", label: "Email + Password" },
-													{ value: "oauth", label: "OAuth / SSO" },
-													{ value: "magic_link", label: "Magic Link" },
+													{ value: "unknown", label: t("saas.unknown") },
+													{ value: "password", label: t("saas.auth.password") },
+													{ value: "oauth", label: t("saas.auth.oauth") },
+													{ value: "magic_link", label: t("saas.auth.magic_link") },
 												]} />
 											</Field>
-											<Field label="MFA / 2FA">
+											<Field label={t("saas.mfa")}>
 												<StyledSelect value={saasForm.mfaMode} onChange={(v) => updateSaas("mfaMode", v)} options={[
-													{ value: "unknown", label: "Not sure" },
-													{ value: "none", label: "No MFA" },
-													{ value: "optional", label: "Optional" },
-													{ value: "required", label: "Required" },
+													{ value: "unknown", label: t("saas.unknown") },
+													{ value: "none", label: t("saas.mfa_mode.none") },
+													{ value: "optional", label: t("saas.mfa_mode.optional") },
+													{ value: "required", label: t("saas.mfa_mode.required") },
 												]} />
 											</Field>
 										</div>
-										<div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
-											<Field label="Test Account Ready?">
+										<div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-3">
+											<Field label={t("saas.test_account")}>
 												<BoolSelect value={saasForm.hasTestAccount} onChange={(v) => updateSaas("hasTestAccount", v)} />
 											</Field>
-											<Field label="Free Trial?">
+											<Field label={t("saas.trial")}>
 												<BoolSelect value={saasForm.hasTrial} onChange={(v) => updateSaas("hasTrial", v)} />
 											</Field>
-											<Field label="Needs Seed Data?">
+											<Field label={t("saas.seed_data")}>
 												<BoolSelect value={saasForm.requiresSeedData} onChange={(v) => updateSaas("requiresSeedData", v)} />
 											</Field>
 										</div>
-										<Field label="Activation Goal" hint="What defines a successfully onboarded user?">
-											<input type="text" value={saasForm.activationGoal} onChange={(e) => updateSaas("activationGoal", e.target.value)} placeholder="e.g., Create first project" style={inputStyle} />
+										<Field label={t("saas.goal")} hint={t("saas.goal_hint")}>
+											<input type="text" value={saasForm.activationGoal} onChange={(e) => updateSaas("activationGoal", e.target.value)} placeholder={t("saas.goal_example")} style={inputStyle} />
 										</Field>
-										<Field label="Upgrade Path" hint="How do users upgrade from free to paid?">
-											<input type="text" value={saasForm.primaryUpgradePath} onChange={(e) => updateSaas("primaryUpgradePath", e.target.value)} placeholder="e.g., Settings → Billing → Upgrade" style={inputStyle} />
+										<Field label={t("saas.upgrade")} hint={t("saas.upgrade_hint")}>
+											<input type="text" value={saasForm.primaryUpgradePath} onChange={(e) => updateSaas("primaryUpgradePath", e.target.value)} placeholder={t("saas.upgrade_example")} style={inputStyle} />
 										</Field>
 										<div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 4 }}>
 											<button onClick={handleSaveSaas} disabled={saving} style={buttonStyle}>
-												{saving ? "Saving..." : "Save Configuration"}
+												{saving ? t("button.saving") : t("button.save")}
 											</button>
 										</div>
 									</div>
@@ -1463,28 +1313,48 @@ export default function DataSourcesPage() {
 
 // ── Sub-components ───────────────────────────
 
-/**
- * Shows "Last synced: X hours ago" with amber "Sync stale" if > 48h.
- */
 function SyncTimestamp({ lastSyncedAt }: { lastSyncedAt: string }) {
+	const t = useTranslations("console.data_sources_extra");
+	const format = useFormatter();
 	const syncDate = new Date(lastSyncedAt);
-	const hoursAgo = Math.round((Date.now() - syncDate.getTime()) / (1000 * 60 * 60));
-	const isStale = hoursAgo > 48;
-	const label = hoursAgo < 1 ? "just now" : hoursAgo < 24 ? `${hoursAgo}h ago` : `${Math.round(hoursAgo / 24)}d ago`;
+	const isStale = Date.now() - syncDate.getTime() > 48 * 60 * 60 * 1000;
 	return (
 		<p style={{ color: isStale ? "#f59e0b" : "#52525b", fontSize: 11, marginTop: 2 }}>
-			Last synced: {label}
-			{isStale && <span style={{ marginLeft: 6, padding: "1px 5px", borderRadius: 4, backgroundColor: "#78350f30", border: "1px solid #92400e", fontSize: 10, fontWeight: 500, color: "#fbbf24" }}>Sync stale</span>}
+			{t("last_sync", { when: format.relativeTime(syncDate, new Date()) })}
+			{isStale && <span style={{ marginLeft: 6, padding: "1px 5px", borderRadius: 4, backgroundColor: "#78350f30", border: "1px solid #92400e", fontSize: 10, fontWeight: 500, color: "#fbbf24" }}>{t("stale")}</span>}
 		</p>
 	);
 }
 
-function StatusBadge({ status }: { status: string }) {
-	const info = STATUS_LABELS[status] || STATUS_LABELS.not_configured;
+function StatusBadge({ status }: { status: SourceStatus }) {
+	const t = useTranslations("console.data_sources_extra");
+	const color = STATUS_COLORS[status];
 	return (
-		<span style={{ fontSize: 11, fontWeight: 500, padding: "2px 8px", borderRadius: 100, backgroundColor: info.color + "20", color: info.color }}>
-			{info.label}
+		<span style={{ fontSize: 11, fontWeight: 500, padding: "2px 8px", borderRadius: 100, backgroundColor: color + "20", color }}>
+			{t(`status.${status}`)}
 		</span>
+	);
+}
+
+const RICH = {
+	b: (chunks: React.ReactNode) => <strong style={{ color: "#a1a1aa" }}>{chunks}</strong>,
+	c: (chunks: React.ReactNode) => (
+		<code style={{ backgroundColor: "#27272a", padding: "1px 4px", borderRadius: 3, fontSize: 11, overflowWrap: "anywhere" }}>{chunks}</code>
+	),
+};
+
+const linkTo = (href: string) => (chunks: React.ReactNode) => (
+	<a href={href} style={{ color: "#6366f1" }} target="_blank" rel="noreferrer">{chunks}</a>
+);
+
+function Steps({ title, steps }: { title: string; steps: React.ReactNode[] }) {
+	return (
+		<>
+			<p style={{ color: "#a1a1aa", fontSize: 12, fontWeight: 600, marginBottom: 6 }}>{title}</p>
+			<ol style={{ color: "#71717a", fontSize: 12, lineHeight: 1.7, margin: 0, paddingLeft: 18, listStyle: "decimal" }}>
+				{steps.map((step, i) => <li key={i}>{step}</li>)}
+			</ol>
+		</>
 	);
 }
 
@@ -1532,28 +1402,14 @@ function StyledSelect({ value, options, onChange }: { value: string; options: { 
 }
 
 function BoolSelect({ value, onChange }: { value: boolean | null; onChange: (v: boolean | null) => void }) {
+	const t = useTranslations("console.data_sources_extra");
 	return (
 		<StyledSelect
 			value={value === null ? "null" : String(value)}
 			onChange={(v) => onChange(v === "null" ? null : v === "true")}
-			options={[{ value: "null", label: "Not sure" }, { value: "true", label: "Yes" }, { value: "false", label: "No" }]}
+			options={[{ value: "null", label: t("saas.unknown") }, { value: "true", label: t("saas.yes") }, { value: "false", label: t("saas.no") }]}
 		/>
 	);
-}
-
-function mapStatus(status: string): SourceStatus {
-	if (status === "unconfigured" || !status) return "not_configured";
-	if (status === "connected") return "verified";
-	if (status === "pending") return "configured";
-	if (status === "error") return "failed";
-	if (status === "disconnected") return "not_configured";
-	return status as SourceStatus;
-}
-
-/** Compute hours since last sync — used for stale detection. */
-function _hoursSinceSync(lastSyncedAt: string | null): number | null {
-	if (!lastSyncedAt) return null;
-	return Math.round((Date.now() - new Date(lastSyncedAt).getTime()) / (1000 * 60 * 60));
 }
 
 const inputStyle: React.CSSProperties = {

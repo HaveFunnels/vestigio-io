@@ -4086,7 +4086,214 @@
 			"error_load": "Konfiguration konnte nicht geladen werden",
 			"error_save": "Speichern fehlgeschlagen",
 			"error_connect": "Verbindung fehlgeschlagen",
-			"error_network": "Netzwerkfehler. Bitte versuchen Sie es erneut."
+			"error_network": "Netzwerkfehler. Bitte versuchen Sie es erneut.",
+			"status": {
+				"not_configured": "Nicht eingerichtet",
+				"configured": "Eingerichtet",
+				"verified": "Verbunden",
+				"failed": "Fehlgeschlagen",
+				"disconnected": "Getrennt",
+				"awaiting_manual_mfa": "Wartet auf Zwei-Faktor-Anmeldung",
+				"expired": "Abgelaufen",
+				"coming_soon": "Demnächst",
+				"always_on": "Immer aktiv"
+			},
+			"sources": {
+				"surface_audit": {
+					"title": "Website-Analyse",
+					"description": "Findet, ordnet und misst Ihre öffentlichen Seiten. Läuft von selbst, ohne Einrichtung.",
+					"unlocks": "Seitenliste, Zustand der Seiten und Darstellung in der Suche"
+				},
+				"saas_access": {
+					"title": "Zugang zu Ihrem Produkt",
+					"description": "Ein Testkonto, damit Vestigio auch die Seiten hinter dem Login analysieren kann.",
+					"unlocks": "wie neue Nutzer starten und wie sie in einen bezahlten Tarif wechseln"
+				},
+				"pixel": {
+					"title": "Vestigio Pixel",
+					"description": "Ein kurzer Code auf Ihrer Website, der zeigt, was Besucher tatsächlich tun.",
+					"unlocks": "echtes Besucherverhalten und jeder Schritt bis zum Kauf"
+				},
+				"stripe": {
+					"description": "Übernimmt wiederkehrenden Umsatz, Kündigungen, Zahlungsanfechtungen, Erstattungen und fehlgeschlagene Zahlungen.",
+					"unlocks": "Ihr tatsächlicher Umsatz, Kündigungsrate und Anfechtungsrate"
+				},
+				"shopify": {
+					"description": "Übernimmt echte Bestellungen, Kunden und Produkte aus Ihrem Shop anstelle von Schätzungen.",
+					"unlocks": "Ihr tatsächlicher Umsatz, abgebrochene Warenkörbe, Produkte und Kunden"
+				},
+				"nuvemshop": {
+					"description": "Übernimmt echte Bestellungen, Kunden und Produkte aus Ihrem Nuvemshop-Shop anstelle von Schätzungen.",
+					"unlocks": "Ihr tatsächlicher Umsatz, Produkte und Kunden"
+				},
+				"meta_ads": {
+					"description": "Übernimmt Ausgaben, Käufe und Werbemittel Ihrer Facebook- und Instagram-Anzeigen.",
+					"unlocks": "was jeder Kauf kostet und wohin das Werbegeld fließt"
+				},
+				"google_ads": {
+					"description": "Übernimmt Ausgaben, Kampagnen und Anzeigentexte aus Google Ads.",
+					"unlocks": "was Sie pro Kampagne ausgeben, neben dem, was Sie verkaufen"
+				}
+			},
+			"unlocks": "Das sehen Sie dann: {items}",
+			"last_verified": "Zuletzt geprüft: {date}",
+			"failure": "Was schiefging: {reason}",
+			"banner": {
+				"setup": {
+					"title": "Ihr Produkt ist noch nicht verbunden",
+					"text": "Hinterlegen Sie unten unter „Zugang zu Ihrem Produkt“ ein Testkonto. Ohne dieses sieht Vestigio nur Ihre öffentlichen Seiten, nicht das, was nach dem Login passiert."
+				},
+				"failed": {
+					"title": "Wir konnten uns nicht in Ihrem Produkt anmelden",
+					"text": "Prüfen Sie die Zugangsdaten und speichern Sie sie erneut. Solange die Anmeldung nicht klappt, fehlen die Seiten dahinter in der Analyse. Detail: {reason}"
+				},
+				"mfa": {
+					"title": "Ihr Produkt verlangt einen zweiten Anmeldeschritt",
+					"text": "Vestigio kann diesen Schritt nicht selbst ausführen. Verwenden Sie ein Testkonto ohne Zwei-Faktor-Anmeldung."
+				}
+			},
+			"pixel": {
+				"label": "Pixel-Code",
+				"hint": "Fügen Sie ihn auf jeder Seite der Website vor {tag} ein",
+				"copy": "Kopieren",
+				"copied": "Kopiert",
+				"waiting": "Wartet auf den ersten Besuch",
+				"waiting_text": "Sobald der Code online ist, kommt der erste Besuch innerhalb von <b>Sekunden</b> an. Was Besucher auf der Website tun, erscheint ab der <b>nächsten Analyse</b>. Kommt nach 24 Stunden nichts an, prüfen Sie, ob der Code auf jeder Seite steht: Öffnen Sie den Seitenquelltext im Browser und suchen Sie nach <c>vestigio.js</c>.",
+				"receiving": "Besuche kommen an. Der letzte: {when}",
+				"silent": "Seit einiger Zeit kommen keine Besuche mehr an. Der letzte: {when}. Prüfen Sie, ob der Code noch auf jeder Seite der Website steht."
+			},
+			"button": {
+				"sync": "Jetzt aktualisieren",
+				"syncing": "Wird aktualisiert…",
+				"disconnect": "Trennen",
+				"reconnect": "Neu verbinden",
+				"connect": "{name} verbinden",
+				"connecting": "Wird verbunden…",
+				"back": "Zurück zum einfachen Weg",
+				"save": "Speichern",
+				"saving": "Wird gespeichert…"
+			},
+			"last_sync": "Aktualisiert {when}",
+			"stale": "Veraltet",
+			"confirm": {
+				"shopify": "Shopify trennen? Die Umsatzwerte sind dann wieder Schätzungen.",
+				"nuvemshop": "Nuvemshop trennen? Die Umsatzwerte sind dann wieder Schätzungen.",
+				"meta_ads": "Meta Ads trennen? Ausgaben, Käufe und Werbemittel werden dann nicht mehr angezeigt.",
+				"google_ads": "Google Ads trennen? Ausgaben und Kampagnen werden dann nicht mehr angezeigt.",
+				"stripe": "Stripe trennen? Wiederkehrender Umsatz, Kündigungen und Anfechtungen werden dann nicht mehr angezeigt."
+			},
+			"guide": "Brauchen Sie Hilfe? Schritt-für-Schritt-Anleitung",
+			"read_only": "Vestigio hat <b>nur Lesezugriff</b> und ändert nie etwas in Ihrem Konto. Die Zugangsdaten werden verschlüsselt gespeichert (AES-256-GCM).",
+			"shopify": {
+				"how": "So erhalten Sie Ihre Shopify-Zugangsdaten",
+				"step1": "Öffnen Sie in der Shopify-Verwaltung <b>Einstellungen → Apps und Vertriebskanäle</b>",
+				"step2": "Klicken Sie auf <b>Apps entwickeln</b> und dann auf <b>App erstellen</b>",
+				"step3": "Nennen Sie sie „Vestigio“ und öffnen Sie die Berechtigungen der Admin API (<b>Configure Admin API scopes</b>)",
+				"step4": "Aktivieren Sie <c>read_orders</c>, <c>read_customers</c>, <c>read_products</c> und <c>read_inventory</c>",
+				"step5": "Installieren Sie die App und kopieren Sie das <b>Admin API access token</b>",
+				"store_url": "Shop-Adresse",
+				"store_url_hint": "Zum Beispiel meinshop.myshopify.com"
+			},
+			"starts_with": "Beginnt mit {prefix}",
+			"nuvemshop": {
+				"how": "So erhalten Sie Ihre Nuvemshop-Zugangsdaten",
+				"step1": "Öffnen Sie den Installationslink der Vestigio-App in Ihrem Nuvemshop-Shop",
+				"step2": "Autorisieren Sie die App. Sie kehren mit einem Autorisierungscode hierher zurück",
+				"step3": "Der Code wird gegen ein <c>access_token</c> und eine <c>store_id</c> getauscht",
+				"step4": "Kopieren Sie <b>Store ID</b> und <b>Access Token</b> in die Felder unten",
+				"store_id_hint": "Die Shop-Nummer, die bei der Autorisierung als user_id übermittelt wird",
+				"token_hint": "Das Token, das Nuvemshop bei der Autorisierung der App ausgibt"
+			},
+			"oauth": {
+				"title": "Mit Ihrem {name}-Konto verbinden",
+				"button": "Weiter zu {name}",
+				"stripe": "Stripe bittet Sie, Vestigio mit der Berechtigung <c>read_only</c> zu autorisieren, danach kehren Sie hierher zurück. Umsatz, Kündigungen und Anfechtungen werden automatisch übernommen.",
+				"meta_ads": "Facebook bittet Sie, Vestigio mit den Berechtigungen <c>ads_read</c> und <c>business_management</c> zu autorisieren, danach kehren Sie bereits verbunden hierher zurück. Vestigio nutzt beide nur zum Lesen. Sie müssen kein Token kopieren.",
+				"google_ads": "Google bittet Sie, Vestigio mit der Berechtigung <c>adwords</c> zu autorisieren, die Vestigio nur zum Lesen nutzt, danach kehren Sie bereits verbunden hierher zurück. Ein eigenes Developer Token brauchen Sie nicht."
+			},
+			"stripe": {
+				"mrr": "Wiederkehrender Umsatz pro Monat",
+				"dispute_rate": "Anfechtungsrate",
+				"charges": "Zahlungen in 30 Tagen"
+			},
+			"meta": {
+				"short_token": "Meta hat den Zugriff nur für 1 Stunde erteilt. Verbinden Sie sich neu, um länger Zugriff zu haben.",
+				"token_days": "{days, plural, =0 {Der Zugriff läuft heute ab. Verbinden Sie sich neu, um ihn zu verlängern.} one {Der Zugriff läuft in # Tag ab. Verbinden Sie sich neu, um ihn zu verlängern.} other {Der Zugriff läuft in # Tagen ab. Verbinden Sie sich neu, um ihn zu verlängern.}}",
+				"token_expired": "Der Zugriff ist abgelaufen. Verbinden Sie sich neu, um wieder Daten zu erhalten.",
+				"advanced": "Für technische Nutzer: System-User-Token einfügen",
+				"how": "Mit einem System-User-Token verbinden",
+				"step1": "Legen Sie in den <link>Business Settings</link> unter <b>Users → System Users</b> einen System User an",
+				"step2": "Geben Sie dem System User Zugriff auf Ihren <b>Ad Account</b> mit der Berechtigung <c>ads_read</c>",
+				"step3": "Klicken Sie auf <b>Generate New Token</b>, wählen Sie Ihre Meta-App und die Berechtigung <c>ads_read</c> und kopieren Sie das Token",
+				"step4": "Die Ad Account ID finden Sie unter <b>Ads Manager → Account Settings</b>. Sie hat das Format <c>act_XXXXXXXXXXXXX</c>",
+				"account_hint": "Mit oder ohne „act_“ am Anfang",
+				"token_hint": "Das Token, das Sie in Schritt 3 kopiert haben"
+			},
+			"google": {
+				"advanced": "Für technische Nutzer: eigenes Developer Token verwenden",
+				"how": "Mit einem eigenen Developer Token verbinden",
+				"step1": "Beantragen Sie ein <b>Developer Token</b> im <link>Google Ads API Center</link>. Der Basiszugriff reicht aus",
+				"step2": "Erstellen Sie in der <link>Google Cloud Console</link> eine <b>OAuth 2.0 Client ID</b> vom Typ Desktop App",
+				"step3": "Erzeugen Sie im <link>OAuth Playground</link> ein <b>Refresh Token</b> mit der Berechtigung <c>https://www.googleapis.com/auth/adwords</c>",
+				"step4": "Kopieren Sie die <b>Customer ID</b> aus Google Ads (Format <c>123-456-7890</c>) und entfernen Sie die Bindestriche",
+				"step5": "Wenn Sie ein Verwaltungskonto (MCC) nutzen, tragen Sie dessen ID zusätzlich unter <b>Login Customer ID</b> ein",
+				"developer_token_hint": "Im Google Ads API Center freigegeben",
+				"refresh_token_hint": "In Schritt 3 im OAuth Playground erzeugt",
+				"customer_id_hint": "Nur Ziffern, ohne Bindestriche",
+				"login_customer_id": "Login Customer ID (optional)",
+				"login_customer_id_hint": "Nur wenn Sie ein Verwaltungskonto (MCC) nutzen"
+			},
+			"saas": {
+				"login_url": "Login-Seite",
+				"login_url_hint": "Die Adresse, unter der sich Ihre Nutzer anmelden",
+				"email": "E-Mail des Testkontos",
+				"password": "Passwort",
+				"password_keep": "Leer lassen, um das aktuelle zu behalten",
+				"password_new": "Passwort des Testkontos",
+				"auth_method": "Wie melden sich Nutzer an?",
+				"auth": {
+					"password": "E-Mail und Passwort",
+					"oauth": "Google-, Microsoft- oder Firmenkonto",
+					"magic_link": "Link per E-Mail"
+				},
+				"mfa": "Zwei-Faktor-Anmeldung",
+				"mfa_mode": {
+					"none": "Wird nicht verwendet",
+					"optional": "Optional",
+					"required": "Erforderlich"
+				},
+				"unknown": "Weiß ich nicht",
+				"yes": "Ja",
+				"no": "Nein",
+				"test_account": "Ist das Testkonto bereit?",
+				"trial": "Gibt es eine kostenlose Testphase?",
+				"seed_data": "Werden Beispieldaten benötigt?",
+				"goal": "Erstes wichtiges Ergebnis",
+				"goal_hint": "Was muss ein neuer Nutzer tun, um den ersten Nutzen zu haben?",
+				"goal_example": "Zum Beispiel das erste Projekt anlegen",
+				"upgrade": "Weg zum bezahlten Tarif",
+				"upgrade_hint": "Welchen Weg geht der Nutzer, um zu bezahlen?",
+				"upgrade_example": "Zum Beispiel Einstellungen → Abrechnung → Tarif wechseln"
+			},
+			"error_required": "Bitte ausfüllen: {fields}.",
+			"errors": {
+				"denied": "Die Autorisierung wurde abgebrochen. Versuchen Sie es erneut und akzeptieren Sie die Berechtigungen.",
+				"unavailable": "Diese Verbindung ist momentan nicht verfügbar. Wenden Sie sich an unseren Support, wir kümmern uns darum.",
+				"expired_link": "Die Autorisierung ist abgelaufen oder wurde in einer anderen Sitzung geöffnet. Beginnen Sie auf dieser Seite von vorn.",
+				"permission": "Es fehlt eine Berechtigung. Versuchen Sie es erneut und akzeptieren Sie alle angefragten. Vestigio liest Ihre Daten nur.",
+				"no_account": "Für diese Anmeldung wurde kein Werbekonto gefunden. Verwenden Sie eine mit Zugriff auf das gewünschte Konto.",
+				"credentials": "Die Zugangsdaten wurden nicht akzeptiert. Prüfen Sie, ob sie vollständig kopiert wurden, und versuchen Sie es erneut.",
+				"no_answer": "Die Plattform hat nicht geantwortet. Versuchen Sie es in einigen Minuten erneut.",
+				"reconnect": "Der Zugriff wurde auf der anderen Plattform beendet oder ist nicht mehr nutzbar. Verbinden Sie sich erneut, um weiter Daten zu erhalten.",
+				"other": "Die Verbindung hat nicht funktioniert. Versuchen Sie es erneut und senden Sie diese Meldung an unseren Support, falls es wieder passiert: {detail}"
+			},
+			"section": {
+				"count": "{on, plural, one {# aktiv} other {# aktiv}}, {off, plural, =0 {keine offen} one {# noch einzurichten} other {# noch einzurichten}}",
+				"intro": "Je mehr Quellen Sie verbinden, desto mehr arbeitet die Analyse mit Ihren echten Zahlen statt mit Schätzungen.",
+				"manage": "Verwalten",
+				"connect": "Verbinden",
+				"all": "Alle Datenquellen ansehen"
+			}
 		},
 		"settings": {
 			"title": "Einstellungen",
